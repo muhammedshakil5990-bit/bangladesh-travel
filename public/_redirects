@@ -1,0 +1,5 @@
+# Friend-code and trip-invite links are real paths (shareable on WhatsApp);
+# the SPA reads location.pathname on boot and routes to the right screen.
+/add/* /index.html 200
+/join/* /index.html 200
+/privacy /privacy.html 200

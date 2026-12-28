@@ -164,7 +164,7 @@ async function currentUser(request, db) {
   const token = cookieValue(request, 'session');
   if (!token) return null;
   const row = await db.prepare(
-    `SELECT u.id, u.name, u.email FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.name, u.email, u.username FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`)
     .bind(await sha256hex(token), now()).first();
   return row || null;
@@ -198,6 +198,174 @@ async function ensureAuxTables(db) {
   ];
   for (const sql of statements) await db.prepare(sql).run();
   auxReadyFor.add(db);
+}
+
+
+// --- friend + shared trip schema (migration 0003, auto-created) ---
+// Same pattern as auth_attempts: tables/columns are created on first use so
+// no manual D1 console step is needed; migrations/0003_friends.sql mirrors
+// this for the record. All additive; existing trips get an owner row in
+// trip_members (backfill below) so permission checks have one source.
+const socialReadyFor = new WeakSet();
+async function ensureSocialTables(db) {
+  if (socialReadyFor.has(db)) return;
+  const alters = [
+    'ALTER TABLE users ADD COLUMN username TEXT',
+    'ALTER TABLE users ADD COLUMN username_changed_at TEXT',
+    'ALTER TABLE expenses ADD COLUMN paid_by_user_id TEXT',
+    'ALTER TABLE expenses ADD COLUMN added_by_user_id TEXT',
+    'ALTER TABLE settlements ADD COLUMN created_by_user_id TEXT',
+    'ALTER TABLE trip_people ADD COLUMN user_id TEXT',
+    'ALTER TABLE trip_people ADD COLUMN left_at TEXT',
+  ];
+  for (const sql of alters) {
+    try { await db.prepare(sql).run(); }
+    catch (e) { if (!/duplicate column/i.test(String(e?.message || e))) throw e; }
+  }
+  const statements = [
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username) WHERE username IS NOT NULL',
+    `CREATE TABLE IF NOT EXISTS friendships (
+       id TEXT PRIMARY KEY,
+       requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       addressee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       status TEXT NOT NULL DEFAULT 'pending',
+       blocked_by TEXT,
+       created_at TEXT NOT NULL DEFAULT (datetime('now')),
+       responded_at TEXT)`,
+    // One row per pair, whichever direction the request went.
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_friendships_pair
+       ON friendships(min(requester_id, addressee_id), max(requester_id, addressee_id))`,
+    'CREATE INDEX IF NOT EXISTS idx_friendships_addressee ON friendships(addressee_id, status)',
+    'CREATE INDEX IF NOT EXISTS idx_friendships_requester ON friendships(requester_id, status)',
+    `CREATE TABLE IF NOT EXISTS trip_members (
+       trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       role TEXT NOT NULL DEFAULT 'member',
+       joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+       PRIMARY KEY (trip_id, user_id))`,
+    'CREATE INDEX IF NOT EXISTS idx_trip_members_user ON trip_members(user_id)',
+    `CREATE TABLE IF NOT EXISTS trip_invites (
+       id TEXT PRIMARY KEY,
+       trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+       inviter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       invitee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       status TEXT NOT NULL DEFAULT 'pending',
+       created_at TEXT NOT NULL DEFAULT (datetime('now')),
+       responded_at TEXT,
+       UNIQUE(trip_id, invitee_id))`,
+    'CREATE INDEX IF NOT EXISTS idx_trip_invites_invitee ON trip_invites(invitee_id, status)',
+    `CREATE TABLE IF NOT EXISTS trip_invite_links (
+       id TEXT PRIMARY KEY,
+       trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+       token_hash TEXT NOT NULL UNIQUE,
+       created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       expires_at TEXT NOT NULL,
+       max_joins INTEGER NOT NULL DEFAULT 10,
+       join_count INTEGER NOT NULL DEFAULT 0,
+       revoked_at TEXT,
+       created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    'CREATE INDEX IF NOT EXISTS idx_invite_links_trip ON trip_invite_links(trip_id)',
+    `CREATE TABLE IF NOT EXISTS notifications (
+       id TEXT PRIMARY KEY,
+       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+       type TEXT NOT NULL,
+       actor_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+       trip_id TEXT REFERENCES trips(id) ON DELETE CASCADE,
+       ref_id TEXT,
+       message TEXT NOT NULL,
+       is_read INTEGER NOT NULL DEFAULT 0,
+       created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    'CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, created_at)',
+    // Backfill: every existing trip's owner becomes its owner member.
+    `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
+       SELECT id, user_id, 'owner' FROM trips`,
+  ];
+  for (const sql of statements) await db.prepare(sql).run();
+  socialReadyFor.add(db);
+}
+
+// --- usernames (@friend code chosen by the user) ---
+const RESERVED_USERNAMES = new Set([
+  'admin', 'administrator', 'support', 'help', 'bangladeshtravel', 'travel',
+  'official', 'system', 'root', 'moderator', 'mod', 'staff', 'team', 'api',
+  'login', 'signup', 'logout', 'profile', 'friends', 'friend', 'trips',
+  'trip', 'add', 'join', 'privacy', 'terms', 'about', 'home', 'user',
+  'users', 'guest', 'anonymous', 'null', 'undefined', 'test', 'demo',
+  'google', 'facebook', 'whatsapp', 'bkash', 'bangladesh', 'dhaka',
+]);
+const USERNAME_RE = /^[a-z][a-z0-9_]{2,19}$/;
+function normalizeUsername(raw) {
+  return String(raw ?? '').trim().replace(/^@+/, '').toLowerCase();
+}
+function usernameError(username) {
+  if (!USERNAME_RE.test(username))
+    return 'Username ৩–২০ অক্ষরের হতে হবে: ছোট হাতের ইংরেজি অক্ষর দিয়ে শুরু, তারপর অক্ষর/সংখ্যা/_ চলবে।';
+  if (RESERVED_USERNAMES.has(username)) return 'এই username-টা নেওয়া যাবে না। অন্য একটা বাছুন।';
+  if (username.includes('__')) return 'Username-এ পরপর দুটো _ দেওয়া যাবে না।';
+  return null;
+}
+async function usernameTaken(db, username, exceptUserId = null) {
+  const row = await db.prepare('SELECT id FROM users WHERE username = ?').bind(username).first();
+  return Boolean(row && row.id !== exceptUserId);
+}
+
+// Notifications: ONLY friend request + trip invite (user decision), plus
+// trip_deleted so members are not left wondering where a shared trip went.
+async function notify(db, userId, type, actorId, tripId, refId, message) {
+  await db.prepare(
+    `INSERT INTO notifications (id, user_id, type, actor_id, trip_id, ref_id, message)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .bind(uid(), userId, type, actorId, tripId, refId, message).run();
+}
+const publicUser = (u) => u && ({ id: u.id, name: u.name, username: u.username || null });
+
+async function friendshipBetween(db, a, b) {
+  return db.prepare(
+    `SELECT * FROM friendships
+     WHERE (requester_id = ? AND addressee_id = ?)
+        OR (requester_id = ? AND addressee_id = ?)`)
+    .bind(a, b, b, a).first();
+}
+async function areFriends(db, a, b) {
+  const f = await friendshipBetween(db, a, b);
+  return Boolean(f && f.status === 'accepted');
+}
+
+// Trip access: owner (trips.user_id, always) or a trip_members row.
+// Returns { trip, role } or null — non-members get the same 404 as a
+// missing trip, so trip existence never leaks.
+async function tripAccess(db, userId, tripId) {
+  const trip = await db.prepare('SELECT * FROM trips WHERE id = ?').bind(tripId).first();
+  if (!trip) return null;
+  if (trip.user_id === userId) return { trip, role: 'owner' };
+  const member = await db.prepare(
+    'SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?')
+    .bind(tripId, userId).first();
+  return member ? { trip, role: member.role } : null;
+}
+// Make sure a member has a trip_people row (linked by user_id) so settle-up
+// keys them by person id and their expenses survive leaving the trip.
+// An unlinked guest row with the same name is adopted instead of duplicated.
+async function ensureMemberPerson(db, tripId, user) {
+  const linked = await db.prepare(
+    'SELECT * FROM trip_people WHERE trip_id = ? AND user_id = ?').bind(tripId, user.id).first();
+  if (linked) {
+    if (linked.left_at)
+      await db.prepare('UPDATE trip_people SET left_at = NULL WHERE id = ?').bind(linked.id).run();
+    return linked;
+  }
+  const sameName = await db.prepare(
+    `SELECT * FROM trip_people WHERE trip_id = ? AND user_id IS NULL
+     AND lower(name) = lower(?) LIMIT 1`).bind(tripId, user.name).first();
+  if (sameName) {
+    await db.prepare('UPDATE trip_people SET user_id = ?, left_at = NULL WHERE id = ?')
+      .bind(user.id, sameName.id).run();
+    return { ...sameName, user_id: user.id };
+  }
+  const id = uid();
+  await db.prepare('INSERT INTO trip_people (id, trip_id, name, user_id) VALUES (?, ?, ?, ?)')
+    .bind(id, tripId, user.name, user.id).run();
+  return { id, trip_id: tripId, name: user.name, user_id: user.id };
 }
 
 // google_id exists only after migrations/0002_google_auth.sql. Cache the check
@@ -519,6 +687,7 @@ export async function onRequest(context) {
   }
 
   try {
+    await ensureSocialTables(db);
     // ---------- public ----------
     if (route === '/health') {
       if (method !== 'GET') return methodNotAllowed('GET');
@@ -555,11 +724,19 @@ export async function onRequest(context) {
       await recordAttempt(db, bucket);
       const exists = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
       if (exists) return err('এই email দিয়ে আগেই account আছে। Login করুন।', 409);
+      let username = null;
+      if (has(body, 'username') && String(body.username || '').trim()) {
+        username = normalizeUsername(body.username);
+        const uErr = usernameError(username);
+        if (uErr) return err(uErr);
+        if (await usernameTaken(db, username))
+          return err('এই username আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);
+      }
       const id = uid();
-      await db.prepare('INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, ?)')
-        .bind(id, name, email, await hashPassword(body.password)).run();
+      await db.prepare('INSERT INTO users (id, name, email, password_hash, username) VALUES (?, ?, ?, ?, ?)')
+        .bind(id, name, email, await hashPassword(body.password), username).run();
       const token = await createSession(db, id);
-      return json({ user: { id, name, email, has_password: true, has_google: false } }, 201,
+      return json({ user: { id, name, email, username, has_password: true, has_google: false } }, 201,
         { 'set-cookie': sessionCookie(token, SESSION_DAYS * 86400) });
     }
     if (route === '/auth/login') {
@@ -592,7 +769,7 @@ export async function onRequest(context) {
       const token = await createSession(db, user.id);
       return json({
         user: {
-          id: user.id, name: user.name, email: user.email,
+          id: user.id, name: user.name, email: user.email, username: user.username || null,
           ...(await userFlags(db, user.id)),
         },
       }, 200, { 'set-cookie': sessionCookie(token, SESSION_DAYS * 86400) });
@@ -706,27 +883,412 @@ export async function onRequest(context) {
         if (confirm !== user.email)
           return err('নিশ্চিত করতে আপনার email-টা ঠিকমতো লিখুন। Account মোছা হয়নি।', 400);
       }
-      // Delete children explicitly instead of trusting FK cascade in D1.
+      // Shared trips survive: ownership passes to the oldest other member.
+      // Solo trips are deleted with the account. Children are deleted
+      // explicitly instead of trusting FK cascade in D1.
+      const owned = (await db.prepare('SELECT id, name FROM trips WHERE user_id = ?')
+        .bind(user.id).all()).results;
       const childTables = ['trip_people', 'expenses', 'plan_items', 'trip_places',
         'bookings', 'checklist_items', 'settlements'];
-      const statements = [
-        ...childTables.map((t) => db.prepare(
-          `DELETE FROM ${t} WHERE trip_id IN (SELECT id FROM trips WHERE user_id = ?)`).bind(user.id)),
-        db.prepare('DELETE FROM trips WHERE user_id = ?').bind(user.id),
+      for (const t of owned) {
+        const heir = await db.prepare(
+          `SELECT user_id FROM trip_members
+           WHERE trip_id = ? AND user_id != ? ORDER BY joined_at ASC, rowid ASC LIMIT 1`)
+          .bind(t.id, user.id).first();
+        if (heir) {
+          await db.prepare('UPDATE trips SET user_id = ? WHERE id = ?').bind(heir.user_id, t.id).run();
+          await db.prepare(
+            "UPDATE trip_members SET role = 'owner' WHERE trip_id = ? AND user_id = ?")
+            .bind(t.id, heir.user_id).run();
+          // The departing owner's person row stays for settle-up history.
+          await db.prepare(
+            'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
+            .bind(now(), t.id, user.id).run();
+        } else {
+          for (const ct of childTables)
+            await db.prepare(`DELETE FROM ${ct} WHERE trip_id = ?`).bind(t.id).run();
+          await db.prepare('DELETE FROM trip_invites WHERE trip_id = ?').bind(t.id).run();
+          await db.prepare('DELETE FROM trip_invite_links WHERE trip_id = ?').bind(t.id).run();
+          await db.prepare('DELETE FROM notifications WHERE trip_id = ?').bind(t.id).run();
+          await db.prepare('DELETE FROM trip_members WHERE trip_id = ?').bind(t.id).run();
+          await db.prepare('DELETE FROM trips WHERE id = ?').bind(t.id).run();
+        }
+      }
+      // Leave other people's trips; expense history stays via trip_people.
+      await db.prepare(
+        'UPDATE trip_people SET left_at = ? WHERE user_id = ? AND left_at IS NULL')
+        .bind(now(), user.id).run();
+      const cleanup = [
+        db.prepare('DELETE FROM trip_members WHERE user_id = ?').bind(user.id),
+        db.prepare('DELETE FROM trip_invites WHERE invitee_id = ? OR inviter_id = ?')
+          .bind(user.id, user.id),
+        db.prepare('DELETE FROM trip_invite_links WHERE created_by = ?').bind(user.id),
+        db.prepare('DELETE FROM friendships WHERE requester_id = ? OR addressee_id = ?')
+          .bind(user.id, user.id),
+        db.prepare('DELETE FROM notifications WHERE user_id = ? OR actor_id = ?')
+          .bind(user.id, user.id),
+        db.prepare('UPDATE expenses SET paid_by_user_id = NULL WHERE paid_by_user_id = ?').bind(user.id),
+        db.prepare('UPDATE expenses SET added_by_user_id = NULL WHERE added_by_user_id = ?').bind(user.id),
+        db.prepare('UPDATE settlements SET created_by_user_id = NULL WHERE created_by_user_id = ?').bind(user.id),
+        db.prepare('UPDATE trip_people SET user_id = NULL WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
       ];
-      if (typeof db.batch === 'function') await db.batch(statements);
-      else for (const s of statements) await s.run();
+      if (typeof db.batch === 'function') await db.batch(cleanup);
+      else for (const stmt of cleanup) await stmt.run();
       return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
     }
     if (seg[0] === 'auth') return err('পাওয়া যায়নি।', 404);
+    // ---------- username / friend-code lookup (public, rate limited) ----------
+    if (route === '/username/check') {
+      if (method !== 'GET') return methodNotAllowed('GET');
+      await ensureAuxTables(db);
+      const bucket = `username-check:${ip}`;
+      if (await rateLimitWaitMinutes(db, bucket, 60, 3600e3))
+        return tooMany(60, 'আবার username দেখতে');
+      await recordAttempt(db, bucket);
+      const username = normalizeUsername(url.searchParams.get('u'));
+      const uErr = usernameError(username);
+      if (uErr) return json({ username, available: false, error: uErr });
+      const meNow = await currentUser(request, db);
+      const available = !(await usernameTaken(db, username, meNow?.id || null));
+      return json({ username, available });
+    }
+    if (seg[0] === 'add' && seg.length === 2) {
+      if (method !== 'GET') return methodNotAllowed('GET');
+      await ensureAuxTables(db);
+      const bucket = `add-lookup:${ip}`;
+      if (await rateLimitWaitMinutes(db, bucket, 60, 3600e3))
+        return tooMany(60, 'আবার চেষ্টা করতে');
+      await recordAttempt(db, bucket);
+      const username = normalizeUsername(decodeURIComponent(seg[1]));
+      const target = USERNAME_RE.test(username)
+        ? await db.prepare('SELECT id, name, username FROM users WHERE username = ?')
+          .bind(username).first()
+        : null;
+      const meNow = await currentUser(request, db);
+      // Blocked (either way) looks exactly like "no such username".
+      let blocked = false;
+      if (target && meNow && target.id !== meNow.id) {
+        const f = await friendshipBetween(db, meNow.id, target.id);
+        blocked = Boolean(f && f.status === 'blocked');
+      }
+      if (!target || blocked)
+        return err('এই username-এ কাউকে পাওয়া যায়নি।', 404);
+      let relation = 'none';
+      if (meNow) {
+        if (target.id === meNow.id) relation = 'self';
+        else {
+          const f = await friendshipBetween(db, meNow.id, target.id);
+          if (f) relation = f.status === 'accepted' ? 'friends'
+            : f.status === 'pending'
+              ? (f.requester_id === meNow.id ? 'pending-out' : 'pending-in')
+              : 'none';
+        }
+      }
+      // Name + username only. Email/phone are never exposed here.
+      return json({ user: publicUser(target), relation });
+    }
+    if (seg[0] === 'join' && seg.length === 2 && method === 'GET') {
+      await ensureAuxTables(db);
+      const bucket = `join-lookup:${ip}`;
+      if (await rateLimitWaitMinutes(db, bucket, 60, 3600e3))
+        return tooMany(60, 'আবার চেষ্টা করতে');
+      await recordAttempt(db, bucket);
+      const link = await db.prepare(
+        'SELECT * FROM trip_invite_links WHERE token_hash = ?')
+        .bind(await sha256hex(seg[1])).first();
+      if (!link || link.revoked_at || link.expires_at <= now()
+        || link.join_count >= link.max_joins)
+        return err('এই invite link-টা আর কাজ করছে না — মেয়াদ শেষ, বাতিল করা হয়েছে, বা join-এর সীমা হয়ে গেছে।', 404);
+      const tripRow = await db.prepare(
+        'SELECT id, name, destination, start_date, return_date, user_id FROM trips WHERE id = ?')
+        .bind(link.trip_id).first();
+      if (!tripRow) return err('এই invite link-টা আর কাজ করছে না।', 404);
+      const owner = await db.prepare('SELECT id, name, username FROM users WHERE id = ?')
+        .bind(tripRow.user_id).first();
+      const meNow = await currentUser(request, db);
+      let alreadyMember = false;
+      if (meNow) alreadyMember = Boolean(await tripAccess(db, meNow.id, tripRow.id));
+      // No budget/expenses before joining — name, place, dates, inviter only.
+      return json({
+        trip: {
+          name: tripRow.name, destination: tripRow.destination,
+          start_date: tripRow.start_date, return_date: tripRow.return_date,
+        },
+        owner: publicUser(owner),
+        expires_at: link.expires_at,
+        already_member: alreadyMember,
+        logged_in: Boolean(meNow),
+      });
+    }
 
     // ---------- everything below needs login ----------
-    if (seg[0] !== 'trips') return err('পাওয়া যায়নি।', 404);
+    if (!['profile', 'friends', 'notifications', 'invites', 'join', 'trips']
+      .includes(seg[0])) return err('পাওয়া যায়নি।', 404);
     const user = await currentUser(request, db);
     if (!user) return err('আগে login করুন।', 401);
+
+    if (route === '/profile/username') {
+      if (method !== 'PATCH' && method !== 'POST') return methodNotAllowed('PATCH');
+      const username = normalizeUsername(body.username);
+      const uErr = usernameError(username);
+      if (uErr) return err(uErr);
+      const row = await db.prepare(
+        'SELECT username, username_changed_at FROM users WHERE id = ?').bind(user.id).first();
+      if (row.username === username) return json({ user: { ...user, username } });
+      // Changing an existing username: 30-day cooldown so friend links
+      // people already shared do not silently point at someone else.
+      if (row.username && row.username_changed_at) {
+        const next = new Date(row.username_changed_at).getTime() + 30 * 864e5;
+        if (Date.now() < next) {
+          const days = Math.ceil((next - Date.now()) / 864e5);
+          return err(`Username আবার বদলাতে আরও প্রায় ${bnDigits(days)} দিন অপেক্ষা করুন।`, 429);
+        }
+      }
+      if (await usernameTaken(db, username, user.id))
+        return err('এই username আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);
+      try {
+        await db.prepare('UPDATE users SET username = ?, username_changed_at = ? WHERE id = ?')
+          .bind(username, now(), user.id).run();
+      } catch (e) {
+        if (/unique/i.test(String(e?.message || e)))
+          return err('এই username আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);
+        throw e;
+      }
+      return json({ user: { ...user, username } });
+    }
+
+    // ---------- friends ----------
+    if (seg[0] === 'friends') {
+      const friendRow = (r, other) => ({
+        friendship_id: r.id, status: r.status, created_at: r.created_at,
+        user: { id: other.id, name: other.name, username: other.username || null },
+      });
+      if (seg.length === 1 && method === 'GET') {
+        const rows = (await db.prepare(
+          `SELECT f.*, ru.name AS r_name, ru.username AS r_username,
+                  au.name AS a_name, au.username AS a_username
+           FROM friendships f
+           JOIN users ru ON ru.id = f.requester_id
+           JOIN users au ON au.id = f.addressee_id
+           WHERE f.requester_id = ? OR f.addressee_id = ?
+           ORDER BY f.created_at DESC`).bind(user.id, user.id).all()).results;
+        const out = { friends: [], incoming: [], outgoing: [], blocked: [] };
+        for (const r of rows) {
+          const iAmRequester = r.requester_id === user.id;
+          const other = iAmRequester
+            ? { id: r.addressee_id, name: r.a_name, username: r.a_username }
+            : { id: r.requester_id, name: r.r_name, username: r.r_username };
+          if (r.status === 'accepted') out.friends.push(friendRow(r, other));
+          else if (r.status === 'pending')
+            (iAmRequester ? out.outgoing : out.incoming).push(friendRow(r, other));
+          else if (r.status === 'blocked' && r.blocked_by === user.id)
+            out.blocked.push(friendRow(r, other));
+          // declined rows are invisible to both sides (cooldown record only)
+        }
+        return json({ ...out, username: user.username || null });
+      }
+      if (route === '/friends/request') {
+        if (method !== 'POST') return methodNotAllowed('POST');
+        await ensureAuxTables(db);
+        const username = normalizeUsername(body.username);
+        const target = USERNAME_RE.test(username)
+          ? await db.prepare('SELECT id, name, username FROM users WHERE username = ?')
+            .bind(username).first()
+          : null;
+        if (!target) {
+          // Failed lookups are rate limited (username guessing).
+          const bucket = `friend-lookup:${user.id}`;
+          if (await rateLimitWaitMinutes(db, bucket, 10, 3600e3))
+            return tooMany(60, 'আবার request পাঠাতে');
+          await recordAttempt(db, bucket);
+          return err('এই username-এ কাউকে পাওয়া যায়নি।', 404);
+        }
+        if (target.id === user.id) return err('এটা আপনার নিজের username।');
+        const existing = await friendshipBetween(db, user.id, target.id);
+        if (existing) {
+          if (existing.status === 'blocked')
+            return err('এই username-এ কাউকে পাওয়া যায়নি।', 404);
+          if (existing.status === 'accepted')
+            return err(`${target.name} আগেই আপনার বন্ধু।`, 409);
+          if (existing.status === 'pending')
+            return err(existing.requester_id === user.id
+              ? 'Request আগেই পাঠানো হয়েছে — উত্তরের অপেক্ষা করুন।'
+              : `${target.name} আপনাকে আগেই request পাঠিয়েছে। বন্ধুরা পাতা থেকে Accept করুন।`, 409);
+          if (existing.status === 'declined' && existing.responded_at) {
+            const againAt = new Date(existing.responded_at).getTime() + 7 * 864e5;
+            if (Date.now() < againAt)
+              return err('এই মানুষটাকে এখন request পাঠানো যাবে না। কিছুদিন পরে আবার চেষ্টা করুন।', 429);
+          }
+        }
+        const pending = await db.prepare(
+          `SELECT COUNT(*) AS n FROM friendships
+           WHERE requester_id = ? AND status = 'pending'`).bind(user.id).first();
+        if ((pending?.n ?? 0) >= 20)
+          return err('একসাথে ২০টার বেশি pending request রাখা যাবে না। আগেরগুলোর উত্তর আসুক, বা কিছু বাতিল করুন।', 400);
+        let friendshipId;
+        if (existing) {
+          friendshipId = existing.id;
+          await db.prepare(
+            `UPDATE friendships SET requester_id = ?, addressee_id = ?,
+             status = 'pending', blocked_by = NULL, created_at = ?, responded_at = NULL
+             WHERE id = ?`).bind(user.id, target.id, now(), existing.id).run();
+        } else {
+          friendshipId = uid();
+          await db.prepare(
+            `INSERT INTO friendships (id, requester_id, addressee_id, status)
+             VALUES (?, ?, ?, 'pending')`).bind(friendshipId, user.id, target.id).run();
+        }
+        await notify(db, target.id, 'friend_request', user.id, null, friendshipId,
+          `${user.name} আপনাকে friend request পাঠিয়েছে`);
+        return json({ ok: true, user: publicUser(target) }, 201);
+      }
+      if (seg.length === 3 && ['accept', 'decline', 'block', 'unblock'].includes(seg[2])) {
+        if (method !== 'POST') return methodNotAllowed('POST');
+        const f = await db.prepare('SELECT * FROM friendships WHERE id = ?').bind(seg[1]).first();
+        if (!f || (f.requester_id !== user.id && f.addressee_id !== user.id))
+          return err('পাওয়া যায়নি।', 404);
+        const otherId = f.requester_id === user.id ? f.addressee_id : f.requester_id;
+        if (seg[2] === 'accept' || seg[2] === 'decline') {
+          if (f.addressee_id !== user.id || f.status !== 'pending')
+            return err('এই request-এর উত্তর দেওয়ার সুযোগ নেই।', 409);
+          await db.prepare('UPDATE friendships SET status = ?, responded_at = ? WHERE id = ?')
+            .bind(seg[2] === 'accept' ? 'accepted' : 'declined', now(), f.id).run();
+          await db.prepare(
+            `UPDATE notifications SET is_read = 1
+             WHERE user_id = ? AND type = 'friend_request' AND ref_id = ?`)
+            .bind(user.id, f.id).run();
+          return json({ ok: true, status: seg[2] === 'accept' ? 'accepted' : 'declined' });
+        }
+        if (seg[2] === 'block') {
+          if (f.status === 'blocked' && f.blocked_by !== user.id)
+            return err('পাওয়া যায়নি।', 404);
+          await db.prepare(
+            `UPDATE friendships SET status = 'blocked', blocked_by = ?, responded_at = ?
+             WHERE id = ?`).bind(user.id, now(), f.id).run();
+          await db.prepare(
+            `DELETE FROM notifications WHERE type = 'friend_request' AND ref_id = ?`)
+            .bind(f.id).run();
+          return json({ ok: true, status: 'blocked' });
+        }
+        // unblock: only the blocker, and it removes the row entirely
+        if (f.status !== 'blocked' || f.blocked_by !== user.id)
+          return err('পাওয়া যায়নি।', 404);
+        await db.prepare('DELETE FROM friendships WHERE id = ?').bind(f.id).run();
+        return json({ ok: true, status: 'none', user_id: otherId });
+      }
+      if (seg.length === 2 && method === 'DELETE') {
+        const f = await db.prepare('SELECT * FROM friendships WHERE id = ?').bind(seg[1]).first();
+        if (!f || (f.requester_id !== user.id && f.addressee_id !== user.id))
+          return err('পাওয়া যায়নি।', 404);
+        if (f.status === 'blocked' && f.blocked_by !== user.id)
+          return err('পাওয়া যায়নি।', 404);
+        await db.prepare('DELETE FROM friendships WHERE id = ?').bind(f.id).run();
+        await db.prepare(
+          `DELETE FROM notifications WHERE type = 'friend_request' AND ref_id = ?`)
+          .bind(f.id).run();
+        return json({ ok: true });
+      }
+      return err('পাওয়া যায়নি।', 404);
+    }
+
+    // ---------- notifications (friend request + trip invite only) ----------
+    if (seg[0] === 'notifications') {
+      if (seg.length === 1 && method === 'GET') {
+        const rows = (await db.prepare(
+          `SELECT n.*, u.name AS actor_name, u.username AS actor_username,
+                  t.name AS trip_name
+           FROM notifications n
+           LEFT JOIN users u ON u.id = n.actor_id
+           LEFT JOIN trips t ON t.id = n.trip_id
+           WHERE n.user_id = ? ORDER BY n.created_at DESC, n.rowid DESC LIMIT 100`)
+          .bind(user.id).all()).results;
+        const unread = rows.filter((r) => !r.is_read).length;
+        return json({ notifications: rows, unread });
+      }
+      if (route === '/notifications/read' && method === 'POST') {
+        await db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?')
+          .bind(user.id).run();
+        return json({ ok: true, unread: 0 });
+      }
+      return err('পাওয়া যায়নি।', 404);
+    }
+
+    // ---------- trip invite accept/decline ----------
+    if (seg[0] === 'invites' && seg.length === 3
+      && ['accept', 'decline'].includes(seg[2])) {
+      if (method !== 'POST') return methodNotAllowed('POST');
+      const invite = await db.prepare('SELECT * FROM trip_invites WHERE id = ?')
+        .bind(seg[1]).first();
+      if (!invite || invite.invitee_id !== user.id) return err('পাওয়া যায়নি।', 404);
+      if (invite.status !== 'pending')
+        return err('এই invite-এর উত্তর আগেই দেওয়া হয়েছে।', 409);
+      const tripRow = await db.prepare('SELECT * FROM trips WHERE id = ?')
+        .bind(invite.trip_id).first();
+      if (!tripRow) return err('Trip-টা আর নেই।', 404);
+      await db.prepare('UPDATE trip_invites SET status = ?, responded_at = ? WHERE id = ?')
+        .bind(seg[2] === 'accept' ? 'accepted' : 'declined', now(), invite.id).run();
+      await db.prepare(
+        `UPDATE notifications SET is_read = 1
+         WHERE user_id = ? AND type = 'trip_invite' AND ref_id = ?`)
+        .bind(user.id, invite.id).run();
+      if (seg[2] === 'decline') return json({ ok: true, status: 'declined' });
+      await db.prepare(
+        `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
+         VALUES (?, ?, 'member')`).bind(invite.trip_id, user.id).run();
+      await ensureMemberPerson(db, invite.trip_id, user);
+      return json({ ok: true, status: 'accepted', trip_id: invite.trip_id });
+    }
+
+    // ---------- join via invite link (login required) ----------
+    if (seg[0] === 'join' && seg.length === 2 && method === 'POST') {
+      const link = await db.prepare(
+        'SELECT * FROM trip_invite_links WHERE token_hash = ?')
+        .bind(await sha256hex(seg[1])).first();
+      if (!link || link.revoked_at || link.expires_at <= now()
+        || link.join_count >= link.max_joins)
+        return err('এই invite link-টা আর কাজ করছে না — মেয়াদ শেষ, বাতিল করা হয়েছে, বা join-এর সীমা হয়ে গেছে।', 404);
+      const tripRow = await db.prepare('SELECT * FROM trips WHERE id = ?')
+        .bind(link.trip_id).first();
+      if (!tripRow) return err('Trip-টা আর নেই।', 404);
+      if (await tripAccess(db, user.id, tripRow.id))
+        return json({ ok: true, trip_id: tripRow.id, already_member: true });
+      const ownerId = tripRow.user_id;
+      if (ownerId !== user.id) {
+        const f = await friendshipBetween(db, user.id, ownerId);
+        if (f && f.status === 'blocked')
+          return err('এই invite link-টা আর কাজ করছে না।', 404);
+      }
+      // Claim a join slot atomically-ish: only count if still under the cap.
+      const claim = await db.prepare(
+        `UPDATE trip_invite_links SET join_count = join_count + 1
+         WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND join_count < max_joins`)
+        .bind(link.id, now()).run();
+      if (!claim.meta.changes)
+        return err('এই invite link-টা আর কাজ করছে না।', 404);
+      await db.prepare(
+        `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
+         VALUES (?, ?, 'member')`).bind(tripRow.id, user.id).run();
+      await ensureMemberPerson(db, tripRow.id, user);
+      // Auto-friend with the owner: owner shared the link, guest joined.
+      if (ownerId !== user.id) {
+        const f = await friendshipBetween(db, user.id, ownerId);
+        if (!f) {
+          await db.prepare(
+            `INSERT INTO friendships (id, requester_id, addressee_id, status, responded_at)
+             VALUES (?, ?, ?, 'accepted', ?)`).bind(uid(), ownerId, user.id, now()).run();
+        } else if (f.status !== 'accepted') {
+          await db.prepare(
+            `UPDATE friendships SET status = 'accepted', blocked_by = NULL, responded_at = ?
+             WHERE id = ?`).bind(now(), f.id).run();
+        }
+      }
+      return json({ ok: true, trip_id: tripRow.id });
+    }
+
+    if (seg[0] !== 'trips') return err('পাওয়া যায়নি।', 404);
 
     // ---------- trips ----------
     if (seg.length === 1) {
@@ -734,14 +1296,22 @@ export async function onRequest(context) {
         const limit = Math.min(200, Math.max(1,
           Math.round(Number(url.searchParams.get('limit'))) || 100));
         const offset = Math.max(0, Math.round(Number(url.searchParams.get('offset'))) || 0);
-        const total = await db.prepare('SELECT COUNT(*) AS n FROM trips WHERE user_id = ?')
-          .bind(user.id).first();
+        const total = await db.prepare(
+          `SELECT COUNT(*) AS n FROM trips t
+           WHERE t.user_id = ? OR EXISTS (SELECT 1 FROM trip_members m
+             WHERE m.trip_id = t.id AND m.user_id = ?)`)
+          .bind(user.id, user.id).first();
         const { results } = await db.prepare(
           `SELECT t.*, COALESCE((SELECT SUM(amount) FROM expenses e WHERE e.trip_id = t.id), 0) AS spent,
-                  (SELECT COUNT(*) FROM trip_people p WHERE p.trip_id = t.id) AS people_count
-           FROM trips t WHERE t.user_id = ?
+                  (SELECT COUNT(*) FROM trip_people p WHERE p.trip_id = t.id) AS people_count,
+                  CASE WHEN t.user_id = ? THEN 'owner' ELSE 'member' END AS my_role,
+                  (SELECT u.name FROM users u WHERE u.id = t.user_id) AS owner_name,
+                  (SELECT COUNT(*) FROM trip_members m WHERE m.trip_id = t.id) AS member_count
+           FROM trips t
+           WHERE t.user_id = ? OR EXISTS (SELECT 1 FROM trip_members m
+             WHERE m.trip_id = t.id AND m.user_id = ?)
            ORDER BY COALESCE(t.start_date, '9999') ASC, t.created_at DESC LIMIT ? OFFSET ?`)
-          .bind(user.id, limit, offset).all();
+          .bind(user.id, user.id, user.id, limit, offset).all();
         return json({ trips: results, total: total?.n ?? results.length, limit, offset });
       }
       if (method === 'POST') {
@@ -780,15 +1350,22 @@ export async function onRequest(context) {
           .bind(id, user.id, name || destination, destination, start, ret, budget, notes, cover).run();
         for (const p of people)
           await db.prepare('INSERT INTO trip_people (id, trip_id, name) VALUES (?, ?, ?)').bind(uid(), id, p).run();
+        await db.prepare(
+          `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
+           VALUES (?, ?, 'owner')`).bind(id, user.id).run();
         return json({ trip: await ownTrip(db, user.id, id) }, 201);
       }
       return methodNotAllowed('GET, POST');
     }
 
     if (seg.length > 4) return err('পাওয়া যায়নি।', 404);
-    const trip = await ownTrip(db, user.id, seg[1]);
-    if (!trip) return err('Trip পাওয়া যায়নি।', 404);
+    const access = await tripAccess(db, user.id, seg[1]);
+    if (!access) return err('Trip পাওয়া যায়নি।', 404);
+    const trip = access.trip;
+    const myRole = access.role;
+    const isOwner = myRole === 'owner';
     const tripId = trip.id;
+    const ownerOnly = () => err('এই কাজটা শুধু trip-এর মালিক করতে পারবেন।', 403);
 
     if (seg.length === 2) {
       if (method === 'GET') {
@@ -804,10 +1381,26 @@ export async function onRequest(context) {
         // bkash_number is no longer collected or exposed (audit Low); the
         // column stays harmlessly in the schema for old rows.
         for (const e of expenses.results) delete e.bkash_number;
+        const members = (await db.prepare(
+          `SELECT m.user_id, m.role, m.joined_at, u.name, u.username
+           FROM trip_members m JOIN users u ON u.id = m.user_id
+           WHERE m.trip_id = ? ORDER BY m.joined_at ASC, m.rowid ASC`)
+          .bind(tripId).all()).results;
+        const pendingInvites = (await db.prepare(
+          `SELECT i.id, i.invitee_id, i.created_at, u.name, u.username
+           FROM trip_invites i JOIN users u ON u.id = i.invitee_id
+           WHERE i.trip_id = ? AND i.status = 'pending' ORDER BY i.created_at ASC`)
+          .bind(tripId).all()).results;
+        const inviteLinks = isOwner ? (await db.prepare(
+          `SELECT id, expires_at, max_joins, join_count, revoked_at, created_at
+           FROM trip_invite_links WHERE trip_id = ? AND revoked_at IS NULL
+           ORDER BY created_at DESC`).bind(tripId).all()).results : [];
         return json({
-          trip, people: people.results, expenses: expenses.results, plan: plan.results,
+          trip: { ...trip, my_role: myRole },
+          people: people.results, expenses: expenses.results, plan: plan.results,
           places: places.results, bookings: bookings.results, checklist: checklist.results,
           settlements: settlements.results,
+          members, pending_invites: pendingInvites, invite_links: inviteLinks,
         });
       }
       if (method === 'PATCH') {
@@ -817,7 +1410,10 @@ export async function onRequest(context) {
         if (has(body, 'destination')) set('destination', optStr(body, 'destination', 120, { label: 'জায়গা' }) || '');
         if (has(body, 'notes')) set('notes', optStr(body, 'notes', 2000, { label: 'Notes' }) || '');
         if (has(body, 'cover_url')) set('cover_url', coverUrl(body));
-        if (has(body, 'budget')) set('budget', money(body, 'budget', { required: true, label: 'বাজেট' }));
+        if (has(body, 'budget')) {
+          if (!isOwner) return ownerOnly();
+          set('budget', money(body, 'budget', { required: true, label: 'বাজেট' }));
+        }
         const start = has(body, 'start_date')
           ? dateVal(body, 'start_date', { label: 'যাওয়ার তারিখ' }) : trip.start_date;
         const ret = has(body, 'return_date')
@@ -830,23 +1426,142 @@ export async function onRequest(context) {
         for (const k of keys) values.push(fields[k]);
         await db.prepare(
           `UPDATE trips SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = datetime('now')
-           WHERE id = ? AND user_id = ?`)
-          .bind(...values, tripId, user.id).run();
-        return json({ trip: await ownTrip(db, user.id, tripId) });
+           WHERE id = ?`)
+          .bind(...values, tripId).run();
+        const fresh = await db.prepare('SELECT * FROM trips WHERE id = ?').bind(tripId).first();
+        return json({ trip: { ...fresh, my_role: myRole } });
       }
       if (method === 'DELETE') {
+        if (!isOwner) return ownerOnly();
+        const others = (await db.prepare(
+          'SELECT user_id FROM trip_members WHERE trip_id = ? AND user_id != ?')
+          .bind(tripId, user.id).all()).results;
         const childTables = ['trip_people', 'expenses', 'plan_items', 'trip_places',
           'bookings', 'checklist_items', 'settlements'];
         const statements = [
           ...childTables.map((t) => db.prepare(`DELETE FROM ${t} WHERE trip_id = ?`).bind(tripId)),
+          db.prepare('DELETE FROM trip_invites WHERE trip_id = ?').bind(tripId),
+          db.prepare('DELETE FROM trip_invite_links WHERE trip_id = ?').bind(tripId),
+          db.prepare('DELETE FROM notifications WHERE trip_id = ?').bind(tripId),
+          db.prepare('DELETE FROM trip_members WHERE trip_id = ?').bind(tripId),
           db.prepare('DELETE FROM trips WHERE id = ? AND user_id = ?').bind(tripId, user.id),
         ];
         if (typeof db.batch === 'function') await db.batch(statements);
         else for (const s of statements) await s.run();
-        return json({ ok: true });
+        for (const m of others)
+          await notify(db, m.user_id, 'trip_deleted', user.id, null, null,
+            `${user.name} “${trip.name}” trip-টা মুছে ফেলেছে`);
+        return json({ ok: true, notified: others.length });
       }
       return methodNotAllowed('GET, PATCH, DELETE');
     }
+
+    // ---------- members / invites / invite link / leave ----------
+    if (seg[2] === 'members' && seg.length === 3 && method === 'GET') {
+      const members = (await db.prepare(
+        `SELECT m.user_id, m.role, m.joined_at, u.name, u.username
+         FROM trip_members m JOIN users u ON u.id = m.user_id
+         WHERE m.trip_id = ? ORDER BY m.joined_at ASC, m.rowid ASC`)
+        .bind(tripId).all()).results;
+      const pending = (await db.prepare(
+        `SELECT i.id, i.invitee_id, i.created_at, u.name, u.username
+         FROM trip_invites i JOIN users u ON u.id = i.invitee_id
+         WHERE i.trip_id = ? AND i.status = 'pending'`).bind(tripId).all()).results;
+      return json({ members, pending_invites: pending, my_role: myRole });
+    }
+    if (seg[2] === 'invites' && seg.length === 3 && method === 'POST') {
+      if (!isOwner) return ownerOnly();
+      if (!Array.isArray(body.user_ids) || !body.user_ids.length)
+        return err('কাকে invite করবেন বাছুন।');
+      const ids = [...new Set(body.user_ids.map(String))].slice(0, 20);
+      const invited = [], skipped = [];
+      for (const inviteeId of ids) {
+        if (inviteeId === user.id) { skipped.push(inviteeId); continue; }
+        // Only accepted friends can be invited (no stranger invites).
+        if (!(await areFriends(db, user.id, inviteeId))) { skipped.push(inviteeId); continue; }
+        const already = await db.prepare(
+          'SELECT 1 AS x FROM trip_members WHERE trip_id = ? AND user_id = ?')
+          .bind(tripId, inviteeId).first();
+        if (already) { skipped.push(inviteeId); continue; }
+        const existing = await db.prepare(
+          'SELECT * FROM trip_invites WHERE trip_id = ? AND invitee_id = ?')
+          .bind(tripId, inviteeId).first();
+        if (existing && existing.status === 'pending') { skipped.push(inviteeId); continue; }
+        let inviteId;
+        if (existing) {
+          inviteId = existing.id;
+          await db.prepare(
+            `UPDATE trip_invites SET inviter_id = ?, status = 'pending',
+             created_at = ?, responded_at = NULL WHERE id = ?`)
+            .bind(user.id, now(), existing.id).run();
+        } else {
+          inviteId = uid();
+          await db.prepare(
+            `INSERT INTO trip_invites (id, trip_id, inviter_id, invitee_id, status)
+             VALUES (?, ?, ?, ?, 'pending')`)
+            .bind(inviteId, tripId, user.id, inviteeId).run();
+        }
+        const when = trip.start_date ? ` (${trip.start_date}${trip.return_date ? ' – ' + trip.return_date : ''})` : '';
+        await notify(db, inviteeId, 'trip_invite', user.id, tripId, inviteId,
+          `${user.name} আপনাকে “${trip.name}” trip-এ invite করেছে${when}`);
+        invited.push(inviteeId);
+      }
+      // Owner person row exists once the trip is shared, for settle-up.
+      if (invited.length) await ensureMemberPerson(db, tripId, user);
+      return json({ ok: true, invited, skipped }, invited.length ? 201 : 200);
+    }
+    if (seg[2] === 'invite-link' && seg.length === 3 && method === 'POST') {
+      if (!isOwner) return ownerOnly();
+      const token = randomToken();
+      const expires = new Date(Date.now() + 7 * 864e5).toISOString();
+      const maxJoins = Math.min(50, Math.max(1,
+        Math.round(Number(body.max_joins)) || 10));
+      const id = uid();
+      await db.prepare(
+        `INSERT INTO trip_invite_links
+           (id, trip_id, token_hash, created_by, expires_at, max_joins)
+         VALUES (?, ?, ?, ?, ?, ?)`)
+        .bind(id, tripId, await sha256hex(token), user.id, expires, maxJoins).run();
+      await ensureMemberPerson(db, tripId, user);
+      return json({
+        id, url: `${url.origin}/join/${token}`,
+        expires_at: expires, max_joins: maxJoins,
+      }, 201);
+    }
+    if (seg[2] === 'invite-link' && seg.length === 4 && method === 'DELETE') {
+      if (!isOwner) return ownerOnly();
+      const res = await db.prepare(
+        `UPDATE trip_invite_links SET revoked_at = ?
+         WHERE id = ? AND trip_id = ? AND revoked_at IS NULL`)
+        .bind(now(), seg[3], tripId).run();
+      if (!res.meta.changes) return err('পাওয়া যায়নি।', 404);
+      return json({ ok: true });
+    }
+    if (seg[2] === 'members' && seg.length === 4 && method === 'DELETE') {
+      if (!isOwner) return ownerOnly();
+      if (seg[3] === trip.user_id) return err('Trip-এর মালিককে বাদ দেওয়া যাবে না।');
+      const res = await db.prepare(
+        'DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
+        .bind(tripId, seg[3]).run();
+      if (!res.meta.changes) return err('এই সদস্যকে পাওয়া যায়নি।', 404);
+      // Person row + expenses stay for settle-up, marked as left.
+      await db.prepare(
+        'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
+        .bind(now(), tripId, seg[3]).run();
+      return json({ ok: true });
+    }
+    if (seg[2] === 'leave' && seg.length === 3 && method === 'POST') {
+      if (isOwner)
+        return err('মালিক trip ছাড়তে পারবেন না — আগে trip মুছুন, বা সদস্যদের বাদ দিন।');
+      await db.prepare('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
+        .bind(tripId, user.id).run();
+      await db.prepare(
+        'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
+        .bind(now(), tripId, user.id).run();
+      return json({ ok: true });
+    }
+    if (['members', 'invites', 'invite-link', 'leave'].includes(seg[2]))
+      return err('পাওয়া যায়নি।', 404);
 
     // child collections: /trips/:id/<collection>[/:itemId]
     const collection = seg[2], itemId = seg[3];
@@ -857,7 +1572,7 @@ export async function onRequest(context) {
       return methodNotAllowed('PATCH, DELETE');
 
     const peopleRows = async () => {
-      const { results } = await db.prepare('SELECT id, name FROM trip_people WHERE trip_id = ?')
+      const { results } = await db.prepare('SELECT id, name, user_id FROM trip_people WHERE trip_id = ?')
         .bind(tripId).all();
       return results;
     };
@@ -957,12 +1672,38 @@ export async function onRequest(context) {
       return out;
     }
 
+    // Permission matrix (plan section 3): members view everything, add
+    // expenses/plan/places/checklist/guests, edit only their own expenses
+    // and settlements; bookings + people edits are owner-only.
+    const canTouchItem = (existing) => {
+      if (isOwner) return true;
+      if (collection === 'bookings' || collection === 'people') return false;
+      if (collection === 'expenses')
+        return existing.added_by_user_id === user.id
+          || existing.paid_by_user_id === user.id;
+      if (collection === 'settlements')
+        return existing.created_by_user_id === user.id;
+      return true; // plan / places / checklist: shared editing
+    };
+    const payerUserId = async (paidBy) => {
+      if (!paidBy || paidBy === 'সবাই') return null;
+      const rows = await peopleRows();
+      const person = rows.find((x) => paidBy === `id:${x.id}` || paidBy === x.name);
+      return person?.user_id || null;
+    };
+
     if (method === 'POST') {
+      if (collection === 'bookings' && !isOwner) return ownerOnly();
       const count = await db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE trip_id = ?`)
         .bind(tripId).first();
       if ((count?.n ?? 0) >= COLLECTION_CAPS[collection])
         return err('এই trip-এ আর যোগ করা যাবে না — সর্বোচ্চ সীমা হয়ে গেছে।', 400);
       const row = { id: uid(), trip_id: tripId, ...(await validateChild(false, null)) };
+      if (collection === 'expenses') {
+        row.added_by_user_id = user.id;
+        row.paid_by_user_id = await payerUserId(row.paid_by);
+      }
+      if (collection === 'settlements') row.created_by_user_id = user.id;
       const cols = Object.keys(row);
       await db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
         .bind(...cols.map((c) => row[c])).run();
@@ -973,7 +1714,10 @@ export async function onRequest(context) {
       const existing = await db.prepare(`SELECT * FROM ${table} WHERE id = ? AND trip_id = ?`)
         .bind(itemId, tripId).first();
       if (!existing) return err('পাওয়া যায়নি।', 404);
+      if (!canTouchItem(existing)) return ownerOnly();
       const fields = await validateChild(true, existing);
+      if (collection === 'expenses' && has(fields, 'paid_by'))
+        fields.paid_by_user_id = await payerUserId(fields.paid_by);
       // Settlements: from/to are identity, not editable (as before).
       const keys = Object.keys(fields);
       if (!keys.length) return err('বদলানোর কিছু নেই।');
@@ -984,6 +1728,12 @@ export async function onRequest(context) {
     }
 
     // DELETE item
+    const existingDel = await db.prepare(`SELECT * FROM ${table} WHERE id = ? AND trip_id = ?`)
+      .bind(itemId, tripId).first();
+    if (!existingDel) return err('পাওয়া যায়নি।', 404);
+    if (!canTouchItem(existingDel)) return ownerOnly();
+    if (collection === 'people' && existingDel.user_id)
+      return err('এই সদস্য অ্যাকাউন্ট দিয়ে যুক্ত — বাদ দিতে “সদস্য” অংশ থেকে বাদ দিন, হিসাবের জন্য নামটা থাকবে।', 400);
     const res = await db.prepare(`DELETE FROM ${table} WHERE id = ? AND trip_id = ?`)
       .bind(itemId, tripId).run();
     if (!res.meta.changes) return err('পাওয়া যায়নি।', 404);
