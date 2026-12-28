@@ -2,38 +2,55 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>বাংলাদেশ ভ্রমণ — জায়গা খুঁজুন, Trip বানান</title>
-<meta name="description" content="বাংলাদেশের ৮৪টি tourist spot: ছবি, বাজেট, সেরা season, live আবহাওয়া। নিজের account-এ Trip Tracker।">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>বাংলাদেশ ভ্রমণ — জায়গা খুঁজুন, ট্রিপ বানান</title>
+<meta name="description" content="বাংলাদেশের ৮৪টি জায়গার গাইড: ছবি, জনপ্রতি বাজেট, সেরা সময়, এখন খোলা আছে কিনা আর সরাসরি আবহাওয়া। নিজের অ্যাকাউন্টে ট্রিপের বাজেট ও খরচের হিসাব রাখুন — ফ্রি।">
+<link rel="canonical" href="https://bangladesh-travel.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="বাংলাদেশ ভ্রমণ">
+<meta property="og:locale" content="bn_BD">
+<meta property="og:title" content="বাংলাদেশ ভ্রমণ — জায়গা খুঁজুন, ট্রিপ বানান">
+<meta property="og:description" content="বাংলাদেশের ৮৪টি জায়গা: ছবি, জনপ্রতি বাজেট, সেরা সময়, খোলা/বন্ধের হালনাগাদ আর সরাসরি আবহাওয়া। নিজের ট্রিপের হিসাবও রাখুন ফ্রিতে।">
+<meta property="og:url" content="https://bangladesh-travel.pages.dev/">
+<meta property="og:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg">
+<meta property="og:image:alt" content="সেন্ট মার্টিন দ্বীপ, বাংলাদেশ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="বাংলাদেশ ভ্রমণ — জায়গা খুঁজুন, ট্রিপ বানান">
+<meta name="twitter:description" content="বাংলাদেশের ৮৪টি জায়গা: ছবি, জনপ্রতি বাজেট, সেরা সময়, খোলা/বন্ধের হালনাগাদ আর সরাসরি আবহাওয়া।">
+<meta name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Photos come from Wikimedia thumbs; warm that connection early. -->
 <link rel="preconnect" href="https://thumb.wikimedia.org">
 <!-- Hero photo (Saint Martin, chosen in app.js renderHome). Preloaded here
-     because the <img> is only created after JS + spots.json load.
+     because the <img> is only created after JS + spots-index.json load.
      If the hero spot/photo changes in spots.json, update these URLs too. -->
 <link rel="preload" as="image" fetchpriority="high"
   href="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg"
   imagesrcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/500px-Saint_Martin_%286%29.jpg 500w, https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg 960w, https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/1280px-Saint_Martin_%286%29.jpg 1280w"
   imagesizes="100vw">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Only the weights actually used (400/600/700); 500 was unused payload. -->
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
 </head>
 <body>
+<a class="skip-link" href="#app" id="skipLink">মূল লেখায় যান</a>
 <header class="topbar">
-  <a class="brand" href="#/">🧭 বাংলাদেশ ভ্রমণ</a>
-  <nav class="topnav">
-    <a href="#/" class="topnav-link">জায়গা খুঁজুন</a>
-    <a href="#/trips" class="topnav-link">আমার Trip</a>
-    <span id="authArea"></span>
+  <a class="brand" href="#/"><span aria-hidden="true">🧭</span> বাংলাদেশ ভ্রমণ</a>
+  <nav class="topnav" aria-label="প্রধান">
+    <a href="#/" class="topnav-link topnav-places">জায়গা খুঁজুন</a>
+    <a href="#/trips" class="topnav-link">আমার ট্রিপ</a>
+    <!-- Reserved size (CSS) so the auth buttons do not pop in and shift
+         the topbar once /api/auth/me answers. -->
+    <span id="authArea" class="auth-area"></span>
   </nav>
 </header>
-<main id="app" aria-live="polite"></main>
+<main id="app" tabindex="-1"></main>
 <footer class="footer">
-  <p>দামগুলো estimate — শেষ যাচাই: ডিসেম্বর ২০২৬। যাওয়ার আগে নিজে যাচাই করে নিন। আবহাওয়া: Open-Meteo (live)।</p>
+  <p>দামগুলো আনুমানিক — শেষ যাচাই: ডিসেম্বর ২০২৬। যাওয়ার আগে নিজে যাচাই করে নিন। আবহাওয়া: Open-Meteo (সরাসরি)।</p>
 </footer>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="/js/logic.js" defer></script>
 <script src="/js/app.js" defer></script>
 </body>

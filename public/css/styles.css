@@ -202,3 +202,81 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 .notice{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 14px;margin:12px 0}
 .danger-zone{border-color:#E5B4B0}
+
+/* batch 4: SEO/UX/a11y/perf leftovers (audit H7/H8, Medium, Low) */
+/* Skip link: hidden until keyboard focus. */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:60;background:var(--primary);
+  color:#fff;font-weight:700;padding:12px 20px;border-radius:0 0 12px 12px;transition:top .15s}
+.skip-link:focus{top:0;color:#fff}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.page-title{color:var(--primary);margin:16px 0 8px}
+/* Visible keyboard focus on every interactive element. */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--accent);outline-offset:2px}
+/* Headings receive programmatic focus on route change; no ring needed. */
+h1[tabindex="-1"]:focus{outline:none}
+/* Auth area keeps its size before /api/auth/me answers (no pop-in). */
+.auth-area{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px}
+.topbar{flex-wrap:nowrap;padding-left:max(16px,env(safe-area-inset-left));
+  padding-right:max(16px,env(safe-area-inset-right))}
+.brand{white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.topnav{flex-wrap:nowrap}
+.topnav-link{white-space:nowrap}
+@media(max-width:640px){
+  /* One sticky row on mobile: brand + my trips + auth. */
+  .topnav-places{display:none}
+  .brand{font-size:18px}
+  .topbar{gap:6px}
+  .topnav{gap:4px}
+  .topnav-link{padding:8px 6px}
+  .btn-small{padding:6px 10px}
+}
+.footer{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.tabs{padding-bottom:env(safe-area-inset-bottom)}
+.sheet{padding-bottom:max(28px,env(safe-area-inset-bottom))}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+/* Back / inline links are real 44px tap targets. */
+.back-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;padding:4px 2px}
+/* Gallery dots: 44px hit area, small visible dot. */
+.dots{gap:0;padding:0}
+.dot{width:44px;height:44px;background:none;position:relative}
+.dot::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;
+  border-radius:50%;background:var(--line);transform:translate(-50%,-50%)}
+.dot.on::after{background:var(--accent)}
+/* Checklist checkbox: 44px target, label beside it is clickable too. */
+.check{width:44px;height:44px;margin:0}
+.check-label{margin:0;font-weight:400;min-height:44px;display:flex;align-items:center;cursor:pointer}
+/* Chips row: fade at the right edge hints there is more to scroll. */
+.chips{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+  padding-right:28px}
+/* Long source URLs wrap instead of overflowing on mobile. */
+.source-url a{overflow-wrap:anywhere;word-break:break-word}
+.source-url{margin:6px 0}
+/* Hero photo caption/credit. */
+.hero-caption{position:absolute;top:8px;right:10px;margin:0;z-index:2;
+  background:rgba(8,32,44,.55);color:#fff;font-size:12px;line-height:1.4;
+  padding:2px 10px;border-radius:999px;max-width:92%}
+/* Off-screen cards skip rendering work until scrolled near. */
+.spot-card{content-visibility:auto;contain-intrinsic-size:auto 340px}
+/* Form helpers for the labelled booking fields / expense groups. */
+.field-label{display:block;font-weight:600;margin:14px 0 4px}
+.field-mini{display:flex;flex-direction:column;flex:1 1 140px;min-width:0}
+.field-mini.grow{flex:2 1 180px}
+.field-mini label{font-size:14px}
+/* Full month names (no broken abbreviations) still fit. */
+.month{flex:1 1 72px;font-size:13px}
+/* Loading skeletons. */
+.skeleton{border-radius:12px;background:linear-gradient(100deg,#EFE4CB 40%,#F7EFDA 50%,#EFE4CB 60%);
+  background-size:200% 100%;animation:skeleton-shine 1.2s infinite;margin:12px 0}
+.skeleton-line{height:22px}
+.skeleton-photo{aspect-ratio:16/10;margin-top:16px}
+@keyframes skeleton-shine{to{background-position:-200% 0}}
+/* Respect reduced-motion: no smooth scroll, shine, or press scaling. */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .btn:active,.mini-spot:active{transform:none}
+}

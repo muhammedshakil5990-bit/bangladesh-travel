@@ -166,6 +166,10 @@ setup না থাকলে সৎ “setup বাকি” message দেয�
 
 ## 🛠️ Developer note
 
+- Spot-এর static পাতা (`public/spot/*.html`), `robots.txt`, `sitemap.xml`,
+  `404.html` আর home-এর হালকা `public/data/spots-index.json` তৈরি হয়
+  `npm run prerender` দিয়ে (generated file commit করা থাকে, Pages-এ build
+  step নেই)। **`spots.json` বদলালে prerender আবার চালিয়ে commit করুন।**
 - Test: `npm test` (Node-এর built-in test runner; API test-এ D1 mock হিসেবে
   `node:sqlite` চলে, কোনো dependency লাগে না)।
 - `package-lock.json` এখনো repo-তে নেই — একবার `npm install` চালিয়ে তৈরি হওয়া
