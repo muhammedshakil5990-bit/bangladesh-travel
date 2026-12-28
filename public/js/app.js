@@ -691,15 +691,14 @@ function freshPrefill() {
 /* ---------- auth ---------- */
 function renderAuthArea() {
   $auth.innerHTML = me
-    ? `<span class="topnav-link"><span aria-hidden="true">👤</span> ${esc(me.name.split(' ')[0])}</span>
-       <button class="btn btn-small" id="logoutBtn">লগআউট</button>`
+    ? `<a class="bell-btn" href="#/notifications" aria-label="Notification দেখুন">
+         <span aria-hidden="true">🔔</span>
+         <span class="bell-badge" id="bellBadge" ${unreadCount ? '' : 'hidden'}>${bnNum(unreadCount)}</span></a>
+       <a class="topnav-link auth-name" href="#/profile"><span aria-hidden="true">👤</span> ${esc(me.name.split(' ')[0])}</a>`
     : `<a class="btn btn-small" href="#/login">লগইন</a>
        <a class="btn btn-small btn-primary" href="#/signup">অ্যাকাউন্ট খুলুন</a>`;
-  document.getElementById('logoutBtn')?.addEventListener('click', (e) =>
-    guard(e.currentTarget, async () => {
-      await api('/auth/logout', { method:'POST', body:{} }).catch(() => {});
-      me = null; sessionStorage.removeItem('prefillTrip'); renderAuthArea(); toast('লগআউট হয়েছে।'); location.hash = '#/';
-    }));
+  if (me) startUnreadPolling();
+  else { clearInterval(unreadTimer); unreadCount = 0; }
 }
 
 /* Password field with a show/hide eye toggle (44px touch target, Bangla
@@ -792,6 +791,10 @@ function renderAuth(mode) {
     <div class="divider"><span>অথবা ইমেইল দিয়ে</span></div>
     <form id="authForm">
       ${isSignup ? '<div class="field"><label for="name">নাম</label><input id="name" type="text" required autocomplete="name"></div>' : ''}
+      ${isSignup ? `<div class="field"><label for="username">Username (বন্ধুরা খুঁজে পেতে)</label>
+        <input id="username" type="text" autocomplete="username" placeholder="যেমন: shakil99"
+          pattern="[a-zA-Z][a-zA-Z0-9_]{2,19}">
+        <p class="muted small" id="usernameHint">ইচ্ছা হলে এখনই বাছুন, পরে প্রোফাইল থেকেও রাখা যাবে। ৩–২০ অক্ষর, ইংরেজি অক্ষর দিয়ে শুরু।</p></div>` : ''}
       <div class="field"><label for="email">ইমেইল</label><input id="email" type="email" required autocomplete="email"></div>
       ${passwordField('password', 'পাসওয়ার্ড', isSignup ? 'new-password' : 'current-password',
         isSignup ? 'কমপক্ষে ৮ অক্ষর, শুধু সংখ্যা নয়।' : '', isSignup)}
@@ -803,6 +806,24 @@ function renderAuth(mode) {
       : 'অ্যাকাউন্ট নেই? <a href="#/signup">অ্যাকাউন্ট খুলুন</a>'}</p>
   </section></div>`;
   wirePasswordToggles();
+  const unInput = document.getElementById('username');
+  if (unInput) {
+    let t = null;
+    unInput.addEventListener('input', () => {
+      clearTimeout(t);
+      const value = unInput.value.trim().replace(/^@+/, '').toLowerCase();
+      const hint = document.getElementById('usernameHint');
+      if (!hint || value.length < 3) return;
+      t = setTimeout(async () => {
+        try {
+          const data = await api('/username/check?u=' + encodeURIComponent(value));
+          hint.textContent = data.available
+            ? `✅ @${data.username} পাওয়া যাচ্ছে`
+            : (data.error || `❌ @${data.username} আগেই কেউ নিয়েছে`);
+        } catch { /* hint only */ }
+      }, 400);
+    });
+  }
   wireGoogleButton('googleBtn', (text) => {
     document.getElementById('authErr').innerHTML = `<div class="error" role="alert">${esc(text)}</div>`;
   });
@@ -813,12 +834,18 @@ function renderAuth(mode) {
     submitBtn.disabled = true;
     const body = { email: document.getElementById('email').value,
       password: document.getElementById('password').value };
-    if (isSignup) body.name = document.getElementById('name').value;
+    if (isSignup) {
+      body.name = document.getElementById('name').value;
+      const un = document.getElementById('username').value.trim();
+      if (un) body.username = un;
+    }
     try {
       const data = await api('/auth/' + mode, { method:'POST', body });
       me = data.user; renderAuthArea();
       toast(isSignup ? 'অ্যাকাউন্ট হয়ে গেছে 🎉' : 'স্বাগতম!');
-      location.hash = freshPrefill() ? '#/trips/new' : '#/trips';
+      const pending = sessionStorage.getItem('pendingPath');
+      if (pending) { sessionStorage.removeItem('pendingPath'); location.hash = pending; }
+      else location.hash = freshPrefill() ? '#/trips/new' : '#/trips';
     } catch (ex) {
       document.getElementById('authErr').innerHTML = `<div class="error" role="alert">${esc(ex.message)}</div>`;
     } finally { if (submitBtn.isConnected) submitBtn.disabled = false; }
@@ -924,6 +951,7 @@ async function renderTrips() {
     return;
   }
   $app.innerHTML = `<h1 style="color:var(--primary)">আমার ট্রিপ</h1>
+    ${me.username ? '' : usernameCardHtml()}
     ${trips.length ? `<div class="grid">${trips.map((t) => `
       <button class="card spot-card" data-trip="${esc(t.id)}"><div class="spot-body">
         <h3>${esc(t.name)}</h3>
@@ -931,7 +959,9 @@ async function renderTrips() {
           ${t.return_date ? ' → ' + esc(bnDate(t.return_date)) : ''} · ${bnNum(t.people_count)} জন</div>
         <div class="budget num">বাকি ${taka(t.budget - t.spent)}</div>
         <div class="muted small num">বাজেট ${taka(t.budget)} · খরচ ${taka(t.spent)}</div>
-        <div class="badges">${tripStatus(t)}</div>
+        <div class="badges">${tripStatus(t)}${t.my_role === 'member'
+          ? `<span class="role-chip">${esc(t.owner_name || 'বন্ধু')}-এর trip</span>` : ''}
+          ${t.member_count > 1 ? `<span class="role-chip">👥 ${bnNum(t.member_count)} জন সদস্য</span>` : ''}</div>
       </div></button>`).join('')}</div>`
       : '<div class="empty">এখনো কোনো ট্রিপ নেই।<br>নিচের বোতামে প্রথম ট্রিপ বানান, অথবা জায়গা খুঁজে সেখান থেকে বানান।</div>'}
     <p style="margin-top:20px"><a class="btn btn-primary btn-big" href="#/trips/new"><span aria-hidden="true">➕</span> নতুন ট্রিপ বানান</a></p>
@@ -953,6 +983,7 @@ async function renderTrips() {
         : passwordField('deletePassword', 'নিশ্চিত করতে পাসওয়ার্ড দিন', 'current-password')}
       <button class="btn btn-danger" id="deleteAccountBtn">অ্যাকাউন্ট চিরদিনের জন্য মুছুন</button>
     </section>`;
+  wireUsernameCard(renderTrips);
   document.querySelectorAll('[data-trip]').forEach((c) =>
     c.addEventListener('click', () => { location.hash = '#/trip/' + c.dataset.trip; }));
   const msg = consumeAuthMsg();
@@ -1037,6 +1068,7 @@ async function renderTrip(id) {
   drawTrip();
 }
 
+const isTripOwner = () => tripData?.trip?.my_role === 'owner';
 function tripMath() {
   const spent = tripData.expenses.reduce((s, e) => s + e.amount, 0);
   const budget = tripData.trip.budget || 0;
@@ -1061,6 +1093,14 @@ function drawTrip() {
   <h1 style="margin:4px 0;color:var(--primary)">${esc(t.name)}</h1>
   <p class="muted" style="margin:0">${esc(t.destination || '')}
     ${t.start_date ? '· ' + esc(bnDate(t.start_date)) : ''}${t.return_date ? ' → ' + esc(bnDate(t.return_date)) : ''}</p>
+  ${(tripData.members || []).length > 1 || (tripData.pending_invites || []).length ? `
+  <div class="member-strip" aria-label="Trip-এর সদস্য">
+    ${(tripData.members || []).map((m) =>
+      `<span class="avatar" title="${esc(m.name)}${m.role === 'owner' ? ' (মালিক)' : ''}">${esc(avatarInitial(m.name))}</span>`).join('')}
+    <span class="muted small">${bnNum((tripData.members || []).length)} জন সদস্য${(tripData.pending_invites || []).length
+      ? ` · ${bnNum(tripData.pending_invites.length)} জন অপেক্ষায়` : ''}</span>
+    ${isTripOwner() ? '<button class="btn btn-small" id="inviteJump">+ বন্ধু invite</button>' : ''}
+  </div>` : ''}
   <div id="tabBody"></div>
   <nav class="tabs" aria-label="ট্রিপের অংশ">${tabs.map(([k, ic, label]) =>
     `<button class="tab ${tripTab === k ? 'on' : ''}" data-tab="${k}" aria-pressed="${tripTab === k}"><span class="ic" aria-hidden="true">${ic}</span>${label}</button>`).join('')}</nav>`;
@@ -1071,6 +1111,10 @@ function drawTrip() {
       drawTrip(); window.scrollTo(0, y);
       document.querySelector(`[data-tab="${tripTab}"]`)?.focus({ preventScroll: true });
     }));
+  document.getElementById('inviteJump')?.addEventListener('click', () => {
+    tripTab = 'more'; drawTrip();
+    document.getElementById('membersSection')?.scrollIntoView({ behavior: 'smooth' });
+  });
   const body = document.getElementById('tabBody');
   if (tripTab === 'budget') drawBudgetTab(body, m, pct, barClass, daily);
   else if (tripTab === 'plan') drawPlanTab(body);
@@ -1082,8 +1126,9 @@ function drawTrip() {
    suffix only when two people share a name, so rows stay tellable apart. */
 function displayName(person) {
   const same = tripData.people.filter((p) => p.name === person.name);
-  if (same.length < 2) return person.name;
-  return `${person.name} (${bnNum(same.findIndex((p) => String(p.id) === String(person.id)) + 1)})`;
+  const base = same.length < 2 ? person.name
+    : `${person.name} (${bnNum(same.findIndex((p) => String(p.id) === String(person.id)) + 1)})`;
+  return person.left_at ? `${base} (ছেড়ে গেছে)` : base;
 }
 const nameOf = (id, fallback) => {
   const p = tripData.people.find((x) => String(x.id) === String(id));
@@ -1110,7 +1155,7 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
       : pct >= 80 ? `<p style="color:var(--warn);font-weight:600">বাজেটের কাছাকাছি — ${bnNum(pct)}% খরচ হয়েছে</p>` : ''}
     <p class="num">মোট বাজেট ${taka(m.budget)} · খরচ ${taka(m.spent)}${m.people.length ? ` · জনপ্রতি ${taka(m.perPerson)}` : ''}</p>
     ${daily}
-    <button class="btn btn-small" id="editBudget" aria-expanded="false">বাজেট বদলান</button>
+    ${isTripOwner() ? '<button class="btn btn-small" id="editBudget" aria-expanded="false">বাজেট বদলান</button>' : '<p class="muted small">বাজেট শুধু trip-এর মালিক বদলাতে পারবেন।</p>'}
     <form id="budgetForm" hidden>
       <div class="field"><label for="budgetInput">মোট বাজেট (টাকা)</label>
         <input id="budgetInput" type="number" min="0" inputmode="numeric" value="${m.budget}"></div>
@@ -1149,7 +1194,8 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
   /* Inline budget edit (no native prompt): labelled field, Esc cancels. */
   const budgetForm = document.getElementById('budgetForm');
   const editBudgetBtn = document.getElementById('editBudget');
-  editBudgetBtn.addEventListener('click', () => {
+  if (!editBudgetBtn) { /* member: no budget editing */ }
+  else editBudgetBtn.addEventListener('click', () => {
     budgetForm.hidden = false;
     editBudgetBtn.setAttribute('aria-expanded', 'true');
     const input = document.getElementById('budgetInput');
@@ -1160,9 +1206,9 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
     editBudgetBtn.setAttribute('aria-expanded', 'false');
     editBudgetBtn.focus();
   };
-  document.getElementById('budgetCancel').addEventListener('click', closeBudgetForm);
-  budgetForm.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBudgetForm(); });
-  budgetForm.addEventListener('submit', (e) => {
+  document.getElementById('budgetCancel')?.addEventListener('click', closeBudgetForm);
+  budgetForm?.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBudgetForm(); });
+  budgetForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const value = Number(document.getElementById('budgetInput').value);
     if (!Number.isFinite(value) || value < 0) { toast('ঠিকমতো বাজেটের পরিমাণ দিন।'); return; }
@@ -1203,11 +1249,12 @@ function drawExpensesTab(body, m) {
             aria-label="TrxID ${esc(e.bkash_trxid)} কপি করুন">${esc(e.bkash_trxid)} <span aria-hidden="true">📋</span></button></div>` : ''}
         </div>
         <div class="num"><strong>${taka(e.amount)}</strong></div>
+        ${isTripOwner() || e.added_by_user_id === me.id || e.paid_by_user_id === me.id ? `
         <button class="btn btn-small" data-edit-exp="${esc(e.id)}"
           aria-label="${esc(label)} খরচ বদলান">বদলান</button>
         <button class="btn btn-small btn-danger" data-del-exp="${esc(e.id)}"
           data-del-label="${esc(label)} (${taka(e.amount)})"
-          aria-label="${esc(label)} খরচ মুছুন"><span aria-hidden="true">🗑️</span></button></div>`;
+          aria-label="${esc(label)} খরচ মুছুন"><span aria-hidden="true">🗑️</span></button>` : ''}</div>`;
     }).join('')}</section>`;
   }).join('') : '<div class="empty">এখনো কোনো খরচ যোগ করা হয়নি।</div>'}`;
   document.getElementById('addExpense').addEventListener('click', (e) =>
@@ -1243,7 +1290,11 @@ function expenseSheet(m, existing = null, opener = null) {
         const r = L.resolvePersonRef(existing.paid_by, tripData.people);
         return r.kind === 'person' ? L.personRef(r.id) : L.SHARED;
       })()
-    : (m.people[0] ? L.personRef(m.people[0].id) : L.SHARED);
+    : (() => {
+        const mine = m.people.find((p) => p.user_id === me.id);
+        return mine ? L.personRef(mine.id)
+          : (m.people[0] ? L.personRef(m.people[0].id) : L.SHARED);
+      })();
   const chip = (attr, value, text, on) =>
     `<button type="button" class="chip ${on ? 'on' : ''}" data-${attr}="${esc(value)}"
       aria-pressed="${on}">${text}</button>`;
@@ -1418,10 +1469,45 @@ function drawMoreTab(body) {
   const t = tripData.trip;
   const doneCount = tripData.checklist.filter((c) => c.done).length;
   body.innerHTML = `
-  <section class="section"><h2><span aria-hidden="true">👥</span> কে কে যাবেন</h2>
+  <section class="section" id="membersSection"><h2><span aria-hidden="true">👥</span> সদস্য</h2>
+    ${(tripData.members || []).map((m) => `<div class="row">
+      <div class="avatar" aria-hidden="true">${esc(avatarInitial(m.name))}</div>
+      <div class="grow"><strong>${esc(m.name)}</strong>${m.user_id === me.id ? ' (আপনি)' : ''}
+        ${m.username ? `<div class="muted small">@${esc(m.username)}</div>` : ''}</div>
+      <span class="role-chip ${m.role === 'owner' ? 'owner' : ''}">${m.role === 'owner' ? 'মালিক' : 'সদস্য'}</span>
+      ${isTripOwner() && m.role !== 'owner'
+        ? `<button class="btn btn-small btn-danger" data-remove-member="${esc(m.user_id)}" data-del-label="${esc(m.name)}">বাদ দিন</button>` : ''}
+    </div>`).join('') || '<p class="muted">শুধু আপনি আছেন। বন্ধুকে invite করলে একসাথে হিসাব রাখা যাবে।</p>'}
+    ${(tripData.pending_invites || []).map((i) => `<div class="row">
+      <div class="avatar" aria-hidden="true">${esc(avatarInitial(i.name))}</div>
+      <div class="grow"><strong>${esc(i.name)}</strong>
+        ${i.username ? `<div class="muted small">@${esc(i.username)}</div>` : ''}</div>
+      <span class="role-chip">অপেক্ষায়</span></div>`).join('')}
+    ${isTripOwner() ? `
+    <div id="invitePicker"><p class="muted small">বন্ধুদের invite করতে…</p></div>
+    <h3>Invite link</h3>
+    <p class="muted small">Link পাঠালে account না থাকলেও join করতে পারবে (৭ দিন চলবে, সর্বোচ্চ ১০ জন)। Join করার আগে বাজেট দেখা যাবে না।</p>
+    <div id="inviteLinkArea">
+      ${(tripData.invite_links || []).length
+        ? `<p class="muted small">চালু invite link: ${bnNum(tripData.invite_links.length)}টা
+             (join হয়েছে ${bnNum(tripData.invite_links.reduce((s2, l) => s2 + l.join_count, 0))} জন)</p>
+           ${tripData.invite_links.map((l) => `<div class="row"><div class="grow muted small">
+             মেয়াদ ${esc(bnDate(String(l.expires_at).slice(0, 10)))} পর্যন্ত · ${bnNum(l.join_count)}/${bnNum(l.max_joins)} join</div>
+             <button class="btn btn-small btn-danger" data-revoke-link="${esc(l.id)}">বাতিল করুন</button></div>`).join('')}`
+        : ''}
+      <button class="btn btn-small btn-primary" id="makeInviteLink">Invite link বানান</button>
+      <div id="inviteLinkOut"></div>
+    </div>` : `
+    <p class="muted small">আপনি এই trip-এর সদস্য। খরচ যোগ, plan বদল আর হিসাব দেখতে পারবেন; বাজেট/বুকিং বদল আর invite শুধু মালিক পারবেন।</p>
+    <button class="btn btn-danger" id="leaveTrip">এই trip ছেড়ে যান</button>`}
+  </section>
+
+  <section class="section"><h2><span aria-hidden="true">🧑‍🤝‍🧑</span> কে কে যাবেন (হিসাবের নাম)</h2>
     ${tripData.people.length ? tripData.people.map((p) => `<div class="row">
-      <div class="avatar" aria-hidden="true">${esc(avatarInitial(p.name))}</div><div class="grow"><strong>${esc(displayName(p))}</strong></div>
-      <button class="btn btn-small btn-danger" data-del-person="${esc(p.id)}" data-del-label="${esc(displayName(p))}" aria-label="${esc(displayName(p))}-কে ট্রিপ থেকে মুছুন"><span aria-hidden="true">🗑️</span></button></div>`).join('')
+      <div class="avatar" aria-hidden="true">${esc(avatarInitial(p.name))}</div>
+      <div class="grow"><strong>${esc(displayName(p))}</strong>
+        <div class="muted small">${p.user_id ? 'অ্যাকাউন্ট সদস্য' : 'অতিথি (account নেই)'}</div></div>
+      ${isTripOwner() && !p.user_id ? `<button class="btn btn-small btn-danger" data-del-person="${esc(p.id)}" data-del-label="${esc(displayName(p))}" aria-label="${esc(displayName(p))}-কে ট্রিপ থেকে মুছুন"><span aria-hidden="true">🗑️</span></button>` : ''}</div>`).join('')
       : '<p class="muted">এখনো কারো নাম যোগ হয়নি।</p>'}
     <form class="inline-form" id="addPerson">
       <label class="sr-only" for="personName">নতুন সদস্যের নাম</label>
@@ -1439,9 +1525,9 @@ function drawMoreTab(body) {
           ${b.phone ? `<div class="small"><a class="back-link" href="tel:${esc(b.phone)}">📞 ${esc(bnNum(b.phone))}</a></div>` : ''}</div>
         <div class="num" style="text-align:right"><strong>${due ? 'বাকি ' + taka(due) : 'পরিশোধ ✅'}</strong>
           <div class="muted small">মোট ${taka(b.total)}</div></div>
-        <button class="btn btn-small btn-danger" data-del-booking="${esc(b.id)}" data-del-label="${esc(b.kind)}${b.provider ? ' · ' + esc(b.provider) : ''}" aria-label="${esc(b.kind)} বুকিং মুছুন"><span aria-hidden="true">🗑️</span></button></div>`;
+        ${isTripOwner() ? `<button class="btn btn-small btn-danger" data-del-booking="${esc(b.id)}" data-del-label="${esc(b.kind)}${b.provider ? ' · ' + esc(b.provider) : ''}" aria-label="${esc(b.kind)} বুকিং মুছুন"><span aria-hidden="true">🗑️</span></button>` : ''}</div>`;
     }).join('') : '<p class="muted">এখনো বুকিং যোগ হয়নি।</p>'}
-    <form id="addBooking">
+    ${isTripOwner() ? `<form id="addBooking">
       <div class="inline-form">
         <span class="field-mini"><label for="bkKind">কীসের বুকিং</label>
           <select id="bkKind" name="kind"><option>জাহাজ</option><option>হোটেল</option><option>বাস</option><option>ট্রেন</option><option>অন্যান্য</option></select></span>
@@ -1465,7 +1551,7 @@ function drawMoreTab(body) {
           <input id="bkPhone" type="tel" name="phone" placeholder="থাকলে লিখুন"></span>
       </div>
       <p><button class="btn btn-small btn-primary" type="submit">বুকিং যোগ করুন</button></p>
-    </form>
+    </form>` : '<p class="muted small">বুকিং তথ্য দেখতে পারবেন, বদলাতে পারবেন শুধু মালিক।</p>'}
   </section>
 
   <section class="section"><h2><span aria-hidden="true">✅</span> চেকলিস্ট ${tripData.checklist.length ? `<span class="muted small">(${bnNum(tripData.checklist.length)}টির মধ্যে ${bnNum(doneCount)}টি শেষ)</span>` : ''}</h2>
@@ -1486,9 +1572,11 @@ function drawMoreTab(body) {
     <p><button class="btn btn-small btn-primary" id="saveNotes">নোট সংরক্ষণ করুন</button></p>
   </section>
 
-  <section class="section"><h2>ট্রিপ মুছে ফেলুন</h2>
+  ${isTripOwner() ? `<section class="section"><h2>ট্রিপ মুছে ফেলুন</h2>
+    ${(tripData.members || []).length > 1
+      ? `<p class="muted">⚠️ এই trip-এ ${bnNum(tripData.members.length)} জন সদস্য আছে। মুছলে সবার কাছ থেকে trip মুছে যাবে, সবাই notification পাবে।</p>` : ''}
     <button class="btn btn-danger" id="deleteTrip"><span aria-hidden="true">🗑️</span> এই ট্রিপ মুছে ফেলুন</button>
-  </section>`;
+  </section>` : ''}`;
 
   const post = (btn, collection, bodyObj, msg) => guard(btn, async () => {
     await api(`/trips/${t.id}/${collection}`, { method:'POST', body: bodyObj });
@@ -1500,7 +1588,7 @@ function drawMoreTab(body) {
     post(e.target.querySelector('[type=submit]'), 'people',
       { name: e.target.name.value }, 'নাম যোগ হয়েছে ✓');
   });
-  document.getElementById('addBooking').addEventListener('submit', (e) => {
+  document.getElementById('addBooking')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target;
     post(f.querySelector('[type=submit]'), 'bookings',
@@ -1546,13 +1634,425 @@ function drawMoreTab(body) {
         body:{ notes: document.getElementById('tripNotes').value } });
       toast('নোট সংরক্ষণ হয়েছে ✓');
     }));
-  document.getElementById('deleteTrip').addEventListener('click', (e) => {
-    if (!confirm(`সত্যিই “${t.name}” ট্রিপ মুছে ফেলবেন? সব খরচ/পরিকল্পনা মুছে যাবে, ফেরত আনা যাবে না।`)) return;
+  document.getElementById('deleteTrip')?.addEventListener('click', (e) => {
+    const memberCount = (tripData.members || []).length;
+    if (!confirm(memberCount > 1
+      ? `সত্যিই “${t.name}” ট্রিপ মুছে ফেলবেন? ${bnNum(memberCount)} জন সদস্যের সবার কাছ থেকে মুছে যাবে, সবাই notification পাবে। ফেরত আনা যাবে না।`
+      : `সত্যিই “${t.name}” ট্রিপ মুছে ফেলবেন? সব খরচ/পরিকল্পনা মুছে যাবে, ফেরত আনা যাবে না।`)) return;
     guard(e.currentTarget, async () => {
       await api(`/trips/${t.id}`, { method:'DELETE' });
       toast('ট্রিপ মুছে ফেলা হয়েছে।'); location.hash = '#/trips';
     });
   });
+
+  /* Members: invite picker (owner), invite link, remove, leave. */
+  body.querySelectorAll('[data-remove-member]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!confirm(`“${b.dataset.delLabel}”-কে এই trip থেকে বাদ দেবেন? তাঁর যোগ করা খরচ হিসাবের জন্য থেকে যাবে।`)) return;
+      guard(b, async () => {
+        await api(`/trips/${t.id}/members/${b.dataset.removeMember}`, { method: 'DELETE' });
+        toast('সদস্য বাদ দেওয়া হয়েছে।'); await renderTrip(t.id);
+      });
+    }));
+  document.getElementById('leaveTrip')?.addEventListener('click', (e) => {
+    if (!confirm('এই trip ছেড়ে যাবেন? আপনার যোগ করা খরচ হিসাবের জন্য থেকে যাবে, কিন্তু trip আর দেখতে পারবেন না।')) return;
+    guard(e.currentTarget, async () => {
+      await api(`/trips/${t.id}/leave`, { method: 'POST', body: {} });
+      toast('Trip ছেড়ে গেছেন।'); location.hash = '#/trips';
+    });
+  });
+  document.getElementById('makeInviteLink')?.addEventListener('click', (e) =>
+    guard(e.currentTarget, async () => {
+      const data = await api(`/trips/${t.id}/invite-link`, { method: 'POST', body: {} });
+      const out = document.getElementById('inviteLinkOut');
+      out.innerHTML = `<div class="field"><label for="inviteLinkInput">Invite link (৭ দিন চলবে)</label>
+        <input id="inviteLinkInput" type="text" readonly value="${esc(data.url)}"></div>
+        <div class="share-row">
+          <button class="btn" id="copyInviteLink">📋 Link copy করুন</button>
+          <a class="btn btn-primary" target="_blank" rel="noopener"
+            href="https://wa.me/?text=${encodeURIComponent(`আমাদের “${t.name}” trip-এ join করো 👉 ${data.url}`)}">WhatsApp-এ পাঠান</a>
+        </div>`;
+      document.getElementById('copyInviteLink').addEventListener('click', async () => {
+        await navigator.clipboard?.writeText(data.url).catch(() => {});
+        toast('Invite link copy হয়েছে 📋');
+      });
+    }));
+  body.querySelectorAll('[data-revoke-link]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!confirm('এই invite link বাতিল করবেন? যাদের কাছে link আছে তারা আর join করতে পারবে না।')) return;
+      guard(b, async () => {
+        await api(`/trips/${t.id}/invite-link/${b.dataset.revokeLink}`, { method: 'DELETE' });
+        toast('Invite link বাতিল হয়েছে।'); await renderTrip(t.id);
+      });
+    }));
+  const picker = document.getElementById('invitePicker');
+  if (picker && isTripOwner()) {
+    api('/friends').then((data) => {
+      if (!picker.isConnected) return;
+      const memberIds = new Set((tripData.members || []).map((m) => m.user_id));
+      const pendingIds = new Set((tripData.pending_invites || []).map((i) => i.invitee_id));
+      const candidates = data.friends.filter((f) => !memberIds.has(f.user.id));
+      if (!data.friends.length) {
+        picker.innerHTML = '<p class="muted">বন্ধু invite করতে আগে <a href="#/friends">বন্ধু যোগ করুন</a>, অথবা নিচের invite link পাঠান।</p>';
+        return;
+      }
+      if (!candidates.length) {
+        picker.innerHTML = '<p class="muted small">সব বন্ধুই এই trip-এ আছে বা invite পেয়েছে।</p>';
+        return;
+      }
+      picker.innerHTML = `<h3>বন্ধুকে invite করুন</h3>
+        ${candidates.map((f) => `<label class="check-row">
+          <input type="checkbox" class="check" data-invite-friend="${esc(f.user.id)}"
+            ${pendingIds.has(f.user.id) ? 'disabled' : ''}>
+          <span class="avatar" aria-hidden="true">${esc(avatarInitial(f.user.name))}</span>
+          <span class="grow"><strong>${esc(f.user.name)}</strong>
+            ${f.user.username ? `<span class="muted small">@${esc(f.user.username)}</span>` : ''}</span>
+          ${pendingIds.has(f.user.id) ? '<span class="role-chip">Invite পাঠানো হয়েছে</span>' : ''}
+        </label>`).join('')}
+        <p><button class="btn btn-small btn-primary" id="sendInvites">Invite পাঠান</button></p>`;
+      document.getElementById('sendInvites').addEventListener('click', (e) => {
+        const ids = [...picker.querySelectorAll('[data-invite-friend]:checked')]
+          .map((c) => c.dataset.inviteFriend);
+        if (!ids.length) { toast('কাকে invite করবেন টিক দিন।'); return; }
+        guard(e.currentTarget, async () => {
+          const res = await api(`/trips/${t.id}/invites`,
+            { method: 'POST', body: { user_ids: ids } });
+          toast(res.invited.length
+            ? `${bnNum(res.invited.length)} জনকে invite পাঠানো হয়েছে ✅`
+            : 'Invite পাঠানো যায়নি — হয়তো আগেই পাঠানো হয়েছে।');
+          await renderTrip(t.id);
+        });
+      });
+    }).catch(() => {
+      if (picker.isConnected)
+        picker.innerHTML = '<p class="muted small">বন্ধুদের তালিকা আসেনি। Invite link ব্যবহার করুন।</p>';
+    });
+  }
+}
+
+/* ---------- friends / username / notifications ---------- */
+let unreadCount = 0, unreadTimer = null;
+async function refreshUnread() {
+  if (!me) { unreadCount = 0; return; }
+  try {
+    const data = await api('/notifications');
+    unreadCount = data.unread || 0;
+  } catch { /* polling is best-effort; bell still works on click */ }
+  const badge = document.getElementById('bellBadge');
+  if (badge) {
+    badge.textContent = bnNum(unreadCount);
+    badge.hidden = !unreadCount;
+  }
+}
+function startUnreadPolling() {
+  clearInterval(unreadTimer);
+  if (!me) return;
+  refreshUnread();
+  unreadTimer = setInterval(refreshUnread, 60000);
+}
+const addLink = (username) => `${location.origin}/add/@${username}`;
+const shareText = () =>
+  `আমার সাথে trip plan করতে Bangladesh Travel-এ আমাকে friend বানাও। আমার username: @${me.username} 👉 ${addLink(me.username)}`;
+
+function usernameCardHtml() {
+  if (!me) return '';
+  if (!me.username) return `<section class="section">
+    <h2><span aria-hidden="true">👥</span> আপনার username বাছুন</h2>
+    <p class="muted">Username থাকলে বন্ধুরা আপনাকে খুঁজে friend বানাতে পারবে, আর একসাথে trip plan করা যাবে। যেমন: <strong>@shakil99</strong></p>
+    <div id="usernameMsg"></div>
+    <form class="inline-form" id="usernameForm">
+      <label class="sr-only" for="usernameInput">Username</label>
+      <input id="usernameInput" type="text" required autocomplete="username"
+        placeholder="যেমন: shakil99" pattern="[a-zA-Z][a-zA-Z0-9_]{2,19}">
+      <button class="btn btn-small btn-primary" type="submit">Username রাখুন</button>
+    </form>
+    <p class="muted small" id="usernameHint">৩–২০ অক্ষর: ইংরেজি অক্ষর দিয়ে শুরু, তারপর অক্ষর/সংখ্যা/_</p>
+  </section>`;
+  return `<section class="section">
+    <h2><span aria-hidden="true">👥</span> আমার username</h2>
+    <div class="username-big">@${esc(me.username)}</div>
+    <p class="muted" style="text-align:center">এই username বন্ধুকে দিলে সে আপনাকে friend বানাতে পারবে।</p>
+    <div class="share-row">
+      <button class="btn" id="copyUsername">📋 Link copy করুন</button>
+      <a class="btn btn-primary" id="whatsappShare" target="_blank" rel="noopener"
+        href="https://wa.me/?text=${encodeURIComponent(shareText())}">WhatsApp-এ share করুন</a>
+    </div>
+    <details style="margin-top:12px">
+      <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600">Username বদলান</summary>
+      <div id="usernameMsg"></div>
+      <form class="inline-form" id="usernameForm">
+        <label class="sr-only" for="usernameInput">নতুন username</label>
+        <input id="usernameInput" type="text" required autocomplete="username"
+          value="${esc(me.username)}" pattern="[a-zA-Z][a-zA-Z0-9_]{2,19}">
+        <button class="btn btn-small btn-primary" type="submit">বদলান</button>
+      </form>
+      <p class="muted small">বদলালে পুরনো link আর কাজ করবে না। আবার বদলাতে ৩০ দিন অপেক্ষা করতে হবে।</p>
+    </details>
+  </section>`;
+}
+function wireUsernameCard(rerender) {
+  document.getElementById('copyUsername')?.addEventListener('click', async (e) => {
+    await navigator.clipboard?.writeText(addLink(me.username)).catch(() => {});
+    toast('Link copy হয়েছে 📋');
+    e.currentTarget.focus({ preventScroll: true });
+  });
+  const input = document.getElementById('usernameInput');
+  const hint = document.getElementById('usernameHint');
+  let checkTimer = null;
+  input?.addEventListener('input', () => {
+    clearTimeout(checkTimer);
+    const value = input.value.trim().replace(/^@+/, '').toLowerCase();
+    if (!hint || value.length < 3) return;
+    checkTimer = setTimeout(async () => {
+      try {
+        const data = await api('/username/check?u=' + encodeURIComponent(value));
+        if (document.getElementById('usernameInput') !== input) return;
+        hint.textContent = data.available
+          ? `✅ @${data.username} পাওয়া যাচ্ছে`
+          : (data.error || `❌ @${data.username} আগেই কেউ নিয়েছে`);
+      } catch { /* hint only */ }
+    }, 400);
+  });
+  document.getElementById('usernameForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    guard(e.target.querySelector('[type=submit]'), async () => {
+      const data = await api('/profile/username', {
+        method: 'PATCH',
+        body: { username: document.getElementById('usernameInput').value },
+      });
+      me.username = data.user.username;
+      toast(`Username রাখা হয়েছে: @${me.username} 🎉`);
+      rerender();
+    }).catch(() => {});
+    // guard already toasts; also show inline for form context
+  });
+}
+
+const friendRowHtml = (item, actions) => `<div class="row">
+  <div class="avatar" aria-hidden="true">${esc(avatarInitial(item.user.name))}</div>
+  <div class="grow"><strong>${esc(item.user.name)}</strong>
+    ${item.user.username ? `<div class="muted small">@${esc(item.user.username)}</div>` : ''}</div>
+  <div class="friend-actions">${actions}</div></div>`;
+
+async function renderFriends() {
+  if (!me) { location.hash = '#/login'; return; }
+  $app.innerHTML = `<h1 class="page-title">বন্ধুরা</h1>` + skeletonHtml('বন্ধুদের তালিকা আসছে…');
+  let data;
+  try { data = await api('/friends'); }
+  catch (ex) { errorPage('বন্ধুদের তালিকা আসেনি — ' + ex.message, renderFriends); return; }
+  const btn = (attr, id, label, cls = '') =>
+    `<button class="btn btn-small ${cls}" data-${attr}="${esc(id)}">${label}</button>`;
+  $app.innerHTML = `<h1 class="page-title">বন্ধুরা</h1>
+    ${usernameCardHtml()}
+    <section class="section"><h2>বন্ধু যোগ করুন</h2>
+      <p class="muted">বন্ধুর username লিখুন — সে Accept করলেই বন্ধু হয়ে যাবেন, তারপর একসাথে trip করা যাবে।</p>
+      <form class="inline-form" id="addFriendForm">
+        <label class="sr-only" for="friendUsername">বন্ধুর username</label>
+        <input id="friendUsername" type="text" required placeholder="যেমন: @rakib99">
+        <button class="btn btn-small btn-primary" type="submit">Request পাঠান</button>
+      </form>
+    </section>
+    ${data.incoming.length ? `<section class="section"><h2>আসা request</h2>
+      ${data.incoming.map((i) => friendRowHtml(i,
+        btn('accept-friend', i.friendship_id, 'Accept', 'btn-primary')
+        + btn('decline-friend', i.friendship_id, 'Decline'))).join('')}</section>` : ''}
+    <section class="section"><h2>আমার বন্ধুরা</h2>
+      ${data.friends.length ? data.friends.map((i) => friendRowHtml(i,
+        btn('remove-friend', i.friendship_id, 'বাদ দিন')
+        + btn('block-friend', i.friendship_id, 'Block', 'btn-danger'))).join('')
+        : `<div class="empty">এখনো কোনো বন্ধু নেই।<br>উপরের username-টা বন্ধুকে পাঠান, অথবা বন্ধুর username দিয়ে request পাঠান।</div>`}
+    </section>
+    ${data.outgoing.length ? `<section class="section"><h2>পাঠানো request</h2>
+      ${data.outgoing.map((i) => friendRowHtml(i,
+        '<span class="role-chip">অপেক্ষায়</span>' + btn('remove-friend', i.friendship_id, 'বাতিল করুন'))).join('')}
+    </section>` : ''}
+    ${data.blocked.length ? `<section class="section"><h2>Block করা</h2>
+      ${data.blocked.map((i) => friendRowHtml(i,
+        btn('unblock-friend', i.friendship_id, 'Unblock'))).join('')}</section>` : ''}`;
+  wireUsernameCard(renderFriends);
+  document.getElementById('addFriendForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    guard(e.target.querySelector('[type=submit]'), async () => {
+      const username = document.getElementById('friendUsername').value;
+      const res = await api('/friends/request', { method: 'POST', body: { username } });
+      toast(`${res.user.name}-কে request পাঠানো হয়েছে ✅`);
+      await renderFriends();
+    });
+  });
+  const act = (attr, fn, confirmText) =>
+    document.querySelectorAll(`[data-${attr}]`).forEach((b) =>
+      b.addEventListener('click', () => {
+        if (confirmText && !confirm(confirmText)) return;
+        guard(b, async () => { await fn(b.dataset[attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]); await renderFriends(); refreshUnread(); });
+      }));
+  act('accept-friend', (id) => api(`/friends/${id}/accept`, { method: 'POST', body: {} })
+    .then(() => toast('বন্ধু হয়ে গেছেন 🎉')));
+  act('decline-friend', (id) => api(`/friends/${id}/decline`, { method: 'POST', body: {} }));
+  act('remove-friend', (id) => api(`/friends/${id}`, { method: 'DELETE' }),
+    'সত্যিই বাদ দেবেন?');
+  act('block-friend', (id) => api(`/friends/${id}/block`, { method: 'POST', body: {} })
+    .then(() => toast('Block করা হয়েছে।')),
+    'Block করলে সে আর আপনাকে request পাঠাতে বা খুঁজে পাবে না। সত্যিই block করবেন?');
+  act('unblock-friend', (id) => api(`/friends/${id}/unblock`, { method: 'POST', body: {} }));
+}
+
+async function renderProfile() {
+  if (!me) { location.hash = '#/login'; return; }
+  $app.innerHTML = `<h1 class="page-title">আমার প্রোফাইল</h1>
+    <section class="section">
+      <div class="row"><div class="avatar" aria-hidden="true">${esc(avatarInitial(me.name))}</div>
+        <div class="grow"><strong>${esc(me.name)}</strong>
+          <div class="muted small">${esc(me.email)}</div></div></div>
+      <p><a class="btn" href="#/friends">👥 বন্ধুরা</a>
+         <a class="btn" href="#/trips">🧳 আমার ট্রিপ</a></p>
+      <button class="btn btn-danger" id="profileLogout">লগআউট</button>
+    </section>
+    ${usernameCardHtml()}`;
+  wireUsernameCard(renderProfile);
+  document.getElementById('profileLogout').addEventListener('click', (e) =>
+    guard(e.currentTarget, async () => {
+      await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
+      me = null; unreadCount = 0; clearInterval(unreadTimer);
+      sessionStorage.removeItem('prefillTrip');
+      renderAuthArea(); toast('লগআউট হয়েছে।'); location.hash = '#/';
+    }));
+}
+
+function timeAgoBn(iso) {
+  const then = new Date(String(iso).replace(' ', 'T') + (String(iso).includes('T') ? '' : 'Z'));
+  const mins = Math.max(0, Math.floor((Date.now() - then.getTime()) / 60000));
+  if (mins < 1) return 'এইমাত্র';
+  if (mins < 60) return `${bnNum(mins)} মিনিট আগে`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${bnNum(hours)} ঘণ্টা আগে`;
+  const days = Math.floor(hours / 24);
+  return days < 30 ? `${bnNum(days)} দিন আগে` : bnDate(String(iso).slice(0, 10));
+}
+
+async function renderNotifications() {
+  if (!me) { location.hash = '#/login'; return; }
+  $app.innerHTML = `<h1 class="page-title">Notification</h1>` + skeletonHtml('Notification আসছে…');
+  let data;
+  try { data = await api('/notifications'); }
+  catch (ex) { errorPage('Notification আসেনি — ' + ex.message, renderNotifications); return; }
+  const icon = (t) => t === 'friend_request' ? '👥' : t === 'trip_invite' ? '🧳' : '🗑️';
+  $app.innerHTML = `<h1 class="page-title">Notification</h1>
+    <section class="section">
+    ${data.notifications.length ? data.notifications.map((n) => `
+      <div class="row ${n.is_read ? '' : 'notif-unread'}">
+        <div class="cat-ic" aria-hidden="true">${icon(n.type)}</div>
+        <div class="grow"><div>${esc(n.message)}</div>
+          <div class="muted small">${esc(timeAgoBn(n.created_at))}</div>
+          ${n.type === 'friend_request' && n.ref_id ? `<div class="friend-actions" style="margin-top:6px">
+            <button class="btn btn-small btn-primary" data-notif-accept-friend="${esc(n.ref_id)}">Accept</button>
+            <button class="btn btn-small" data-notif-decline-friend="${esc(n.ref_id)}">Decline</button></div>` : ''}
+          ${n.type === 'trip_invite' && n.ref_id ? `<div class="friend-actions" style="margin-top:6px">
+            <button class="btn btn-small btn-primary" data-notif-join="${esc(n.ref_id)}">Join করুন</button>
+            <button class="btn btn-small" data-notif-decline-invite="${esc(n.ref_id)}">যাব না</button></div>` : ''}
+        </div></div>`).join('')
+      : '<div class="empty">কোনো notification নেই।<br>বন্ধুর request বা trip invite এলে এখানে দেখা যাবে।</div>'}
+    </section>`;
+  // Opening the panel marks everything read; action buttons stay usable.
+  api('/notifications/read', { method: 'POST', body: {} })
+    .then(() => { unreadCount = 0; refreshUnread(); }).catch(() => {});
+  const wire = (attr, fn) => document.querySelectorAll(`[data-${attr}]`).forEach((b) =>
+    b.addEventListener('click', () => guard(b, async () => {
+      await fn(b.dataset[attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]);
+    })));
+  wire('notif-accept-friend', async (id) => {
+    await api(`/friends/${id}/accept`, { method: 'POST', body: {} });
+    toast('বন্ধু হয়ে গেছেন 🎉'); await renderNotifications();
+  });
+  wire('notif-decline-friend', async (id) => {
+    await api(`/friends/${id}/decline`, { method: 'POST', body: {} });
+    await renderNotifications();
+  });
+  wire('notif-join', async (id) => {
+    const res = await api(`/invites/${id}/accept`, { method: 'POST', body: {} });
+    toast('Trip-এ join হয়ে গেছে 🎉');
+    location.hash = '#/trip/' + res.trip_id;
+  });
+  wire('notif-decline-invite', async (id) => {
+    await api(`/invites/${id}/decline`, { method: 'POST', body: {} });
+    await renderNotifications();
+  });
+}
+
+/* /add/@username landing (also reachable as #/add/@username). */
+async function renderAdd(username) {
+  $app.innerHTML = skeletonHtml('তথ্য আসছে…');
+  let data;
+  try { data = await api('/add/' + encodeURIComponent(username)); }
+  catch (ex) {
+    $app.innerHTML = `<h1 class="page-title">বন্ধু যোগ করুন</h1>
+      <div class="error" role="alert">${esc(ex.message)}</div>
+      <p><a class="btn btn-primary" href="#/friends">বন্ধুরা পাতায় যান</a></p>`;
+    return;
+  }
+  const u = data.user;
+  let action = '';
+  if (!me) action = `<p class="muted">আগে login বা account খুলুন — তারপর এখানেই ফিরে আসবেন।</p>
+    <p><a class="btn btn-primary btn-big" href="#/login">লগইন করুন</a></p>
+    <p><a class="btn btn-big" href="#/signup">অ্যাকাউন্ট খুলুন</a></p>`;
+  else if (data.relation === 'self') action = '<p class="muted">এটা আপনার নিজের username। Link-টা বন্ধুকে পাঠান।</p>';
+  else if (data.relation === 'friends') action = '<p class="muted">✅ আপনারা আগেই বন্ধু।</p><p><a class="btn btn-primary" href="#/friends">বন্ধুরা দেখুন</a></p>';
+  else if (data.relation === 'pending-out') action = '<p class="muted">Request আগেই পাঠানো হয়েছে — উত্তরের অপেক্ষা করুন।</p>';
+  else if (data.relation === 'pending-in') action = '<p class="muted">এই মানুষটা আপনাকে আগেই request পাঠিয়েছে।</p><p><a class="btn btn-primary" href="#/friends">বন্ধুরা পাতা থেকে Accept করুন</a></p>';
+  else action = `<button class="btn btn-primary btn-big" id="sendFriendRequest">Friend request পাঠান</button>`;
+  if (!me) sessionStorage.setItem('pendingPath', '#/add/' + username);
+  $app.innerHTML = `<div class="auth-wrap"><section class="section" style="text-align:center">
+    <div class="avatar" style="margin:0 auto" aria-hidden="true">${esc(avatarInitial(u.name))}</div>
+    <h1 class="page-title" style="font-size:24px">${esc(u.name)}</h1>
+    <p class="muted">@${esc(u.username)}</p>
+    <p>${esc(u.name)}-কে friend request পাঠাবেন?</p>
+    ${action}
+  </section></div>`;
+  document.getElementById('sendFriendRequest')?.addEventListener('click', (e) =>
+    guard(e.currentTarget, async () => {
+      await api('/friends/request', { method: 'POST', body: { username: u.username } });
+      toast('Request পাঠানো হয়েছে ✅');
+      await renderAdd(username);
+    }));
+}
+
+/* /join/<token> landing (also #/join/<token>). */
+async function renderJoin(token) {
+  $app.innerHTML = skeletonHtml('Invite-এর তথ্য আসছে…');
+  let data;
+  try { data = await api('/join/' + encodeURIComponent(token)); }
+  catch (ex) {
+    $app.innerHTML = `<h1 class="page-title">Trip-এ join করুন</h1>
+      <div class="error" role="alert">${esc(ex.message)}</div>
+      <p><a class="btn btn-primary" href="#/">জায়গা খুঁজুন</a></p>`;
+    return;
+  }
+  const t = data.trip;
+  let action = '';
+  if (data.already_member)
+    action = '<p class="muted">✅ আপনি আগেই এই trip-এর সদস্য।</p><p><a class="btn btn-primary btn-big" href="#/trips">আমার ট্রিপ দেখুন</a></p>';
+  else if (!me) {
+    sessionStorage.setItem('pendingPath', '#/join/' + token);
+    action = `<p class="muted">Join করতে আগে login বা account খুলুন — তারপর এখানেই ফিরে আসবেন, join auto হয়ে যাবে না, আপনি বোতাম চাপলেই হবে।</p>
+      <p><a class="btn btn-primary btn-big" href="#/login">লগইন করুন</a></p>
+      <p><a class="btn btn-big" href="#/signup">অ্যাকাউন্ট খুলুন</a></p>
+      ${googleButtonHtml('joinGoogleBtn')}`;
+  } else action = `<button class="btn btn-primary btn-big" id="joinTripBtn">এই trip-এ join করুন</button>`;
+  $app.innerHTML = `<div class="auth-wrap"><section class="section" style="text-align:center">
+    <div style="font-size:44px" aria-hidden="true">🧳</div>
+    <h1 class="page-title" style="font-size:24px">${esc(t.name)}</h1>
+    <p class="muted">${esc(t.destination || '')}
+      ${t.start_date ? '· ' + esc(bnDate(t.start_date)) : ''}${t.return_date ? ' → ' + esc(bnDate(t.return_date)) : ''}</p>
+    <p>${esc(data.owner?.name || 'একজন বন্ধু')} আপনাকে এই trip-এ invite করেছে।</p>
+    ${action}
+  </section></div>`;
+  wireGoogleButton('joinGoogleBtn', (text) => toast(text));
+  document.getElementById('joinTripBtn')?.addEventListener('click', (e) =>
+    guard(e.currentTarget, async () => {
+      const res = await api('/join/' + encodeURIComponent(token), { method: 'POST', body: {} });
+      sessionStorage.removeItem('pendingPath');
+      toast('Trip-এ join হয়ে গেছে 🎉');
+      location.hash = '#/trip/' + res.trip_id;
+    }));
 }
 
 /* ---------- router / boot ---------- */
@@ -1608,6 +2108,11 @@ async function routeInner(page, arg, query) {
   else if (page === 'trips' && arg === 'new') renderNewTrip();
   else if (page === 'trips' && !arg) await renderTrips();
   else if (page === 'trip' && arg) await renderTrip(arg);
+  else if (page === 'friends') await renderFriends();
+  else if (page === 'profile') await renderProfile();
+  else if (page === 'notifications') await renderNotifications();
+  else if (page === 'add' && arg) await renderAdd(decodeURIComponent(arg));
+  else if (page === 'join' && arg) await renderJoin(arg);
   else renderNotFound();
 }
 
@@ -1644,6 +2149,15 @@ async function routeInner(page, arg, query) {
     return;
   }
   renderAuthArea();
+  const pathMatch = location.pathname.match(/^\/(add|join)\/(.+)$/);
+  if (pathMatch) {
+    history.replaceState(null, '', '/#/' + pathMatch[1] + '/' + pathMatch[2]);
+  } else if (me && sessionStorage.getItem('pendingPath')
+    && (!location.hash || location.hash === '#/' || location.hash === '#/trips')) {
+    const pending = sessionStorage.getItem('pendingPath');
+    sessionStorage.removeItem('pendingPath');
+    location.hash = pending;
+  }
   /* USD rate is fetched only on a spot page, where it is shown. */
   window.addEventListener('hashchange', route);
   route();

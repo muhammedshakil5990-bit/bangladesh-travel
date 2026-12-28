@@ -89,6 +89,24 @@ npm run dev
 | Google login | নিচের ২টা কাজ লাগবে: 0002 migration + Google env var |
 | Email দিয়ে password reset | Resend env var লাগবে (নিচে) |
 
+### বন্ধু + Shared Trip
+
+- প্রত্যেক user নিজের **@username** বাছে (signup-এ বা প্রোফাইল থেকে; বদলাতে ৩০ দিনের
+  cooldown, reserved নাম বন্ধ)। Link: `/add/@username` — WhatsApp-এ share করা যায়।
+- **বন্ধুরা** tab: username দিয়ে request, Accept/Decline, বাদ দেওয়া, Block/Unblock।
+  Email/phone বন্ধুদের কখনো দেখানো হয় না।
+- Trip-এর **মালিক** বন্ধুদের invite করে; invite পাওয়া মানুষ 🔔 notification থেকে
+  Join করলে একই trip দুজনের account-এ। Notification শুধু friend request + trip
+  invite-এর জন্য (আর trip মুছলে সদস্যদের জানানো হয়) — খরচ/plan-এর notification নেই।
+- সদস্য খরচ যোগ/নিজের খরচ বদল/plan বদল পারে; বাজেট, বুকিং বদল, invite, সদস্য বাদ
+  আর trip মোছা শুধু মালিক পারে। বুকিং তথ্য সদস্য দেখতে পারে।
+- **Invite link** (`/join/<token>`): ৭ দিন, সর্বোচ্চ ১০ join, বাতিল করা যায়; account
+  না থাকলে signup/Google-এর পর join + মালিকের সাথে auto-friend। Join-এর আগে বাজেট
+  দেখানো হয় না।
+- Database: `migrations/0003_friends.sql`-এর সব table/column code নিজে তৈরি করে
+  (rate-limit table-এর মতোই) — **D1 Console-এ হাতে কিছু চালাতে হবে না।**
+- Privacy policy: `/privacy` (Google OAuth consent screen-এ এই URL বসান)।
+
 যতদিন setup শেষ না হয়, Google button আর “Password ভুলে গেছেন?” সৎভাবে
 “setup বাকি” message দেখায় — ভাঙা error বা ভুয়া “email পাঠানো হয়েছে” নয়।
 Password login তখনও পুরোপুরি চলবে।
