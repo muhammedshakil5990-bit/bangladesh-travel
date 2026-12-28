@@ -406,3 +406,41 @@ input[aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
 .member-strip .strip-text{flex:1 1 180px;min-width:0}
 .notif-state{display:inline-flex;align-items:center;min-height:44px;
   font-weight:700;color:var(--muted)}
+
+/* profile page + avatars (identity header, stats, grouped sections) */
+.avatar{display:inline-flex;overflow:hidden}
+.avatar-photo{padding:0;background:#E9DFC8}
+.avatar-photo img{width:100%;height:100%;object-fit:cover}
+.avatar-sm{width:32px;height:32px;font-size:15px}
+.avatar-lg{width:72px;height:72px;font-size:32px}
+.avatar-xl{width:96px;height:96px;font-size:42px;border:3px solid var(--bg);
+  box-shadow:0 2px 10px rgba(16,69,101,.18)}
+.profile-head{text-align:center}
+.profile-avatar-wrap{position:relative;width:96px;margin:4px auto 10px}
+.avatar-edit-btn{position:absolute;right:-4px;bottom:-4px;width:44px;height:44px;
+  border-radius:50%;border:2px solid var(--surface);background:var(--accent);
+  color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;box-shadow:0 2px 8px rgba(16,69,101,.3)}
+.avatar-edit-btn:active{transform:scale(.96)}
+.profile-name{margin:0;color:var(--primary);font-size:26px;line-height:1.35;overflow-wrap:anywhere}
+.profile-id .muted{overflow-wrap:anywhere}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.profile-stats .stat{background:var(--bg);border:1px solid var(--line);
+  border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;
+  align-items:center;gap:2px;color:var(--primary);min-height:44px}
+.profile-stats .stat strong{font-size:26px;line-height:1.2}
+.profile-stats .stat span{color:var(--muted);font-size:15px;font-weight:700}
+.profile-links{display:flex;flex-direction:column}
+.profile-link{display:flex;align-items:center;gap:10px;min-height:56px;
+  padding:10px 4px;border-bottom:1px solid var(--line);color:var(--primary);
+  font-weight:700}
+.profile-link:last-child{border-bottom:none}
+.profile-link .muted,.profile-link .role-chip{margin-left:auto;font-weight:400}
+.profile-link>span:last-child{color:var(--muted);font-size:22px}
+.profile-details{margin-top:12px}
+.profile-details summary{min-height:44px;display:flex;align-items:center;
+  cursor:pointer;font-weight:700;color:var(--primary)}
+@media(max-width:640px){
+  .profile-stats .stat strong{font-size:22px}
+  .profile-name{font-size:23px}
+}

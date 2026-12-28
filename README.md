@@ -117,10 +117,18 @@ npm run dev
   সাথে auto-friend হয় — ব্লক/না-বলা/অপেক্ষমাণ অনুরোধ কখনো override হয় না।
   যোগ দেওয়ার আগে বাজেট দেখানো হয় না। চালু link ট্রিপপ্রতি সর্বোচ্চ ৫টা,
   link বানানো দিনে সর্বোচ্চ ২০টা।
-- Database: `migrations/0001`–`0005` হলো schema-র record। Code প্রতি isolate-এ
+- Database: `migrations/0001`–`0006` হলো schema-র record। Code প্রতি isolate-এ
   একবার শুধু schema **probe** করে (read-only) আর missing থাকলেই তৈরি করে —
   চালু database-এ কোনো DDL চলে না (আগের প্রতি-cold-start DDL-এ মাঝে মাঝে
   500 error হতো)। তবু নতুন migration এলে D1 Console-এ একবার চালিয়ে দেওয়াই নিয়ম।
+- **প্রোফাইল পাতা**: বড় ছবি (নিজে বাছা বা Google ছবি, না থাকলে নামের
+  প্রথম অক্ষর রঙিন গোলকে), নাম/@username/কবে থেকে আছেন, ট্রিপ-বন্ধু-খবরের
+  সংখ্যা, নাম বদল, পাসওয়ার্ড বদল, Google যুক্ত অবস্থা, লগআউট, অ্যাকাউন্ট মোছা।
+  ছবি browser-এ 256px বর্গ করে ছোট (WebP/JPEG) করে পাঠানো হয়; server
+  magic-byte যাচাই + সর্বোচ্চ 100KB + SVG নিষেধ মেনে D1-তে রাখে
+  (`user_avatars` table, migration 0006, code নিজেও তৈরি করে) আর
+  `/api/avatar/<userId>?v=<সময়>` থেকে immutable cache-সহ দেয়। ছবি
+  header, বন্ধু তালিকা, ট্রিপের সদস্য আর খবর-এ দেখা যায়।
 - Privacy policy: `/privacy` (Google OAuth consent screen-এ এই URL বসান)।
 
 যতদিন setup শেষ না হয়, Google button আর “Password ভুলে গেছেন?” সৎভাবে
@@ -234,9 +242,9 @@ setup না থাকলে সৎ “setup বাকি” message দেয�
   lockfile-টা commit করুন, যাতে সবার কাছে একই wrangler version থাকে।
   (`.gitignore` lockfile আটকায় না; আটকায় `.dev.vars*`, `*.pem`, database dump `*.sql`
   — তবে `migrations/*.sql` tracked থাকে।)
-- Local-এ পুরো schema: `npm run db:schema:local` (0001 → 0002 → 0003 → 0004 → 0005,
+- Local-এ পুরো schema: `npm run db:schema:local` (0001 → 0002 → 0003 → 0004 → 0005 → 0006,
   এই order-এ; 0002/0003/0005-এর ALTER লাইন run-once, 0004 বারবার চালানো নিরাপদ)।
-  Remote-এ শুধু নতুন migration (এখন 0004+0005): `npm run db:migrate:remote` —
+  Remote-এ শুধু নতুন migration (এখন 0004+0005+0006): `npm run db:migrate:remote` —
   অথবা D1 Console-এ ফাইল দুটো paste করে Execute। Code নিজেও missing
   table/column তৈরি করে নেয় (self-heal), তাই migration না চালালেও site ভাঙে না।
 - **JS/CSS বদলালে** `npm run version-assets` চালান: HTML-এ

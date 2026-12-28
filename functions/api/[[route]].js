@@ -170,10 +170,16 @@ async function currentUser(request, db) {
   const token = cookieValue(request, 'session');
   if (!token) return null;
   const row = await db.prepare(
-    `SELECT u.id, u.name, u.email, u.username FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.name, u.email, u.username, u.created_at,
+            a.updated_at AS avatar_updated_at
+     FROM sessions s JOIN users u ON u.id = s.user_id
+     LEFT JOIN user_avatars a ON a.user_id = u.id
      WHERE s.token_hash = ? AND s.expires_at > ?`)
     .bind(await sha256hex(token), now()).first();
-  return row || null;
+  if (!row) return null;
+  row.avatar_url = avatarUrl(row.id, row.avatar_updated_at);
+  delete row.avatar_updated_at;
+  return row;
 }
 // Opportunistic cleanup (audit Low: expired sessions were never purged).
 async function purgeExpired(db) {
@@ -262,6 +268,13 @@ const SCHEMA_TABLES = {
        username TEXT PRIMARY KEY,
        former_user_id TEXT,
        expires_at INTEGER NOT NULL)`,
+  // Profile picture: one small square image per user, stored in D1
+  // (no R2 bucket exists; client crops to 256px + compresses, server
+  // caps at 100KB and verifies magic bytes — see avatar section).
+  user_avatars: `CREATE TABLE IF NOT EXISTS user_avatars (
+       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+       mime TEXT NOT NULL, data BLOB NOT NULL,
+       updated_at INTEGER NOT NULL)`,
   ai_cache: `CREATE TABLE IF NOT EXISTS ai_cache (
        cache_key TEXT PRIMARY KEY, answer TEXT NOT NULL,
        spots_json TEXT NOT NULL, created_at INTEGER NOT NULL)`,
@@ -416,7 +429,107 @@ async function notify(db, userId, type, actorId, tripId, refId, message) {
      VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .bind(uid(), userId, type, actorId, tripId, refId, message).run();
 }
-const publicUser = (u) => u && ({ id: u.id, name: u.name, username: u.username || null });
+// --- profile picture (avatar) ---
+// Storage choice: D1 blob in its own table (no R2 bucket exists; adding
+// one needs dashboard setup). Client centre-crops to 256x256 and
+// compresses to WebP/JPEG (~15-40KB); server hard-caps at 100KB, checks
+// magic bytes (never trusts the declared type), rejects SVG outright
+// (script-bearing), and caps dimensions at 1024px. Served from
+// /api/avatar/<userId>?v=<updated_at> with immutable caching — the
+// version in the URL is the cache-buster, so a new photo shows at once.
+const AVATAR_MAX_BYTES = 100 * 1024;
+const AVATAR_MAX_DIM = 1024;
+const avatarUrl = (userId, updatedAt) =>
+  updatedAt ? `/api/avatar/${userId}?v=${updatedAt}` : null;
+// Sniff the real type from magic bytes; returns {mime,width,height}|null.
+function sniffImage(bytes) {
+  const b = bytes;
+  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    const w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
+    const h = (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
+    return { mime: 'image/png', width: w, height: h };
+  }
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
+    // Walk JPEG segments to the start-of-frame for dimensions.
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) break;
+      const marker = b[i + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        const h = (b[i + 5] << 8) | b[i + 6];
+        const w = (b[i + 7] << 8) | b[i + 8];
+        return { mime: 'image/jpeg', width: w, height: h };
+      }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (len < 2) break;
+      i += 2 + len;
+    }
+    return { mime: 'image/jpeg', width: 0, height: 0 };
+  }
+  if (b.length >= 30
+      && String.fromCharCode(...b.slice(0, 4)) === 'RIFF'
+      && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') {
+    const kind = String.fromCharCode(...b.slice(12, 16));
+    let w = 0, h = 0;
+    if (kind === 'VP8X') {
+      w = 1 + (b[24] | (b[25] << 8) | (b[26] << 16));
+      h = 1 + (b[27] | (b[28] << 8) | (b[29] << 16));
+    } else if (kind === 'VP8L' && b.length >= 25) {
+      const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
+      w = 1 + (bits & 0x3fff); h = 1 + ((bits >> 14) & 0x3fff);
+    } else if (kind === 'VP8 ' && b.length >= 30) {
+      w = (b[26] | (b[27] << 8)) & 0x3fff;
+      h = (b[28] | (b[29] << 8)) & 0x3fff;
+    }
+    return { mime: 'image/webp', width: w, height: h };
+  }
+  return null; // SVG/GIF/anything else: not accepted
+}
+function validateAvatarBytes(bytes) {
+  if (!bytes || bytes.length < 100)
+    return { error: 'ছবিটা ঠিকমতো আসেনি। অন্য ছবি বেছে আবার চেষ্টা করুন।' };
+  if (bytes.length > AVATAR_MAX_BYTES)
+    return { error: 'ছবিটা খুব বড়। ছোট ছবি বাছুন (সর্বোচ্চ ১০০ KB)।' };
+  const info = sniffImage(bytes);
+  if (!info)
+    return { error: 'এই ধরনের ছবি চলবে না। JPG, PNG বা WebP ছবি বাছুন।' };
+  if (info.width > AVATAR_MAX_DIM || info.height > AVATAR_MAX_DIM
+      || info.width < 0 || info.height < 0)
+    return { error: 'ছবিটা খুব বড় মাপের। ছোট ছবি বাছুন।' };
+  return { mime: info.mime };
+}
+async function saveAvatar(db, userId, bytes, mime) {
+  const updatedAt = Date.now();
+  await db.prepare(
+    `INSERT INTO user_avatars (user_id, mime, data, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET mime = excluded.mime,
+       data = excluded.data, updated_at = excluded.updated_at`)
+    .bind(userId, mime, bytes, updatedAt).run();
+  return avatarUrl(userId, updatedAt);
+}
+// Google profile photo as the first avatar (only when the user has
+// none — a photo they uploaded themselves is never overwritten).
+// Best-effort: any failure just leaves the initial-letter avatar.
+async function importGoogleAvatar(db, userId, pictureUrl) {
+  try {
+    if (typeof pictureUrl !== 'string'
+        || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(pictureUrl)) return;
+    const existing = await db.prepare(
+      'SELECT user_id FROM user_avatars WHERE user_id = ?').bind(userId).first();
+    if (existing) return;
+    const res = await fetch(pictureUrl.replace(/=s\d+-c$/, '=s256-c'));
+    if (!res.ok) return;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const check = validateAvatarBytes(buf);
+    if (check.error) return;
+    await saveAvatar(db, userId, buf, check.mime);
+  } catch (e) { console.error('google avatar import failed', e); }
+}
+const publicUser = (u) => u && ({
+  id: u.id, name: u.name, username: u.username || null,
+  avatar_url: u.avatar_url !== undefined
+    ? u.avatar_url : avatarUrl(u.id, u.avatar_updated_at),
+});
 
 // Social-flow limits (audit-2 batch 2): a declined trip invite cannot be
 // re-sent for a week, a pending invite expires after two weeks, and the
@@ -868,6 +981,7 @@ async function googleCallback(request, env, db) {
   const sessionUser = await currentUser(request, db);
 
   const loginAs = async (user, msg) => {
+    await importGoogleAvatar(db, user.id, profile.picture);
     const token = await createSession(db, user.id);
     return redirect(msg ? `/?msg=${msg}#/trips` : '/#/trips', {}, [
       clearState, clearPkce, sessionCookie(token, SESSION_DAYS * 86400),
@@ -1224,7 +1338,8 @@ export async function onRequest(context) {
     if (fetchSite && !['same-origin', 'none'].includes(fetchSite))
       return err('নিরাপত্তার কারণে এই request নেওয়া হয়নি।', 403);
     const length = Number(request.headers.get('content-length') || 0);
-    if (length > 65536) return err('তথ্য খুব বড়।', 413);
+    const maxBody = route === '/profile/avatar' ? 200 * 1024 : 65536;
+    if (length > maxBody) return err('তথ্য খুব বড়।', 413);
     const text = await request.text();
     if (text) {
       const contentType = (request.headers.get('content-type') || '').split(';')[0].trim();
@@ -1490,6 +1605,7 @@ export async function onRequest(context) {
         db.prepare('UPDATE trip_people SET user_id = NULL WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM idempotency_keys WHERE user_id = ?').bind(user.id),
+        db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
       ];
@@ -1498,6 +1614,33 @@ export async function onRequest(context) {
       return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
     }
     if (seg[0] === 'auth') return err('পাওয়া যায়নি।', 404);
+    // ---------- profile picture serving (public, cache-friendly) ----------
+    // Avatars are shown to friends/members, so the image itself is
+    // public like a Facebook profile photo; user ids are random UUIDs
+    // and no email/phone is ever exposed with it.
+    if (seg[0] === 'avatar' && seg.length === 2) {
+      if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed('GET');
+      if (!/^[0-9a-f-]{36}$/i.test(seg[1])) return err('ছবি পাওয়া যায়নি।', 404);
+      const row = await db.prepare(
+        'SELECT mime, data, updated_at FROM user_avatars WHERE user_id = ?')
+        .bind(seg[1]).first();
+      if (!row) return err('ছবি পাওয়া যায়নি।', 404);
+      const etag = `"av-${row.updated_at}"`;
+      const headers = {
+        'content-type': row.mime,
+        'cache-control': url.searchParams.get('v')
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=300',
+        etag,
+        'content-security-policy': "default-src 'none'; sandbox",
+        ...SECURITY_HEADERS,
+      };
+      if (request.headers.get('if-none-match') === etag)
+        return new Response(null, { status: 304, headers });
+      const bytes = row.data instanceof Uint8Array ? row.data
+        : new Uint8Array(row.data);
+      return new Response(method === 'HEAD' ? null : bytes, { status: 200, headers });
+    }
     // ---------- username / friend-code lookup (public, rate limited) ----------
     if (route === '/username/check') {
       if (method !== 'GET') return methodNotAllowed('GET');
@@ -1516,7 +1659,7 @@ export async function onRequest(context) {
       if (!lookupClaim.ok) return tooMany(lookupClaim.waitMinutes, 'আবার চেষ্টা করতে');
       const username = normalizeUsername(decodeURIComponent(seg[1]));
       const target = USERNAME_RE.test(username)
-        ? await db.prepare('SELECT id, name, username FROM users WHERE username = ?')
+        ? await db.prepare(`SELECT u.id, u.name, u.username, a.updated_at AS avatar_updated_at FROM users u LEFT JOIN user_avatars a ON a.user_id = u.id WHERE u.username = ?`)
           .bind(username).first()
         : null;
       const meNow = await currentUser(request, db);
@@ -1559,7 +1702,7 @@ export async function onRequest(context) {
         'SELECT id, name, destination, start_date, return_date, user_id FROM trips WHERE id = ?')
         .bind(link.trip_id).first();
       if (!tripRow) return err('এই ডাকার link-টা আর কাজ করছে না।', 404);
-      const owner = await db.prepare('SELECT id, name, username FROM users WHERE id = ?')
+      const owner = await db.prepare(`SELECT u.id, u.name, u.username, a.updated_at AS avatar_updated_at FROM users u LEFT JOIN user_avatars a ON a.user_id = u.id WHERE u.id = ?`)
         .bind(tripRow.user_id).first();
       const meNow = await currentUser(request, db);
       // A block (either way) makes the link look dead, like /add does.
@@ -1589,6 +1732,77 @@ export async function onRequest(context) {
     const user = await currentUser(request, db);
     if (!user) return err('আগে লগইন করুন।', 401);
 
+    if (route === '/profile' && method === 'GET') {
+      const [tripsRow, friendsRow, unreadRow] = await Promise.all([
+        db.prepare(`SELECT COUNT(*) AS n FROM trips t WHERE t.user_id = ?
+          OR EXISTS (SELECT 1 FROM trip_members m
+                     WHERE m.trip_id = t.id AND m.user_id = ?)`)
+          .bind(user.id, user.id).first(),
+        db.prepare(`SELECT COUNT(*) AS n FROM friendships
+          WHERE status = 'accepted' AND (requester_id = ? OR addressee_id = ?)`)
+          .bind(user.id, user.id).first(),
+        db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0')
+          .bind(user.id).first(),
+      ]);
+      return json({
+        user: { ...user, ...(await userFlags(db, user.id)) },
+        stats: {
+          trips: tripsRow?.n ?? 0, friends: friendsRow?.n ?? 0,
+          unread: unreadRow?.n ?? 0,
+        },
+      });
+    }
+    if (route === '/profile' && (method === 'PATCH' || method === 'POST')) {
+      const name = optStr(body, 'name', 80, { required: true, label: 'নাম' });
+      await db.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, user.id).run();
+      // Keep the linked settle-up person row in step with the new name.
+      await db.prepare('UPDATE trip_people SET name = ? WHERE user_id = ?')
+        .bind(name, user.id).run();
+      return json({ user: { ...user, name } });
+    }
+    if (route === '/profile/avatar') {
+      if (method === 'POST' || method === 'PATCH') {
+        const claim = await claimAttempt(db, `avatar:${user.id}`, 20, 3600e3);
+        if (!claim.ok) return tooMany(claim.waitMinutes, 'আবার ছবি বদলাতে');
+        const raw = typeof body.image === 'string' ? body.image : '';
+        const m = raw.match(/^data:image\/(?:webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
+        if (!m) return err('ছবিটা ঠিকমতো আসেনি। JPG, PNG বা WebP ছবি বাছুন।');
+        let bytes;
+        try { bytes = unb64(m[1]); } catch { return err('ছবিটা ঠিকমতো আসেনি। আবার চেষ্টা করুন।'); }
+        const check = validateAvatarBytes(bytes);
+        if (check.error) return err(check.error, bytes.length > AVATAR_MAX_BYTES ? 413 : 400);
+        const avatar_url = await saveAvatar(db, user.id, bytes, check.mime);
+        return json({ ok: true, avatar_url });
+      }
+      if (method === 'DELETE') {
+        await db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(user.id).run();
+        return json({ ok: true, avatar_url: null });
+      }
+      return methodNotAllowed('POST, DELETE');
+    }
+    if (route === '/profile/password') {
+      if (method !== 'POST') return methodNotAllowed('POST');
+      const row = await db.prepare('SELECT * FROM users WHERE id = ?').bind(user.id).first();
+      if (!hasPassword(row))
+        return err('আপনার অ্যাকাউন্টে পাসওয়ার্ড নেই — Google দিয়ে লগইন করুন।', 400);
+      const claim = await claimAttempt(db, `change-password:${user.id}`, 5, 15 * 60e3);
+      if (!claim.ok) return tooMany(claim.waitMinutes, 'আবার চেষ্টা করতে');
+      const current = typeof body.current_password === 'string' ? body.current_password : '';
+      if (!(await verifyPassword(current, row.password_hash)))
+        return err('বর্তমান পাসওয়ার্ড ঠিক নয়। পাসওয়ার্ড বদলানো হয়নি।', 401);
+      const policyError = passwordPolicyError(body.new_password, user.email);
+      if (policyError) return err(policyError);
+      if (body.new_password === current)
+        return err('নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা দিন।');
+      await releaseAttempt(db, claim);
+      await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+        .bind(await hashPassword(body.new_password), user.id).run();
+      // Sign out every OTHER session; this device stays logged in.
+      const token = cookieValue(request, 'session');
+      await db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
+        .bind(user.id, token ? await sha256hex(token) : '').run();
+      return json({ ok: true, message: 'পাসওয়ার্ড বদলে গেছে ✅ অন্য সব জায়গা থেকে লগআউট হয়ে গেছে।' });
+    }
     if (route === '/profile/username') {
       if (method !== 'PATCH' && method !== 'POST') return methodNotAllowed('PATCH');
       const username = normalizeUsername(body.username);
@@ -1626,23 +1840,29 @@ export async function onRequest(context) {
     if (seg[0] === 'friends') {
       const friendRow = (r, other) => ({
         friendship_id: r.id, status: r.status, created_at: r.created_at,
-        user: { id: other.id, name: other.name, username: other.username || null },
+        user: publicUser(other),
       });
       if (seg.length === 1 && method === 'GET') {
         const rows = (await db.prepare(
           `SELECT f.*, ru.name AS r_name, ru.username AS r_username,
-                  au.name AS a_name, au.username AS a_username
+                  ra.updated_at AS r_avatar_updated_at,
+                  au.name AS a_name, au.username AS a_username,
+                  aa.updated_at AS a_avatar_updated_at
            FROM friendships f
            JOIN users ru ON ru.id = f.requester_id
            JOIN users au ON au.id = f.addressee_id
+           LEFT JOIN user_avatars ra ON ra.user_id = ru.id
+           LEFT JOIN user_avatars aa ON aa.user_id = au.id
            WHERE f.requester_id = ? OR f.addressee_id = ?
            ORDER BY f.created_at DESC`).bind(user.id, user.id).all()).results;
         const out = { friends: [], incoming: [], outgoing: [], blocked: [] };
         for (const r of rows) {
           const iAmRequester = r.requester_id === user.id;
           const other = iAmRequester
-            ? { id: r.addressee_id, name: r.a_name, username: r.a_username }
-            : { id: r.requester_id, name: r.r_name, username: r.r_username };
+            ? { id: r.addressee_id, name: r.a_name, username: r.a_username,
+                avatar_updated_at: r.a_avatar_updated_at }
+            : { id: r.requester_id, name: r.r_name, username: r.r_username,
+                avatar_updated_at: r.r_avatar_updated_at };
           if (r.status === 'accepted') out.friends.push(friendRow(r, other));
           else if (r.status === 'pending')
             (iAmRequester ? out.outgoing : out.incoming).push(friendRow(r, other));
@@ -1792,11 +2012,13 @@ export async function onRequest(context) {
       if (seg.length === 1 && method === 'GET') {
         const rows = (await db.prepare(
           `SELECT n.*, u.name AS actor_name, u.username AS actor_username,
+                  av.updated_at AS actor_avatar_updated_at,
                   t.name AS trip_name,
                   f.status AS friend_status,
                   ti.status AS invite_status, ti.created_at AS invite_created_at
            FROM notifications n
            LEFT JOIN users u ON u.id = n.actor_id
+           LEFT JOIN user_avatars av ON av.user_id = u.id
            LEFT JOIN trips t ON t.id = n.trip_id
            LEFT JOIN friendships f
              ON n.type = 'friend_request' AND f.id = n.ref_id
@@ -1811,6 +2033,9 @@ export async function onRequest(context) {
               && tripInviteExpired({ status: 'pending', created_at: r.invite_created_at }))
             r.invite_status = 'expired';
           delete r.invite_created_at;
+          r.actor_avatar_url = r.actor_id
+            ? avatarUrl(r.actor_id, r.actor_avatar_updated_at) : null;
+          delete r.actor_avatar_updated_at;
         }
         const unread = rows.filter((r) => !r.is_read).length;
         return json({ notifications: rows, unread });
@@ -2009,13 +2234,17 @@ export async function onRequest(context) {
         // column stays harmlessly in the schema for old rows.
         for (const e of expenses.results) delete e.bkash_number;
         const members = (await db.prepare(
-          `SELECT m.user_id, m.role, m.joined_at, u.name, u.username
+          `SELECT m.user_id, m.role, m.joined_at, u.name, u.username,
+                  a.updated_at AS avatar_updated_at
            FROM trip_members m JOIN users u ON u.id = m.user_id
+           LEFT JOIN user_avatars a ON a.user_id = u.id
            WHERE m.trip_id = ? ORDER BY m.joined_at ASC, m.rowid ASC`)
           .bind(tripId).all()).results;
         const pendingInvites = (await db.prepare(
-          `SELECT i.id, i.invitee_id, i.created_at, u.name, u.username
+          `SELECT i.id, i.invitee_id, i.created_at, u.name, u.username,
+                  a.updated_at AS avatar_updated_at
            FROM trip_invites i JOIN users u ON u.id = i.invitee_id
+           LEFT JOIN user_avatars a ON a.user_id = u.id
            WHERE i.trip_id = ? AND i.status = 'pending'
              AND datetime(i.created_at) > datetime('now', '-14 days')
            ORDER BY i.created_at ASC`)
@@ -2024,6 +2253,10 @@ export async function onRequest(context) {
           `SELECT id, expires_at, max_joins, join_count, revoked_at, created_at
            FROM trip_invite_links WHERE trip_id = ? AND revoked_at IS NULL
            ORDER BY created_at DESC`).bind(tripId).all()).results : [];
+        for (const m of [...members, ...pendingInvites]) {
+          m.avatar_url = avatarUrl(m.user_id || m.invitee_id, m.avatar_updated_at);
+          delete m.avatar_updated_at;
+        }
         return json({
           trip: { ...trip, my_role: myRole },
           people: people.results, expenses: expenses.results, plan: plan.results,
@@ -2091,15 +2324,23 @@ export async function onRequest(context) {
     // ---------- members / invites / invite link / leave ----------
     if (seg[2] === 'members' && seg.length === 3 && method === 'GET') {
       const members = (await db.prepare(
-        `SELECT m.user_id, m.role, m.joined_at, u.name, u.username
+        `SELECT m.user_id, m.role, m.joined_at, u.name, u.username,
+                a.updated_at AS avatar_updated_at
          FROM trip_members m JOIN users u ON u.id = m.user_id
+         LEFT JOIN user_avatars a ON a.user_id = u.id
          WHERE m.trip_id = ? ORDER BY m.joined_at ASC, m.rowid ASC`)
         .bind(tripId).all()).results;
       const pending = (await db.prepare(
-        `SELECT i.id, i.invitee_id, i.created_at, u.name, u.username
+        `SELECT i.id, i.invitee_id, i.created_at, u.name, u.username,
+                a.updated_at AS avatar_updated_at
          FROM trip_invites i JOIN users u ON u.id = i.invitee_id
+         LEFT JOIN user_avatars a ON a.user_id = u.id
          WHERE i.trip_id = ? AND i.status = 'pending'
            AND datetime(i.created_at) > datetime('now', '-14 days')`).bind(tripId).all()).results;
+      for (const m of [...members, ...pending]) {
+        m.avatar_url = avatarUrl(m.user_id || m.invitee_id, m.avatar_updated_at);
+        delete m.avatar_updated_at;
+      }
       return json({ members, pending_invites: pending, my_role: myRole });
     }
     if (seg[2] === 'invites' && seg.length === 3 && method === 'POST') {

@@ -15,7 +15,8 @@ const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const MIGRATIONS = ['0001_init.sql', '0002_google_auth.sql',
   '0003_friends.sql', '0004_infra.sql',
-  '0005_tombstone_creator.sql'].map((f) => read(`migrations/${f}`));
+  '0005_tombstone_creator.sql',
+  '0006_profile_avatar.sql'].map((f) => read(`migrations/${f}`));
 
 let onRequest;
 test.before(async () => {
@@ -25,7 +26,7 @@ test.before(async () => {
 
 /* D1 mock that also records every SQL statement, so tests can prove the
    hot path runs no DDL on a migrated database. */
-function makeDb({ migrations = 5 } = {}) {
+function makeDb({ migrations = 6 } = {}) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
   for (let i = 0; i < migrations; i++) sqlite.exec(MIGRATIONS[i]);
@@ -131,7 +132,7 @@ test('old-cache scenario: fresh HTML cannot pair with stale JS', () => {
 /* ---------- 2. runtime DDL contention ---------- */
 
 test('migrated DB: hot path runs zero DDL (probe only)', async () => {
-  const db = makeDb({ migrations: 5 });
+  const db = makeDb({ migrations: 6 });
   const su = await signup(db, 'a@example.com');
   assert.equal(su.status, 201);
   await call(db, 'GET', '/health');

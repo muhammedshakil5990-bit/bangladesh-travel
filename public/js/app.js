@@ -45,6 +45,22 @@ function avatarInitial(name) {
     return seg.segment(text)[Symbol.iterator]().next().value.segment;
   } catch { return [...text][0] || '?'; }
 }
+/* Avatar: photo when the user uploaded one, else initial letter on a
+   stable colour picked from the name (same person = same colour
+   everywhere). alt is empty: the name is always written beside it. */
+const AVATAR_COLORS = ['#104565', '#007B70', '#7A4D00', '#8C3B2E',
+  '#4A5D23', '#5B4A8A', '#96506B', '#2E6B8C'];
+function avatarColor(name) {
+  let h = 0;
+  for (const ch of String(name || '?')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function avatarHtml(user, cls = '') {
+  const name = user?.name || '?';
+  if (user?.avatar_url)
+    return `<span class="avatar avatar-photo ${cls}" aria-hidden="true"><img src="${esc(user.avatar_url)}" alt="" loading="lazy" width="96" height="96"></span>`;
+  return `<span class="avatar ${cls}" aria-hidden="true" style="background:${avatarColor(name)}">${esc(avatarInitial(name))}</span>`;
+}
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /* Every outbound fetch gets a timeout: a hung weather/gallery/USD request
@@ -824,7 +840,7 @@ function renderAuthArea() {
     ? `<a class="bell-btn" href="#/notifications" aria-label="খবর দেখুন">
          <span aria-hidden="true">🔔</span><span class="bell-label">খবর</span>
          <span class="bell-badge" id="bellBadge" ${unreadCount ? '' : 'hidden'}>${bnNum(unreadCount)}</span></a>
-       <a class="topnav-link auth-name" href="#/profile"><span aria-hidden="true">👤</span> ${esc(me.name.split(' ')[0])}</a>`
+       <a class="topnav-link auth-name" href="#/profile">${avatarHtml(me, 'avatar-sm')} ${esc(me.name.split(' ')[0])}</a>`
     : `<a class="btn btn-small" href="#/login">লগইন</a>
        <a class="btn btn-small btn-primary auth-signup" href="#/signup">অ্যাকাউন্ট খুলুন</a>`;
   /* Mobile menu mirrors login state: profile/logout reachable on mobile. */
@@ -1301,7 +1317,7 @@ function drawTrip() {
     const solo = members.length <= 1 && !pending.length;
     return `<div class="member-strip" aria-label="ট্রিপের সদস্য">
     ${members.map((m) =>
-      `<span class="avatar" title="${esc(m.name)}${m.role === 'owner' ? ' (মালিক)' : ''}">${esc(avatarInitial(m.name))}</span>`).join('')}
+      `<span title="${esc(m.name)}${m.role === 'owner' ? ' (মালিক)' : ''}">${avatarHtml(m)}</span>`).join('')}
     <span class="strip-text">${solo
       ? (isTripOwner()
         ? '<strong>এখনো শুধু আপনি আছেন।</strong> <span class="muted">বন্ধুকে যোগ করলে একসাথে খরচের হিসাব রাখতে পারবেন।</span>'
@@ -1388,7 +1404,9 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
     ${settle.unattributedTotal ? `<p class="muted small">⚠️ নাম মেলেনি / মুছে ফেলা সদস্যের খরচ
       ${taka(settle.unattributedTotal)} — সবাই মিলে দিয়েছে ধরা হয়েছে, কারো কাছে পাওনা তৈরি হয়নি।</p>` : ''}
     ${settle.rows.map((r) => `<div class="row">
-      <div class="avatar" aria-hidden="true">${esc(avatarInitial(r.name))}</div>
+      ${avatarHtml((tripData.members || []).find((m) => m.user_id
+        && (tripData.people || []).find((pp) => pp.id === r.id)?.user_id === m.user_id)
+        || { name: r.name })}
       <div class="grow"><strong>${esc(nameOf(r.id, r.name))}</strong>
         <div class="muted small num">নিজে দিয়েছে ${taka(r.paid)}${r.settledOut ? ` · হিসাব মিলিয়ে দিয়েছে ${taka(r.settledOut)}` : ''}${r.settledIn ? ` · ফেরত পেয়েছে ${taka(r.settledIn)}` : ''}</div></div>
       <div class="num" style="font-weight:700;color:${r.balance > 0 ? 'var(--ok)' : r.balance < 0 ? 'var(--bad)' : 'var(--muted)'}">
@@ -1697,7 +1715,7 @@ function drawMoreTab(body) {
     <p class="muted small">সদস্যরা অ্যাপে ঢুকে এই ট্রিপ দেখতে ও খরচ যোগ করতে পারবেন।
     বন্ধুকে ডাকলে তার 🔔 খবর-এ ডাক যাবে — সে ‘যোগ দিন’ চাপলেই সদস্য হবে।</p>
     ${(tripData.members || []).map((m) => `<div class="row">
-      <div class="avatar" aria-hidden="true">${esc(avatarInitial(m.name))}</div>
+      ${avatarHtml(m)}
       <div class="grow"><strong>${esc(m.name)}</strong>${m.user_id === me.id ? ' (আপনি)' : ''}
         ${m.username ? `<div class="muted small">@${esc(m.username)}</div>` : ''}</div>
       <span class="role-chip ${m.role === 'owner' ? 'owner' : ''}">${m.role === 'owner' ? 'মালিক' : 'সদস্য'}</span>
@@ -1705,7 +1723,7 @@ function drawMoreTab(body) {
         ? `<button class="btn btn-small btn-danger" data-remove-member="${esc(m.user_id)}" data-del-label="${esc(m.name)}">বাদ দিন</button>` : ''}
     </div>`).join('') || '<p class="muted">এখনো শুধু আপনি আছেন। বন্ধুকে যোগ করলে একসাথে হিসাব রাখা যাবে।</p>'}
     ${(tripData.pending_invites || []).map((i) => `<div class="row">
-      <div class="avatar" aria-hidden="true">${esc(avatarInitial(i.name))}</div>
+      ${avatarHtml(i)}
       <div class="grow"><strong>${esc(i.name)}</strong>
         ${i.username ? `<div class="muted small">@${esc(i.username)}</div>` : ''}</div>
       <span class="role-chip">ডাকা হয়েছে — উত্তরের অপেক্ষায়</span></div>`).join('')}
@@ -1736,7 +1754,7 @@ function drawMoreTab(body) {
     ডাক পাবে না বা অ্যাপে ঢুকতে পারবে না — অ্যাপে যোগ দিতে উপরের সদস্য
     অংশ থেকে বন্ধুকে ডাকুন।</p>
     ${tripData.people.length ? tripData.people.map((p) => `<div class="row">
-      <div class="avatar" aria-hidden="true">${esc(avatarInitial(p.name))}</div>
+      ${avatarHtml((tripData.members || []).find((m) => m.user_id && m.user_id === p.user_id) || { name: p.name })}
       <div class="grow"><strong>${esc(displayName(p))}</strong>
         <div class="muted small">${p.user_id ? 'সদস্য — অ্যাপে ঢুকতে পারবেন' : 'শুধু হিসাবের নাম — অ্যাপে ঢুকতে পারবে না'}</div></div>
       ${isTripOwner() && !p.user_id ? `<button class="btn btn-small btn-danger" data-del-person="${esc(p.id)}" data-del-label="${esc(displayName(p))}" aria-label="${esc(displayName(p))}-কে ট্রিপ থেকে মুছুন"><span aria-hidden="true">🗑️</span></button>` : ''}</div>`).join('')
@@ -1938,7 +1956,7 @@ function drawMoreTab(body) {
         ${candidates.map((f) => `<label class="check-row">
           <input type="checkbox" class="check" data-invite-friend="${esc(f.user.id)}"
             ${pendingIds.has(f.user.id) ? 'disabled' : ''}>
-          <span class="avatar" aria-hidden="true">${esc(avatarInitial(f.user.name))}</span>
+          ${avatarHtml(f.user)}
           <span class="grow"><strong>${esc(f.user.name)}</strong>
             ${f.user.username ? `<span class="muted small">@${esc(f.user.username)}</span>` : ''}</span>
           ${pendingIds.has(f.user.id) ? '<span class="role-chip">ডাকা হয়েছে — উত্তরের অপেক্ষায়</span>' : ''}
@@ -2112,7 +2130,7 @@ function wireUsernameCard(rerender) {
 }
 
 const friendRowHtml = (item, actions) => `<div class="row">
-  <div class="avatar" aria-hidden="true">${esc(avatarInitial(item.user.name))}</div>
+  ${avatarHtml(item.user)}
   <div class="grow"><strong>${esc(item.user.name)}</strong>
     ${item.user.username ? `<div class="muted small">@${esc(item.user.username)}</div>` : ''}</div>
   <div class="friend-actions">${actions}</div></div>`;
@@ -2206,27 +2224,105 @@ async function renderFriends() {
     .then(() => toast('ব্লক তোলা হয়েছে।')));
 }
 
+/* Profile page (research: Airbnb/Google account pattern — identity
+   header first with one clear edit action, then grouped labelled
+   sections, one action per row, danger zone last and quiet).
+   Simple Bangla, mobile-first, real data only. */
 async function renderProfile() {
   if (!me) { location.hash = '#/login'; return; }
+  $app.innerHTML = `<h1 class="page-title">আমার প্রোফাইল</h1>`
+    + skeletonHtml('প্রোফাইল আসছে…');
+  let stats = { trips: 0, friends: 0, unread: 0 };
+  try {
+    const data = await api('/profile');
+    me = { ...me, ...data.user };
+    stats = data.stats;
+    renderAuthArea();
+  } catch { /* header still renders from /auth/me data; stats stay 0 */ }
+  const memberSince = me.created_at
+    ? bnDate(String(me.created_at).slice(0, 10)) : '';
   $app.innerHTML = `<h1 class="page-title">আমার প্রোফাইল</h1>
-    <section class="section">
-      <div class="row"><div class="avatar" aria-hidden="true">${esc(avatarInitial(me.name))}</div>
-        <div class="grow"><strong>${esc(me.name)}</strong>
-          <div class="muted small">${esc(me.email)}</div></div></div>
-      <p><a class="btn" href="#/friends">👥 বন্ধুরা</a>
-         <a class="btn" href="#/trips">🧳 আমার ট্রিপ</a>
-         <a class="btn" href="#/notifications">🔔 খবর</a></p>
-      <button class="btn btn-danger" id="profileLogout">লগআউট</button>
+    <section class="section profile-head">
+      <div class="profile-avatar-wrap">
+        ${avatarHtml(me, 'avatar-xl')}
+        <button type="button" class="avatar-edit-btn" id="avatarEditBtn"
+          aria-label="প্রোফাইলের ছবি ${me.avatar_url ? 'বদলান' : 'যোগ করুন'}">
+          <span aria-hidden="true">📷</span></button>
+        <input type="file" id="avatarFile" class="sr-only"
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="প্রোফাইলের ছবি বাছুন">
+      </div>
+      <div class="profile-id">
+        <h2 class="profile-name">${esc(me.name)}</h2>
+        <div class="muted">${me.username ? '@' + esc(me.username) + ' · ' : ''}${esc(me.email)}</div>
+        ${memberSince ? `<div class="muted small">ছুটি প্ল্যান-এ আছেন ${esc(memberSince)} থেকে</div>` : ''}
+      </div>
+      <div class="profile-stats" aria-label="আপনার হিসাব">
+        <a class="stat" href="#/trips"><strong class="num">${bnNum(stats.trips)}</strong><span>🧳 ট্রিপ</span></a>
+        <a class="stat" href="#/friends"><strong class="num">${bnNum(stats.friends)}</strong><span>👥 বন্ধু</span></a>
+        <a class="stat" href="#/notifications"><strong class="num">${bnNum(stats.unread)}</strong><span>🔔 নতুন খবর</span></a>
+      </div>
+      <div id="avatarMsg"></div>
+      <div class="share-row">
+        <button class="btn btn-primary" id="avatarPickBtn">${me.avatar_url ? '📷 ছবি বদলান' : '📷 ছবি যোগ করুন'}</button>
+        ${me.avatar_url ? '<button class="btn btn-danger" id="avatarRemoveBtn">ছবি মুছুন</button>' : ''}
+      </div>
+      <p class="muted small">ছবি বন্ধুরা আর ট্রিপের সদস্যরা দেখতে পাবেন।
+      JPG, PNG বা WebP — বড় ছবি নিজে থেকে ছোট করে নেওয়া হবে।</p>
     </section>
-    ${usernameCardHtml('profile')}
+
     <section class="section">
-      <h2>সেটিংস</h2>
+      <h2>আমার তথ্য</h2>
+      <form id="nameForm" novalidate>
+        <div class="field"><label for="profileName">আপনার নাম</label>
+          <input id="profileName" type="text" maxlength="80" autocomplete="name"
+            value="${esc(me.name)}"></div>
+        <p class="field-error" id="nameErr" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit">নাম সংরক্ষণ করুন</button>
+      </form>
+      <div class="row"><div class="grow">
+        <div class="muted small">ইমেইল (লগইনের জন্য)</div>
+        <strong>${esc(me.email)}</strong></div>
+        <span class="role-chip">${me.has_google ? 'Google যুক্ত ✅' : 'পাসওয়ার্ড লগইন'}</span></div>
+      <p class="muted small">ইমেইল বন্ধুরা দেখতে পাবে না।</p>
+    </section>
+
+    ${usernameCardHtml('profile')}
+
+    <section class="section">
+      <h2>তাড়াতাড়ি যান</h2>
+      <nav class="profile-links" aria-label="প্রোফাইল থেকে যাওয়া">
+        <a class="profile-link" href="#/trips"><span aria-hidden="true">🧳</span> আমার ট্রিপ <span class="muted num">${bnNum(stats.trips)}টা</span><span aria-hidden="true">›</span></a>
+        <a class="profile-link" href="#/friends"><span aria-hidden="true">👥</span> বন্ধুরা <span class="muted num">${bnNum(stats.friends)} জন</span><span aria-hidden="true">›</span></a>
+        <a class="profile-link" href="#/notifications"><span aria-hidden="true">🔔</span> খবর ${stats.unread ? `<span class="role-chip owner num">${bnNum(stats.unread)}টা নতুন</span>` : '<span class="muted">নতুন কিছু নেই</span>'}<span aria-hidden="true">›</span></a>
+      </nav>
+    </section>
+
+    <section class="section">
+      <h2>নিরাপত্তা</h2>
       <div id="accountMsg"></div>
       ${me.has_google
         ? '<p class="muted">✅ Google অ্যাকাউন্ট যুক্ত করা আছে — Google দিয়েও লগইন করতে পারবেন।</p>'
         : `<p class="muted">Google অ্যাকাউন্ট যুক্ত করলে পাসওয়ার্ড ছাড়াই লগইন করতে পারবেন।</p>
            ${googleButtonHtml('googleLinkBtn', 'Google অ্যাকাউন্ট যুক্ত করুন')}`}
+      ${me.has_password === false
+        ? '<p class="muted small">আপনার অ্যাকাউন্টে পাসওয়ার্ড নেই — Google দিয়েই লগইন হয়।</p>'
+        : `<details class="profile-details">
+        <summary>পাসওয়ার্ড বদলান</summary>
+        <form id="passwordForm" novalidate>
+          ${passwordField('currentPassword', 'বর্তমান পাসওয়ার্ড', 'current-password')}
+          ${passwordField('newPassword', 'নতুন পাসওয়ার্ড', 'new-password',
+            'কমপক্ষে ৮ অক্ষর — শুধু সংখ্যা নয়, সাধারণ পাসওয়ার্ড নয়।', true)}
+          <p class="field-error" id="passwordErr" role="alert" hidden></p>
+          <button class="btn btn-primary" type="submit">পাসওয়ার্ড বদলান</button>
+          <p class="muted small">বদলালে অন্য সব জায়গা (অন্য ফোন/ব্রাউজার) থেকে লগআউট হয়ে যাবে।</p>
+        </form></details>`}
     </section>
+
+    <section class="section">
+      <button class="btn btn-big" id="profileLogout">লগআউট করুন</button>
+    </section>
+
     <section class="section danger-zone">
       <h2>অ্যাকাউন্ট মুছুন</h2>
       <p class="muted">অ্যাকাউন্ট মুছলে আপনার একার ট্রিপ, বন্ধু তালিকা আর খবর
@@ -2249,6 +2345,92 @@ async function renderProfile() {
   wireGoogleButton('googleLinkBtn', (text) => {
     document.getElementById('accountMsg').innerHTML = `<div class="error" role="alert">${esc(text)}</div>`;
   });
+
+  /* --- profile picture: pick -> centre-crop square 256px -> compress
+     -> preview in place -> upload. Server re-validates everything. */
+  const fileInput = document.getElementById('avatarFile');
+  const avatarMsg = document.getElementById('avatarMsg');
+  const showAvatarMsg = (text, ok) => {
+    avatarMsg.innerHTML = text
+      ? `<div class="${ok ? 'notice' : 'error'}" role="${ok ? 'status' : 'alert'}">${esc(text)}</div>` : '';
+  };
+  const pick = () => fileInput.click();
+  document.getElementById('avatarEditBtn').addEventListener('click', pick);
+  document.getElementById('avatarPickBtn').addEventListener('click', pick);
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      showAvatarMsg('এই ধরনের ছবি চলবে না। JPG, PNG বা WebP ছবি বাছুন।'); return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      showAvatarMsg('ছবিটা খুব বড়। ছোট ছবি বাছুন।'); return;
+    }
+    showAvatarMsg('ছবি তৈরি হচ্ছে…', true);
+    try {
+      const dataUrl = await cropAvatarDataUrl(file);
+      const res = await api('/profile/avatar', { method: 'POST', body: { image: dataUrl } });
+      me.avatar_url = res.avatar_url;
+      renderAuthArea();
+      toast('প্রোফাইলের ছবি রাখা হয়েছে 📷');
+      await renderProfile();
+    } catch (ex) {
+      showAvatarMsg(ex.message || 'ছবি রাখা যায়নি। আবার চেষ্টা করুন।');
+    }
+  });
+  document.getElementById('avatarRemoveBtn')?.addEventListener('click', (e) => {
+    if (!confirm('প্রোফাইলের ছবি মুছে ফেলবেন? নামের প্রথম অক্ষর দেখা যাবে।')) return;
+    guard(e.currentTarget, async () => {
+      await api('/profile/avatar', { method: 'DELETE' });
+      me.avatar_url = null;
+      renderAuthArea();
+      toast('ছবি মুছে ফেলা হয়েছে।');
+      await renderProfile();
+    });
+  });
+
+  /* --- name edit --- */
+  document.getElementById('nameForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('profileName').value.trim();
+    const errEl = document.getElementById('nameErr');
+    if (!name) {
+      errEl.textContent = 'নাম খালি রাখা যাবে না।'; errEl.hidden = false; return;
+    }
+    errEl.hidden = true;
+    guard(e.target.querySelector('[type=submit]'), async () => {
+      const res = await api('/profile', { method: 'PATCH', body: { name } });
+      me.name = res.user.name;
+      renderAuthArea();
+      toast('নাম সংরক্ষণ হয়েছে ✅');
+      await renderProfile();
+    });
+  });
+
+  /* --- password change --- */
+  document.getElementById('passwordForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('passwordErr');
+    guard(e.target.querySelector('[type=submit]'), async () => {
+      try {
+        const res = await api('/profile/password', {
+          method: 'POST',
+          body: {
+            current_password: document.getElementById('currentPassword').value,
+            new_password: document.getElementById('newPassword').value,
+          },
+        });
+        errEl.hidden = true;
+        toast(res.message || 'পাসওয়ার্ড বদলে গেছে ✅');
+        await renderProfile();
+      } catch (ex) {
+        errEl.textContent = ex.message; errEl.hidden = false;
+        throw ex;
+      }
+    });
+  });
+
   document.getElementById('profileLogout').addEventListener('click', (e) =>
     guard(e.currentTarget, async () => {
       await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
@@ -2270,6 +2452,38 @@ async function renderProfile() {
       location.hash = '#/';
     });
   });
+}
+
+/* Centre-crop to a 256x256 square and compress (WebP, JPEG fallback)
+   so uploads stay ~15-40KB even from a big phone photo. EXIF rotation
+   is honoured via createImageBitmap where available. */
+async function cropAvatarDataUrl(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    bitmap = await new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ছবিটা খোলা যায়নি। অন্য ছবি বাছুন।')); };
+      img.src = url;
+    });
+  }
+  const w = bitmap.width, h = bitmap.height;
+  if (!w || !h) throw new Error('ছবিটা খোলা যায়নি। অন্য ছবি বাছুন।');
+  const side = Math.min(w, h);
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 256, 256);
+  bitmap.close?.();
+  for (const [type, quality] of [['image/webp', 0.85], ['image/webp', 0.7],
+    ['image/jpeg', 0.85], ['image/jpeg', 0.7]]) {
+    const url = canvas.toDataURL(type, quality);
+    if (url.startsWith(`data:${type}`) && url.length < 130000) return url;
+  }
+  throw new Error('ছবিটা ছোট করা যায়নি। অন্য ছবি বাছুন।');
 }
 
 function timeAgoBn(iso) {
@@ -2326,7 +2540,8 @@ async function renderNotifications() {
     <section class="section">
     ${data.notifications.length ? data.notifications.map((n) => `
       <div class="row ${n.is_read ? '' : 'notif-unread'}">
-        <div class="cat-ic" aria-hidden="true">${icon(n.type)}</div>
+        ${n.actor_name ? avatarHtml({ name: n.actor_name, avatar_url: n.actor_avatar_url })
+          : `<div class="cat-ic" aria-hidden="true">${icon(n.type)}</div>`}
         <div class="grow"><div>${esc(n.message)}</div>
           <div class="muted small">${esc(timeAgoBn(n.created_at))}</div>
           ${actionsHtml(n)}
@@ -2426,7 +2641,7 @@ async function renderAdd(username) {
       <button class="btn btn-primary btn-big" id="sendFriendRequest">বন্ধু হওয়ার অনুরোধ পাঠান</button>`;
   }
   $app.innerHTML = `<div class="auth-wrap"><section class="section" style="text-align:center">
-    <div class="avatar" style="margin:0 auto" aria-hidden="true">${esc(avatarInitial(u.name))}</div>
+    <div style="display:flex;justify-content:center">${avatarHtml(u, 'avatar-lg')}</div>
     <h1 class="page-title" style="font-size:24px">${heading}</h1>
     <p class="muted">${esc(u.name)} · @${esc(u.username)}</p>
     ${action}
