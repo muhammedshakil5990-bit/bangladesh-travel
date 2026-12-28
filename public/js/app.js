@@ -2162,3 +2162,132 @@ async function routeInner(page, arg, query) {
   window.addEventListener('hashchange', route);
   route();
 })();
+
+/* ---------- ছুটি AI chat (bottom-right bubble) ----------
+   History lives in memory only (this session); nothing is stored.
+   AI text is always escaped before display (no HTML injection). */
+const AI_CHIPS = ['কম খরচে কোথায় যাওয়া যায়?', 'এখন কোন জায়গা খোলা আছে?',
+  'Trip কীভাবে বানাব?', 'বন্ধুকে কীভাবে invite করব?', '৩ দিনের trip plan করে দাও'];
+let aiHistory = [], aiBusy = false;
+function aiFormat(text) {
+  return esc(text)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+function initAiChat() {
+  if (document.getElementById('aiBubble')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+  <button id="aiBubble" class="ai-bubble" aria-label="ছুটি AI-কে প্রশ্ন করুন" aria-expanded="false">
+    <span aria-hidden="true">💬</span><span class="ai-bubble-label">ছুটি AI</span></button>
+  <section id="aiPanel" class="ai-panel" role="dialog" aria-label="ছুটি AI chat" hidden>
+    <header class="ai-head">
+      <div><strong>ছুটি AI</strong>
+        <div class="ai-sub">AI সহকারী — উত্তর যাচাই করে নিন</div></div>
+      <button class="ai-icon-btn" id="aiNew" aria-label="নতুন chat">↺</button>
+      <button class="ai-icon-btn" id="aiClose" aria-label="Chat বন্ধ করুন">✕</button>
+    </header>
+    <div class="ai-notice">Password, bKash PIN, phone number এখানে লিখবেন না।
+      দাম আনুমানিক (ডিসেম্বর ২০২৬ যাচাই) — যাওয়ার আগে যাচাই করুন।</div>
+    <div class="ai-msgs" id="aiMsgs" aria-live="polite"></div>
+    <div class="ai-chips" id="aiChips"></div>
+    <form class="ai-form" id="aiForm">
+      <label class="sr-only" for="aiInput">আপনার প্রশ্ন</label>
+      <input id="aiInput" type="text" maxlength="500" autocomplete="off"
+        placeholder="প্রশ্ন লিখুন… যেমন: সেন্টমার্টিন যেতে কত টাকা?">
+      <button class="btn btn-primary ai-send" type="submit" aria-label="পাঠান">➤</button>
+    </form>
+  </section>`;
+  document.body.appendChild(wrap);
+  const panel = document.getElementById('aiPanel');
+  const bubble = document.getElementById('aiBubble');
+  const msgs = document.getElementById('aiMsgs');
+  const input = document.getElementById('aiInput');
+  const chipsBox = document.getElementById('aiChips');
+
+  function addMsg(role, html) {
+    const div = document.createElement('div');
+    div.className = 'ai-msg ' + role;
+    div.innerHTML = html;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+  function welcome() {
+    msgs.innerHTML = '';
+    addMsg('model', 'আসসালামু আলাইকুম! আমি <strong>ছুটি AI</strong> 🏖️ '
+      + 'কোথায় যাবেন, কত খরচ, কোন জায়গা এখন খোলা, trip কীভাবে বানাবেন — জিজ্ঞেস করুন।');
+    chipsBox.innerHTML = AI_CHIPS.map((c) =>
+      `<button type="button" class="chip ai-chip">${esc(c)}</button>`).join('');
+    chipsBox.querySelectorAll('.ai-chip').forEach((b) =>
+      b.addEventListener('click', () => send(b.textContent)));
+  }
+  function spotActions(spots) {
+    if (!spots?.length) return '';
+    return '<div class="ai-spot-actions">' + spots.map((s) => {
+      const closed = String(s.status || '').startsWith('closed');
+      const budget = s.budget_min_bdt != null
+        ? ` · ৳${bnNum(s.budget_min_bdt)}–${bnNum(s.budget_max_bdt)}` : '';
+      return `<span class="ai-spot-row"><a class="chip ai-spot-chip" href="/spot/${esc(s.id)}.html">`
+        + `${closed ? '⛔ ' : ''}${esc(s.name_bn)}${budget}</a>`
+        + `<button type="button" class="chip ai-draft" data-draft="${esc(s.id)}" `
+        + `data-name="${esc(s.name_bn)}" data-budget="${esc(s.budget_max_bdt || 0)}" `
+        + `data-closed="${closed ? '1' : ''}">🧳 ট্রিপ বানান</button></span>`;
+    }).join('') + '</div>';
+  }
+  async function send(text) {
+    const q = String(text || '').trim();
+    if (!q || aiBusy) return;
+    aiBusy = true;
+    chipsBox.innerHTML = '';
+    addMsg('user', aiFormat(q));
+    const typing = addMsg('model ai-typing', 'লিখছে…');
+    try {
+      const data = await api('/ai/chat', { method: 'POST',
+        body: { message: q, history: aiHistory.slice(-6) } });
+      typing.remove();
+      const div = addMsg('model', aiFormat(data.reply) + spotActions(data.spots));
+      div.querySelectorAll('[data-draft]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (b.dataset.closed && !confirm(`⛔ ${b.dataset.name} এখন বন্ধ / নিষেধাজ্ঞা আছে `
+            + '(শেষ যাচাই: ডিসেম্বর ২০২৬)।\nভবিষ্যতের পরিকল্পনার জন্য ট্রিপ বানাবেন?')) return;
+          sessionStorage.setItem('prefillTrip', JSON.stringify({
+            name: b.dataset.name + ' ট্রিপ', destination: b.dataset.name,
+            budget: Number(b.dataset.budget) ? Number(b.dataset.budget) * 3 : 0,
+            at: Date.now(),
+          }));
+          panel.hidden = true; bubble.setAttribute('aria-expanded', 'false');
+          location.hash = me ? '#/trips/new' : '#/login';
+          if (!me) toast('আগে লগইন করুন, তারপর ট্রিপ বানানো যাবে।');
+        }));
+      aiHistory.push({ role: 'user', text: q }, { role: 'model', text: data.reply });
+      aiHistory = aiHistory.slice(-12);
+    } catch (ex) {
+      typing.remove();
+      addMsg('model ai-error', aiFormat(ex.message || 'কিছু একটা সমস্যা হয়েছে।'));
+    } finally { aiBusy = false; input.focus(); }
+  }
+  bubble.addEventListener('click', () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    bubble.setAttribute('aria-expanded', String(open));
+    if (open) { if (!msgs.children.length) welcome(); input.focus(); }
+  });
+  document.getElementById('aiClose').addEventListener('click', () => {
+    panel.hidden = true; bubble.setAttribute('aria-expanded', 'false'); bubble.focus();
+  });
+  document.getElementById('aiNew').addEventListener('click', () => {
+    aiHistory = []; welcome(); input.focus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      panel.hidden = true; bubble.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.getElementById('aiForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = input.value; input.value = '';
+    send(v);
+  });
+}
+initAiChat();

@@ -151,6 +151,30 @@ Save করে **আবার deploy** করুন (Deployments → সর্�
 > reset link দিয়ে password বদলালে email verified হয়ে তখন auto-link হবে। এতে
 > অন্যের email দখল করে account হাতিয়ে নেওয়া যায় না।
 
+### ছুটি AI চালু করা (Gemini, একবারই)
+
+ডান পাশে নিচের chat bubble (**ছুটি AI**) Gemini Flash-Lite দিয়ে চলে, উত্তর দেয়
+শুধু আমাদের ৮৪টা জায়গার data থেকে (দাম আনুমানিক, ডিসেম্বর ২০২৬ যাচাই)। Guest দিনে
+১০টা, login user দিনে ৩০টা, পুরো site দিনে ৪৫০টা প্রশ্নে নিজে থামে — free tier
+(Flash-Lite প্রায় ৫০০/দিন) শেষ হওয়ার আগেই। Key না থাকলে chat সৎভাবে
+“setup বাকি” message দেখায়।
+
+1. [aistudio.google.com](https://aistudio.google.com)-এ Google account দিয়ে login করুন।
+2. **Get API key → Create API key** (নতুন project বা আগের `bangladesh-travel`
+   project)। Card লাগবে না। ওই page-এ Flash-Lite-এর দিনের limit-টা দেখে নিন।
+3. Cloudflare Pages project → **Settings → Variables and secrets → Production**-এ
+   যোগ করুন:
+   - `GEMINI_API_KEY` = API key (**Secret/Encrypt** হিসেবে)
+   - (ঐচ্ছিক) `GEMINI_MODEL` = model-এর নাম; না দিলে `gemini-3.5-flash-lite`
+4. Save করে **আবার deploy** করুন (Deployments → সর্বশেষটা → Retry deployment)।
+   এরপর ছুটি AI উত্তর দেবে।
+
+⚠️ Key কখনো chat-এ, GitHub-এ বা browser-এর code-এ বসাবেন না — শুধু Cloudflare
+secret-এ। ফাঁস হলে AI Studio থেকে key delete করে নতুন বানান। Free tier-এ পাঠানো
+প্রশ্ন Google product ভালো করতে ব্যবহার করতে পারে, তাই chat-এ personal তথ্য
+(password, bKash PIN, phone) দিতে নিষেধের লেখা আছে; আমরাও user-এর personal data
+পাঠাই না।
+
 ### Email দিয়ে password reset চালু করা (Resend, একবারই)
 
 Email পাঠানোর provider ছাড়া reset link পাঠানো সম্ভব নয়, তাই code ভান করে না —
