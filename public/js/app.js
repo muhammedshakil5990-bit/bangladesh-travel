@@ -6,6 +6,8 @@
 
 const $app = document.getElementById('app');
 const $auth = document.getElementById('authArea');
+/* Pure search/filter/settle logic (public/js/logic.js, Node-tested). */
+const L = window.TravelLogic;
 const MONTHS_BN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const CATEGORIES = [['টিকিট','🎫'],['হোটেল','🏨'],['খাবার','🍛'],['যাতায়াত','🚌'],['কেনাকাটা','🛍️'],['অন্যান্য','🧾']];
 const DAY_NAMES = ['First Day','Second Day','Third Day','Fourth Day','Fifth Day','Sixth Day','Seventh Day'];
@@ -65,6 +67,22 @@ function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.hidden = false;
   clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+/* H9: run an async handler with the triggering button disabled while
+   pending (no double-tap duplicates) and a Bangla error toast on failure
+   instead of a silent unhandled rejection. */
+async function guard(btn, fn) {
+  if (btn) { if (btn.disabled) return; btn.disabled = true; }
+  try { return await fn(); }
+  catch (ex) { toast(ex?.message || 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।'); }
+  finally { if (btn && btn.isConnected) btn.disabled = false; }
+}
+/* Full-page Bangla error with a retry button (H9). */
+function errorPage(msg, retry) {
+  $app.innerHTML = `<div class="error">${esc(msg)}</div>
+    <p><button class="btn btn-primary" id="retryBtn">আবার চেষ্টা করুন</button></p>`;
+  document.getElementById('retryBtn').addEventListener('click', (e) => guard(e.currentTarget, retry));
 }
 
 async function api(path, opts = {}) {
@@ -209,11 +227,26 @@ async function loadGallery(spot, el) {
 }
 
 /* ---------- guide ---------- */
+/* H11: closed/caution badges are large, AA-contrast (see styles.css) and
+   dated, so nobody mistakes a banned spot for an open one. */
 function statusBadge(spot) {
-  const s = spot.status_dec_2026 || '';
-  if (s.startsWith('closed')) return '<span class="badge closed">বন্ধ / নিষেধাজ্ঞা</span>';
-  if (s.startsWith('caution')) return '<span class="badge caution">সতর্ক — যাচাই করুন</span>';
+  const kind = L.statusKind(spot);
+  if (kind === 'closed')
+    return '<span class="badge closed">⛔ বন্ধ / নিষেধাজ্ঞা · ডিসেম্বর ২০২৬ যাচাই</span>';
+  if (kind === 'caution')
+    return '<span class="badge caution">⚠️ সতর্ক — যাওয়ার আগে যাচাই করুন · ডিসেম্বর ২০২৬</span>';
   return '<span class="badge">খোলা</span>';
+}
+/* H12: every price is labelled an estimate with its check date; an
+   unknown budget says so instead of showing ৳0. */
+const PRICE_NOTE = 'আনুমানিক · ডিসে ২০২৬';
+function budgetLabel(spot) {
+  if (spot.budget_min_bdt == null) return 'বাজেট জানা নেই';
+  return `জনপ্রতি শুরু ${taka(spot.budget_min_bdt)} থেকে`;
+}
+function budgetRangeLabel(spot) {
+  if (spot.budget_min_bdt == null) return 'বাজেট জানা নেই';
+  return `জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}`;
 }
 function seasonBadge(spot) {
   const cur = new Date().getMonth() + 1;
@@ -232,32 +265,15 @@ function spotCard(spot) {
     <div class="spot-body">
       <h3>${esc(spot.name_bn)}</h3>
       <div class="spot-sub">${esc(spot.district)} · ${esc(spot.type || '')}</div>
-      <div class="budget num">জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}</div>
+      <div class="budget num">${budgetRangeLabel(spot)}</div>
+      ${spot.budget_min_bdt != null
+        ? `<div class="muted small num">শুরু ${taka(spot.budget_min_bdt)} থেকে · ${PRICE_NOTE}</div>` : ''}
       <div class="badges">${statusBadge(spot)}${seasonBadge(spot)}</div>
     </div></button>`;
 }
 
 function filteredSpots() {
-  const cur = new Date().getMonth() + 1;
-  let list = spots.filter((s) => {
-    if (state.region !== 'সব' && s.region_group !== state.region) return false;
-    if (state.openOnly && (s.status_dec_2026 || '').startsWith('closed')) return false;
-    if (state.budget === 'কম' && s.budget_min_bdt > 2000) return false;
-    if (state.budget === 'মাঝারি' && (s.budget_min_bdt < 2000 || s.budget_min_bdt > 5000)) return false;
-    if (state.budget === 'বেশি' && s.budget_min_bdt <= 5000) return false;
-    if (state.season === 'এখন' && !(s.best_months?.includes(cur) && !(s.status_dec_2026 || '').startsWith('closed'))) return false;
-    if (state.season === 'শীত' && !s.best_months?.some((m) => [11,12,1,2].includes(m))) return false;
-    if (state.season === 'বর্ষা' && !s.best_months?.some((m) => [6,7,8,9].includes(m))) return false;
-    if (state.q) {
-      const hay = `${s.name_bn} ${s.name_en} ${s.district} ${s.region_group}`.toLowerCase();
-      if (!hay.includes(state.q.toLowerCase())) return false;
-    }
-    return true;
-  });
-  list.sort((a, b) => state.sort === 'budget'
-    ? a.budget_min_bdt - b.budget_min_bdt
-    : a.name_bn.localeCompare(b.name_bn, 'bn'));
-  return list;
+  return L.filterSpots(spots, state);
 }
 
 function chipRow(label, options, current, attr) {
@@ -272,8 +288,10 @@ function miniSpot(spot) {
     ${spot.photo_url ? `<img class="mini-img" src="${esc(imgUrl(spot.photo_url, 250))}" alt=""
       width="64" height="48" loading="lazy" decoding="async">` : '<span class="mini-no-photo">🧭</span>'}
     <span class="grow"><strong>${esc(spot.name_bn)}</strong>
-    <span class="muted small">${esc(spot.district)}</span></span>
-    <span class="num mini-budget">${spot.budget_min_bdt ? 'জনপ্রতি ' + taka(spot.budget_min_bdt) + ' থেকে' : ''}</span>
+    <span class="muted small">${esc(spot.district)}</span>
+    ${L.statusKind(spot) !== 'open' ? statusBadge(spot) : ''}</span>
+    <span class="mini-price"><span class="num mini-budget">${budgetLabel(spot)}</span>
+    ${spot.budget_min_bdt != null ? `<span class="muted mini-price-note">${PRICE_NOTE}</span>` : ''}</span>
   </button>`;
 }
 function featureSection(num, title, text, bullets, preview, btnLabel, btnAttr) {
@@ -292,16 +310,17 @@ function renderHome() {
   const regions = ['সব', ...new Set(spots.map((s) => s.region_group))];
   const heroSpot = spots.find((s) => s.name_en.startsWith('Saint Martin')) || spots.find((s) => s.photo_url);
   const cur = new Date().getMonth() + 1;
-  const open = spots.filter((s) => !(s.status_dec_2026 || '').startsWith('closed'));
-  const nowBest = open.filter((s) => s.best_months?.includes(cur))
-    .sort((a, b) => (a.budget_min_bdt || 1e9) - (b.budget_min_bdt || 1e9)).slice(0, 3);
-  const cheapest = open.filter((s) => s.budget_min_bdt)
-    .sort((a, b) => a.budget_min_bdt - b.budget_min_bdt).slice(0, 3);
+  /* H11: recommendations never include closed spots. */
+  const { nowBest, cheapest } = L.recommend(spots, cur);
   const guidePreview = ['Saint Martin', "Cox's Bazar", 'Rangamati']
     .map((n) => spots.find((s) => s.name_en.startsWith(n))).filter(Boolean);
   const bandarbanCount = spots.filter((s) => (s.region_group || '').includes('বান্দরবান')).length;
   const heroSrcset = heroSpot?.photo_url ? imgSrcset(heroSpot.photo_url, [500, 960, 1280]) : '';
+  const filtersActive = state.q || state.region !== 'সব' || state.budget !== 'সব' ||
+    state.season !== 'সব' || state.openOnly;
 
+  /* H6: hero -> trust row -> spot grid (the main task) -> feature
+     sections below the grid, not several screens before the first card. */
   $app.innerHTML = `
   <section class="hero">
     ${heroSpot?.photo_url
@@ -314,10 +333,11 @@ function renderHome() {
       <h1>কম খরচে বাংলাদেশ ঘুরুন,<br>হিসাব থাকুক হাতে</h1>
       <p>কোথায় যাবেন, কত খরচ, কোন season-এ সেরা — সব এক জায়গায়।</p>
       <div class="hero-search">
-        <input id="q" type="text" placeholder="জায়গার নাম লিখুন — যেমন: বান্দরবান, সেন্টমার্টিন" value="${esc(state.q)}" aria-label="জায়গা খুঁজুন">
+        <input id="q" type="text" placeholder="জায়গার নাম লিখুন — যেমন: বান্দরবান, সেন্টমার্টিন, ঝর্ণা" value="${esc(state.q)}" aria-label="জায়গা খুঁজুন">
       </div>
-      <div class="hero-budgets" role="group" aria-label="বাজেট">
-        ${[['সব','সব বাজেট'],['কম','৳২,০০০ পর্যন্ত'],['মাঝারি','৳২–৫ হাজার'],['বেশি','৳৫ হাজার+']]
+      <p class="hero-count" id="heroCount" aria-live="polite"></p>
+      <div class="hero-budgets" role="group" aria-label="বাজেট (জনপ্রতি শুরু দাম)">
+        ${[['সব','সব বাজেট'],['কম','শুরু ৳২,০০০ পর্যন্ত'],['মাঝারি','শুরু ৳২–৫ হাজার'],['বেশি','শুরু ৳৫ হাজার+']]
           .map(([v,t]) => `<button class="hero-chip ${state.budget===v?'on':''}" data-hero-budget="${v}">${t}</button>`).join('')}
       </div>
     </div>
@@ -328,6 +348,24 @@ function renderHome() {
     <div><strong class="num">${bnNum(bandarbanCount)}টি</strong><span>বান্দরবানের spot</span></div>
     <div><strong>Live</strong><span>আবহাওয়া প্রতিটা জায়গায়</span></div>
     <div><strong>Free</strong><span>account ও Trip Tracker</span></div>
+  </section>
+
+  <section id="guide">
+    <div class="features-head"><h2>সব জায়গা</h2>
+    <p class="muted">Filter দিয়ে নিজের মতো করে বেছে নিন। দাম আনুমানিক · ডিসে ২০২৬ যাচাই।</p></div>
+    ${chipRow('অঞ্চল', regions.map((r) => [r, r === 'সব' ? 'সব অঞ্চল' : r]), state.region, 'region')}
+    ${chipRow('season', [['সব','সব season'],['এখন','⭐ এখন যাওয়ার সেরা'],['শীত','শীত'],['বর্ষা','বর্ষা']], state.season, 'season')}
+    <div class="chips">
+      <button class="chip ${state.openOnly ? 'on' : ''}" id="openOnly"
+        aria-pressed="${state.openOnly}">শুধু খোলা জায়গা</button>
+      <button class="chip" id="sortToggle">সাজানো: ${state.sort === 'budget'
+        ? 'কম খরচে আগে' : 'নাম অনুযায়ী (ক–হ)'} ⇅</button>
+      ${filtersActive ? '<button class="chip chip-clear" id="clearFilters">✕ সব filter মুছুন</button>' : ''}
+    </div>
+    ${state.openOnly ? '<p class="muted small">“শুধু খোলা” চালু — সতর্ক ও বন্ধ জায়গা এই তালিকায় নেই।</p>' : ''}
+    <p class="muted" id="count" aria-live="polite"></p>
+    <div class="grid" id="grid"></div>
+    <div class="more-wrap" id="moreWrap"></div>
   </section>
 
   <div class="features-head">
@@ -354,23 +392,9 @@ function renderHome() {
     nowBest.map(miniSpot).join('') || '<p class="muted">এই মাসের তালিকা আসছে।</p>',
     'এখনকার সেরা জায়গা দেখুন', 'data-go-now')}
   ${featureSection('০৪ · বাজেটে সেরা', 'কম টাকায় বেশি ঘোরা',
-    'জনপ্রতি খরচ অনুযায়ী সাজানো — কম বাজেটের জায়গা সবার আগে, যাতে plan হয় হিসাব মিলিয়ে।',
-    ['জনপ্রতি বাজেট range, তারিখসহ যাচাই', 'হোটেলের live দাম দেখার button', 'খরচের ভাঙন: যাতায়াত, থাকা, খাওয়া'],
-    cheapest.map(miniSpot).join(''), 'কম খরচের জায়গা দেখুন', 'data-go-cheap')}
-
-  <section id="guide">
-    <div class="features-head"><h2>সব জায়গা</h2>
-    <p class="muted">Filter দিয়ে নিজের মতো করে বেছে নিন।</p></div>
-    ${chipRow('অঞ্চল', regions.map((r) => [r, r === 'সব' ? 'সব অঞ্চল' : r]), state.region, 'region')}
-    ${chipRow('season', [['সব','সব season'],['এখন','⭐ এখন যাওয়ার সেরা'],['শীত','শীত'],['বর্ষা','বর্ষা']], state.season, 'season')}
-    <div class="chips">
-      <button class="chip ${state.openOnly ? 'on' : ''}" id="openOnly">শুধু খোলা জায়গা</button>
-      <button class="chip ${state.sort === 'budget' ? 'on' : ''}" id="sortBudget">কম খরচে আগে</button>
-    </div>
-    <p class="muted" id="count"></p>
-    <div class="grid" id="grid"></div>
-    <div class="more-wrap" id="moreWrap"></div>
-  </section>`;
+    'জনপ্রতি শুরুর খরচ অনুযায়ী সাজানো — কম বাজেটের জায়গা সবার আগে, বন্ধ জায়গা বাদ দিয়ে।',
+    ['জনপ্রতি বাজেট range, আনুমানিক · ডিসে ২০২৬', 'হোটেলের live দাম দেখার button', 'খরচের ভাঙন: যাতায়াত, থাকা, খাওয়া'],
+    cheapest.map(miniSpot).join(''), 'কম খরচের জায়গা দেখুন', 'data-go-cheap')}`;
 
   /* Paginated grid: first 12 cards, then "আরো দেখুন" adds 12 at a time,
      so the homepage no longer downloads every card photo up front.
@@ -378,10 +402,15 @@ function renderHome() {
   const draw = () => {
     const list = filteredSpots();
     const visible = list.slice(0, state.shown);
-    document.getElementById('count').textContent = `${list.length}টি জায়গা পাওয়া গেছে`;
+    document.getElementById('count').textContent = `${bnNum(list.length)}টি জায়গা পাওয়া গেছে`;
+    const heroCount = document.getElementById('heroCount');
+    if (heroCount) heroCount.textContent = state.q
+      ? `“${state.q}” — ${bnNum(list.length)}টি জায়গা পাওয়া গেছে` : '';
     document.getElementById('grid').innerHTML = visible.length
       ? visible.map(spotCard).join('')
-      : '<div class="empty">কোনো জায়গা পাওয়া যায়নি। Filter বদলে দেখুন।</div>';
+      : `<div class="empty">কোনো জায়গা পাওয়া যায়নি।<br>
+         <button class="btn" id="emptyClear" style="margin-top:12px">সব filter মুছে সব জায়গা দেখুন</button></div>`;
+    document.getElementById('emptyClear')?.addEventListener('click', clearAllFilters);
     document.querySelectorAll('#grid [data-spot]').forEach((c) =>
       c.addEventListener('click', () => { location.hash = '#/spot/' + c.dataset.spot; }));
     const remaining = list.length - visible.length;
@@ -395,8 +424,13 @@ function renderHome() {
         document.querySelectorAll('#grid [data-spot]')[state.shown - PAGE_SIZE])?.focus({ preventScroll:true });
     });
   };
-  draw();
   const goGuide = () => document.getElementById('guide')?.scrollIntoView({ behavior:'smooth' });
+  function clearAllFilters() {
+    Object.assign(state, { q:'', region:'সব', budget:'সব', season:'সব',
+      openOnly:false, sort:'budget', shown:PAGE_SIZE });
+    renderHome(); goGuide();
+  }
+  draw();
   document.querySelectorAll('.feature-preview [data-spot]').forEach((c) =>
     c.addEventListener('click', () => { location.hash = '#/spot/' + c.dataset.spot; }));
   document.querySelector('[data-go-guide]')?.addEventListener('click', goGuide);
@@ -409,24 +443,38 @@ function renderHome() {
   document.querySelector('[data-go-cheap]')?.addEventListener('click', () => {
     state.budget = 'কম'; state.sort = 'budget'; state.shown = PAGE_SIZE; renderHome(); goGuide();
   });
-  document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value.trim(); state.shown = PAGE_SIZE; draw(); });
-  document.getElementById('q').addEventListener('change', goGuide);
+  /* C3: live result count in the hero + debounced grid update; scroll to
+     the grid once when typing starts (not on every keystroke, which would
+     yank the input away mid-typing on mobile). */
+  let searchTimer = null, scrolledForSearch = false;
+  document.getElementById('q').addEventListener('input', (e) => {
+    state.q = e.target.value.trim();
+    state.shown = PAGE_SIZE;
+    if (!state.q) scrolledForSearch = false;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      draw();
+      if (state.q && !scrolledForSearch) { scrolledForSearch = true; goGuide(); }
+    }, 250);
+  });
   document.querySelectorAll('[data-hero-budget]').forEach((c) => c.addEventListener('click', () => {
     state.budget = c.dataset.heroBudget; state.shown = PAGE_SIZE; renderHome(); goGuide();
   }));
   document.querySelectorAll('[data-region]').forEach((c) => c.addEventListener('click', () => { state.region = c.dataset.region; state.shown = PAGE_SIZE; renderHome(); goGuide(); }));
   document.querySelectorAll('[data-season]').forEach((c) => c.addEventListener('click', () => { state.season = c.dataset.season; state.shown = PAGE_SIZE; renderHome(); goGuide(); }));
   document.getElementById('openOnly').addEventListener('click', () => { state.openOnly = !state.openOnly; state.shown = PAGE_SIZE; renderHome(); goGuide(); });
-  document.getElementById('sortBudget').addEventListener('click', () => {
+  document.getElementById('sortToggle').addEventListener('click', () => {
     state.sort = state.sort === 'budget' ? 'name' : 'budget'; state.shown = PAGE_SIZE; renderHome(); goGuide();
   });
+  document.getElementById('clearFilters')?.addEventListener('click', clearAllFilters);
 }
 
 function renderSpot(id) {
   const spot = spots.find((s) => s.id === id);
   if (!spot) { $app.innerHTML = '<div class="empty">জায়গাটা পাওয়া যায়নি। <a href="#/">সব জায়গা দেখুন</a></div>'; return; }
   const cur = new Date().getMonth() + 1;
-  const usd = usdRate ? ` <span class="muted small">(≈ $${Math.round(spot.budget_min_bdt / usdRate)}–$${Math.round(spot.budget_max_bdt / usdRate)})</span>` : '';
+  const closed = L.isClosed(spot);
+  const usd = (usdRate && spot.budget_min_bdt != null) ? ` <span class="muted small">(≈ $${Math.round(spot.budget_min_bdt / usdRate)}–$${Math.round(spot.budget_max_bdt / usdRate)})</span>` : '';
   const hotelQ = encodeURIComponent(spot.name_en.replace(/\(.*?\)/g, '').trim() + ' Bangladesh');
   $app.innerHTML = `
   <p><a href="#/">← সব জায়গা</a></p>
@@ -434,6 +482,10 @@ function renderSpot(id) {
   <h1 style="margin:10px 0 2px;color:var(--primary)">${esc(spot.name_bn)}</h1>
   <p class="muted" style="margin:0">${esc(spot.name_en)} · ${esc(spot.district)} · ${esc(spot.type || '')}</p>
   <div class="badges">${statusBadge(spot)}${seasonBadge(spot)}</div>
+  ${spot.photo_credit ? `<p class="muted small">ছবি: ${esc(spot.photo_credit)}${spot.photo_license ? ' · ' + esc(spot.photo_license) : ''} (Wikimedia Commons)</p>` : ''}
+  ${closed ? `<div class="closedbox" role="alert">⛔ <strong>এই জায়গা এখন বন্ধ / নিষেধাজ্ঞা আছে</strong>
+    (ডিসেম্বর ২০২৬ যাচাই)। যাওয়ার চেষ্টা করবেন না — নিচের তথ্য নিষেধাজ্ঞা ওঠার পরের
+    পরিকল্পনার জন্য। যাওয়ার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ যাচাই করুন।</div>` : ''}
   <p>${esc(spot.why_famous || '')}</p>
   ${spot.condition ? `<div class="warnbox"><strong>এখনকার অবস্থা:</strong> ${esc(spot.condition)}</div>` : ''}
 
@@ -445,7 +497,8 @@ function renderSpot(id) {
   </section>
 
   <section class="section"><h2>💰 বাজেট</h2>
-    <p class="budget num" style="font-size:24px">জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}${usd}</p>
+    <p class="budget num" style="font-size:24px">${budgetRangeLabel(spot)}${usd}</p>
+    ${spot.budget_min_bdt != null ? `<p class="muted small num">শুরু ${taka(spot.budget_min_bdt)} থেকে · ${PRICE_NOTE}</p>` : ''}
     <p>${esc(spot.est_budget_per_person_bdt || '')}</p>
     ${spot.entry_fee ? `<p><strong>Entry fee:</strong> ${esc(spot.entry_fee)}</p>` : ''}
     ${spot.boat_or_guide_fee ? `<p><strong>নৌকা/গাইড:</strong> ${esc(spot.boat_or_guide_fee)}</p>` : ''}
@@ -454,19 +507,26 @@ function renderSpot(id) {
   </section>
 
   <section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>${esc(spot.how_to_go_from_chattogram || '')}</p></section>
-  <section class="section"><h2>🌤️ আবহাওয়া (live)</h2><div id="weather"><p class="muted">আসছে…</p></div></section>
+  <section class="section"><h2>🌤️ আবহাওয়া (live)</h2><div id="weather"><p class="muted">আসছে…</p></div>
+    <p class="muted small">📍 ${spot.coord_approx
+      ? 'আনুমানিক অবস্থান (জেলা পর্যায়ে) — আবহাওয়া ও দূরত্ব আনুমানিক ধরে নিন।'
+      : `অবস্থান যাচাই করা (${esc(spot.coord_source || 'Wikidata/OSM')})।`}</p></section>
   ${spot.stay_options ? `<section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>${esc(spot.stay_options)}</p></section>` : ''}
   ${spot.famous_food_nearby ? `<section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>${esc(spot.famous_food_nearby)}</p></section>` : ''}
   ${(spot.sources || []).length ? `<section class="section"><h2>তথ্যের source</h2>
     ${spot.sources.map((u) => `<p class="small"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></p>`).join('')}</section>` : ''}
 
-  <button class="btn btn-primary btn-big" id="makeTrip">🧳 এই জায়গায় trip বানাই</button>`;
+  <button class="btn ${closed ? 'btn-danger' : 'btn-primary'} btn-big" id="makeTrip">${closed
+    ? '⚠️ বন্ধ জায়গা — তবু ভবিষ্যতের জন্য trip বানাই'
+    : '🧳 এই জায়গায় trip বানাই'}</button>`;
   loadGallery(spot, document.getElementById('gallery'));
   loadWeather(spot, document.getElementById('weather'));
   document.getElementById('makeTrip').addEventListener('click', () => {
+    if (closed && !confirm(`⛔ ${spot.name_bn} এখন বন্ধ / নিষেধাজ্ঞা আছে (ডিসেম্বর ২০২৬ যাচাই)।\n` +
+      'নিষেধাজ্ঞা ওঠার পরের পরিকল্পনার জন্য trip বানাবেন?')) return;
     sessionStorage.setItem('prefillTrip', JSON.stringify({
       name: spot.name_bn + ' trip', destination: spot.name_bn,
-      budget: spot.budget_max_bdt * 3,
+      budget: spot.budget_max_bdt ? spot.budget_max_bdt * 3 : 0,
     }));
     location.hash = me ? '#/trips/new' : '#/login';
     if (!me) toast('আগে login করুন, তারপর trip বানানো যাবে।');
@@ -481,10 +541,11 @@ function renderAuthArea() {
        <button class="btn btn-small" id="logoutBtn">Logout</button>`
     : `<a class="btn btn-small" href="#/login">Login</a>
        <a class="btn btn-small btn-primary" href="#/signup">Account খুলুন</a>`;
-  document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-    await api('/auth/logout', { method:'POST', body:{} }).catch(() => {});
-    me = null; renderAuthArea(); toast('Logout হয়েছে।'); location.hash = '#/';
-  });
+  document.getElementById('logoutBtn')?.addEventListener('click', (e) =>
+    guard(e.currentTarget, async () => {
+      await api('/auth/logout', { method:'POST', body:{} }).catch(() => {});
+      me = null; renderAuthArea(); toast('Logout হয়েছে।'); location.hash = '#/';
+    }));
 }
 
 function renderAuth(mode) {
@@ -507,6 +568,9 @@ function renderAuth(mode) {
   </section></div>`;
   document.getElementById('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('[type=submit]');
+    if (submitBtn.disabled) return;
+    submitBtn.disabled = true;
     const body = { email: document.getElementById('email').value,
       password: document.getElementById('password').value };
     if (isSignup) body.name = document.getElementById('name').value;
@@ -517,7 +581,7 @@ function renderAuth(mode) {
       location.hash = sessionStorage.getItem('prefillTrip') ? '#/trips/new' : '#/trips';
     } catch (ex) {
       document.getElementById('authErr').innerHTML = `<div class="error">${esc(ex.message)}</div>`;
-    }
+    } finally { if (submitBtn.isConnected) submitBtn.disabled = false; }
   });
 }
 
@@ -532,7 +596,12 @@ function tripStatus(t) {
 async function renderTrips() {
   if (!me) { location.hash = '#/login'; return; }
   $app.innerHTML = '<p class="muted">আসছে…</p>';
-  const { trips } = await api('/trips');
+  let trips;
+  try { ({ trips } = await api('/trips')); }
+  catch (ex) {
+    errorPage('আপনার Trip আসেনি — ' + ex.message + ' Internet connection দেখুন।', renderTrips);
+    return;
+  }
   $app.innerHTML = `<h1 style="color:var(--primary)">আমার Trip</h1>
     ${trips.length ? `<div class="grid">${trips.map((t) => `
       <button class="card spot-card" data-trip="${esc(t.id)}"><div class="spot-body">
@@ -572,6 +641,9 @@ function renderNewTrip() {
     </form></section></div>`;
   document.getElementById('tripForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('[type=submit]');
+    if (submitBtn.disabled) return;
+    submitBtn.disabled = true;
     try {
       const { trip } = await api('/trips', { method:'POST', body: {
         name: document.getElementById('tName').value,
@@ -585,7 +657,7 @@ function renderNewTrip() {
       location.hash = '#/trip/' + trip.id;
     } catch (ex) {
       document.getElementById('formErr').innerHTML = `<div class="error">${esc(ex.message)}</div>`;
-    }
+    } finally { if (submitBtn.isConnected) submitBtn.disabled = false; }
   });
 }
 
@@ -596,14 +668,18 @@ async function renderTrip(id) {
   if (!me) { location.hash = '#/login'; return; }
   $app.innerHTML = '<p class="muted">আসছে…</p>';
   try { tripData = await api('/trips/' + id); }
-  catch (ex) { $app.innerHTML = `<div class="error">${esc(ex.message)}</div><p><a href="#/trips">আমার Trip</a></p>`; return; }
+  catch (ex) {
+    errorPage('Trip-এর তথ্য আসেনি — ' + ex.message, () => renderTrip(id));
+    $app.insertAdjacentHTML('beforeend', '<p><a href="#/trips">← আমার Trip</a></p>');
+    return;
+  }
   drawTrip();
 }
 
 function tripMath() {
   const spent = tripData.expenses.reduce((s, e) => s + e.amount, 0);
   const budget = tripData.trip.budget || 0;
-  const people = tripData.people.map((p) => p.name);
+  const people = tripData.people;   // [{id, name}] — keyed by id, not name
   return { spent, budget, remaining: budget - spent, people,
     perPerson: people.length ? Math.round(spent / people.length) : 0 };
 }
@@ -636,31 +712,17 @@ function drawTrip() {
   else drawMoreTab(body);
 }
 
-function settleCalc() {
-  const m = tripMath();
-  const names = m.people;
-  if (names.length < 2) return { rows: [], transfers: [] };
-  const paid = Object.fromEntries(names.map((n) => [n, 0]));
-  let shared = 0;
-  for (const e of tripData.expenses) {
-    if (paid[e.paid_by] !== undefined) paid[e.paid_by] += e.amount;
-    else shared += e.amount;
-  }
-  const share = m.spent / names.length;
-  const rows = names.map((n) => ({ name: n, paid: paid[n], balance: Math.round(paid[n] - share) }));
-  const debtors = rows.filter((r) => r.balance < 0).map((r) => ({ ...r, owe: -r.balance }));
-  const creditors = rows.filter((r) => r.balance > 0).map((r) => ({ ...r, get: r.balance }));
-  const transfers = [];
-  let i = 0, j = 0;
-  while (i < debtors.length && j < creditors.length) {
-    const amt = Math.min(debtors[i].owe, creditors[j].get);
-    if (amt > 0) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: amt });
-    debtors[i].owe -= amt; creditors[j].get -= amt;
-    if (!debtors[i].owe) i++;
-    if (!creditors[j].get) j++;
-  }
-  return { rows, transfers, shared };
+/* Duplicate names are allowed (people are keyed by id); show a number
+   suffix only when two people share a name, so rows stay tellable apart. */
+function displayName(person) {
+  const same = tripData.people.filter((p) => p.name === person.name);
+  if (same.length < 2) return person.name;
+  return `${person.name} (${bnNum(same.findIndex((p) => String(p.id) === String(person.id)) + 1)})`;
 }
+const nameOf = (id, fallback) => {
+  const p = tripData.people.find((x) => String(x.id) === String(id));
+  return p ? displayName(p) : fallback;
+};
 
 function drawBudgetTab(body, m, pct, barClass, daily) {
   const byCat = {};
@@ -672,7 +734,7 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
       <div class="progress" style="margin:4px 0"><div style="width:${p}%"></div></div></div>
       <div class="num"><strong>${taka(amt)}</strong> <span class="muted small">${p}%</span></div></div>`;
   }).join('');
-  const settle = settleCalc();
+  const settle = L.settleCalc(tripData.people, tripData.expenses, tripData.settlements);
   body.innerHTML = `
   <section class="section">
     <p class="muted" style="margin:0">বাকি আছে</p>
@@ -687,34 +749,48 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
   <section class="section"><h2>কোথায় খরচ হলো</h2>
     ${catRows || '<div class="empty">এখনো কোনো খরচ যোগ করা হয়নি।</div>'}</section>
   <section class="section"><h2>হিসাব মেলান</h2>
-    ${settle.rows.length ? settle.rows.map((r) => `<div class="row">
+    ${settle.rows.length ? `
+    <p class="muted small num">মোট খরচ ${taka(settle.total)} · জনপ্রতি ভাগ ${taka(settle.share)}</p>
+    ${settle.sharedTotal ? `<p class="muted small">👥 সবাই মিলে দেওয়া খরচ ${taka(settle.sharedTotal)} —
+      হিসাব মেলাতে সবার সমান ভাগ ধরা হয়েছে, তাই এতে কারো কাছে পাওনা তৈরি হয়নি।</p>` : ''}
+    ${settle.unattributedTotal ? `<p class="muted small">⚠️ নাম মেলেনি / মুছে ফেলা সদস্যের খরচ
+      ${taka(settle.unattributedTotal)} — সবাই মিলে দিয়েছে ধরা হয়েছে, কারো কাছে পাওনা তৈরি হয়নি।</p>` : ''}
+    ${settle.rows.map((r) => `<div class="row">
       <div class="avatar">${esc(r.name[0] || '?')}</div>
-      <div class="grow"><strong>${esc(r.name)}</strong><div class="muted small num">দিয়েছে ${taka(r.paid)}</div></div>
-      <div class="num" style="font-weight:700;color:${r.balance >= 0 ? 'var(--ok)' : 'var(--bad)'}">
-        ${r.balance >= 0 ? 'পাবে ' + taka(r.balance) : 'দেবে ' + taka(-r.balance)}</div></div>`).join('')
-      + (settle.transfers.length ? '<h3>কে কাকে কত দেবে</h3>' + settle.transfers.map((tr) => `
-        <div class="row"><div class="grow"><strong>${esc(tr.from)}</strong> → <strong>${esc(tr.to)}</strong></div>
+      <div class="grow"><strong>${esc(nameOf(r.id, r.name))}</strong>
+        <div class="muted small num">নিজে দিয়েছে ${taka(r.paid)}${r.settledOut ? ` · হিসাব মিলিয়ে দিয়েছে ${taka(r.settledOut)}` : ''}${r.settledIn ? ` · ফেরত পেয়েছে ${taka(r.settledIn)}` : ''}</div></div>
+      <div class="num" style="font-weight:700;color:${r.balance > 0 ? 'var(--ok)' : r.balance < 0 ? 'var(--bad)' : 'var(--muted)'}">
+        ${r.balance > 0 ? 'পাবে ' + taka(r.balance) : r.balance < 0 ? 'দেবে ' + taka(-r.balance) : 'মিলে গেছে ✅'}</div></div>`).join('')}
+    ${settle.transfers.length ? '<h3>কে কাকে কত দেবে</h3>' + settle.transfers.map((tr) => `
+        <div class="row"><div class="grow"><strong>${esc(nameOf(tr.fromId, tr.from))}</strong> →
+        <strong>${esc(nameOf(tr.toId, tr.to))}</strong></div>
         <div class="num"><strong>${taka(tr.amount)}</strong></div>
-        <button class="btn btn-small" data-settle="${esc(tr.from)}|${esc(tr.to)}|${tr.amount}">দেওয়া হয়েছে</button></div>`).join('')
-        : '<p class="muted">হিসাব মিলে গেছে ✅</p>')
+        <button class="btn btn-small" data-settle-from="${esc(tr.fromId)}"
+          data-settle-to="${esc(tr.toId)}" data-settle-amount="${tr.amount}">দেওয়া হয়েছে</button></div>`).join('')
+        : '<p class="muted">হিসাব মিলে গেছে ✅ — আর কাউকে কিছু দিতে হবে না।</p>'}`
       : '<div class="empty">কমপক্ষে ২ জনের নাম যোগ করলে হিসাব মেলানো যাবে। (আরো tab)</div>'}
-    ${tripData.settlements.length ? '<h3>আগে দেওয়া হয়েছে</h3>' + tripData.settlements.map((s) =>
-      `<div class="row"><div class="grow">${esc(s.from_name)} → ${esc(s.to_name)}</div>
+    ${tripData.settlements.length ? '<h3>আগে দেওয়া হয়েছে (হিসাব থেকে বাদ দেওয়া)</h3>' + tripData.settlements.map((s) =>
+      `<div class="row"><div class="grow">${esc(L.personRefLabel(s.from_name, tripData.people))} →
+       ${esc(L.personRefLabel(s.to_name, tripData.people))}</div>
        <div class="num">${taka(s.amount)} ✅</div></div>`).join('') : ''}
   </section>`;
-  document.getElementById('editBudget').addEventListener('click', async () => {
+  document.getElementById('editBudget').addEventListener('click', (e) => {
     const v = prompt('মোট বাজেট (টাকা):', m.budget);
     if (v === null) return;
-    await api(`/trips/${tripData.trip.id}`, { method:'PATCH', body:{ budget: Number(v) || 0 } });
-    tripData.trip.budget = Number(v) || 0; drawTrip(); toast('বাজেট বদলানো হয়েছে।');
+    guard(e.currentTarget, async () => {
+      await api(`/trips/${tripData.trip.id}`, { method:'PATCH', body:{ budget: Number(v) || 0 } });
+      tripData.trip.budget = Number(v) || 0; drawTrip(); toast('বাজেট বদলানো হয়েছে।');
+    });
   });
-  body.querySelectorAll('[data-settle]').forEach((b) => b.addEventListener('click', async () => {
-    const [from_name, to_name, amount] = b.dataset.settle.split('|');
-    await api(`/trips/${tripData.trip.id}/settlements`, { method:'POST',
-      body:{ from_name, to_name, amount: Number(amount), done: true } });
-    toast('দেওয়া হয়েছে বলে save হলো ✅');
-    renderTrip(tripData.trip.id);
-  }));
+  body.querySelectorAll('[data-settle-from]').forEach((b) =>
+    b.addEventListener('click', () => guard(b, async () => {
+      await api(`/trips/${tripData.trip.id}/settlements`, { method:'POST', body:{
+        from_name: L.personRef(b.dataset.settleFrom),
+        to_name: L.personRef(b.dataset.settleTo),
+        amount: Number(b.dataset.settleAmount), done: true } });
+      toast('দেওয়া হয়েছে বলে save হলো ✅ — হিসাব থেকে বাদ দেওয়া হয়েছে।');
+      await renderTrip(tripData.trip.id);
+    })));
 }
 
 function drawExpensesTab(body, m) {
@@ -730,19 +806,23 @@ function drawExpensesTab(body, m) {
       const ic = (CATEGORIES.find(([c]) => c === e.category) || [,'🧾'])[1];
       return `<div class="row"><div class="cat-ic">${ic}</div>
         <div class="grow"><strong>${esc(e.description || e.category)}</strong>
-          <div class="muted small">${esc(e.category)}${e.paid_by ? ' · দিয়েছে ' + esc(e.paid_by) : ''}
+          <div class="muted small">${esc(e.category)} · দিয়েছে ${esc(L.personRefLabel(e.paid_by, tripData.people))}
           ${e.method === 'bkash' ? ' · bKash' : ''}</div>
           ${e.bkash_trxid ? `<div class="small">TrxID: <button class="chip" style="min-height:36px" data-copy="${esc(e.bkash_trxid)}">${esc(e.bkash_trxid)} 📋</button></div>` : ''}
         </div>
         <div class="num"><strong>${taka(e.amount)}</strong></div>
-        <button class="btn btn-small btn-danger" data-del-exp="${esc(e.id)}" aria-label="মুছুন">🗑️</button></div>`;
+        <button class="btn btn-small btn-danger" data-del-exp="${esc(e.id)}"
+          data-del-label="${esc(e.description || e.category)} (${taka(e.amount)})"
+          aria-label="${esc(e.description || e.category)} খরচ মুছুন">🗑️</button></div>`;
     }).join('')}</section>`;
   }).join('') : '<div class="empty">এখনো কোনো খরচ যোগ করা হয়নি।</div>'}`;
   document.getElementById('addExpense').addEventListener('click', () => expenseSheet(m));
-  body.querySelectorAll('[data-del-exp]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm('এই খরচটা মুছে ফেলবেন?')) return;
-    await api(`/trips/${tripData.trip.id}/expenses/${b.dataset.delExp}`, { method:'DELETE' });
-    toast('মুছে ফেলা হয়েছে।'); renderTrip(tripData.trip.id);
+  body.querySelectorAll('[data-del-exp]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm(`“${b.dataset.delLabel}” খরচটা মুছে ফেলবেন? হিসাব আবার মিলিয়ে দেখানো হবে।`)) return;
+    guard(b, async () => {
+      await api(`/trips/${tripData.trip.id}/expenses/${b.dataset.delExp}`, { method:'DELETE' });
+      toast('খরচ মুছে ফেলা হয়েছে।'); await renderTrip(tripData.trip.id);
+    });
   }));
   body.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     await navigator.clipboard?.writeText(b.dataset.copy).catch(() => {});
@@ -752,7 +832,10 @@ function drawExpensesTab(body, m) {
 
 function expenseSheet(m) {
   const wrap = document.createElement('div');
-  let category = 'খাবার', paidBy = m.people[0] || 'সবাই', method = 'cash';
+  let category = 'খাবার', method = 'cash';
+  /* Payer stored as "id:<person-id>" (or 'সবাই' = shared), never as a
+     name — duplicate names and '|' in names stay safe. */
+  let paidBy = m.people[0] ? L.personRef(m.people[0].id) : L.SHARED;
   wrap.innerHTML = `<div class="sheet-backdrop"></div><div class="sheet"><div class="sheet-inner">
     <h2 style="color:var(--primary)">খরচ যোগ করো</h2>
     <div class="field"><label>কত টাকা?</label>
@@ -761,8 +844,10 @@ function expenseSheet(m) {
     <div class="chips" id="exCats">${CATEGORIES.map(([c, ic]) =>
       `<button class="chip ${c === category ? 'on' : ''}" data-cat="${c}">${ic} ${c}</button>`).join('')}</div>
     <label>কে দিয়েছে?</label>
-    <div class="chips" id="exWho">${[...m.people, 'সবাই'].map((p) =>
-      `<button class="chip ${p === paidBy ? 'on' : ''}" data-who="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    <div class="chips" id="exWho">${m.people.map((p) =>
+      `<button class="chip ${L.personRef(p.id) === paidBy ? 'on' : ''}" data-who="${esc(L.personRef(p.id))}">${esc(displayName(p))}</button>`).join('')}
+      <button class="chip ${paidBy === L.SHARED ? 'on' : ''}" data-who="${L.SHARED}">সবাই মিলে</button></div>
+    <p class="muted small">“সবাই মিলে” বাছলে খরচটা সবার সমান ভাগ ধরা হবে — হিসাব মেলাতে কারো পাওনা তৈরি হবে না।</p>
     <div class="field"><label>বিবরণ (ইচ্ছা হলে)</label><input id="exDesc" type="text" placeholder="যেমন: দুপুরের খাবার"></div>
     <div class="field"><label>তারিখ</label><input id="exDate" type="date" value="${todayISO()}"></div>
     <label>কীভাবে দিলেন?</label>
@@ -790,18 +875,18 @@ function expenseSheet(m) {
     wrap.querySelector('#bkashFields').hidden = v !== 'bkash';
   });
   wrap.querySelector('#exAmount').focus();
-  wrap.querySelector('#exSave').addEventListener('click', async () => {
+  wrap.querySelector('#exSave').addEventListener('click', (e) => {
     const amount = Number(wrap.querySelector('#exAmount').value);
     if (!amount || amount <= 0) { toast('টাকার পরিমাণ দিন।'); return; }
-    try {
+    guard(e.currentTarget, async () => {
       await api(`/trips/${tripData.trip.id}/expenses`, { method:'POST', body: {
         amount, category, paid_by: paidBy, method,
         description: wrap.querySelector('#exDesc').value,
         date: wrap.querySelector('#exDate').value || todayISO(),
         bkash_trxid: wrap.querySelector('#exTrx')?.value || null,
       }});
-      close(); toast('খরচ যোগ হয়েছে ✓'); renderTrip(tripData.trip.id);
-    } catch (ex) { toast(ex.message); }
+      close(); toast('খরচ যোগ হয়েছে ✓'); await renderTrip(tripData.trip.id);
+    });
   });
 }
 
@@ -823,7 +908,7 @@ function drawPlanTab(body) {
         ...items.map((p) => `<div class="row"><div class="grow">
           ${p.time_text ? `<span class="muted num">${esc(p.time_text)}</span> ` : ''}<strong>${esc(p.title)}</strong>
           ${p.note ? `<div class="muted small">${esc(p.note)}</div>` : ''}</div>
-          <button class="btn btn-small btn-danger" data-del-plan="${esc(p.id)}" aria-label="মুছুন">🗑️</button></div>`)]
+          <button class="btn btn-small btn-danger" data-del-plan="${esc(p.id)}" data-del-label="${esc(p.title)}" aria-label="Plan ${esc(p.title)} মুছুন">🗑️</button></div>`)]
         .join('') : '<p class="muted">এখনো plan যোগ হয়নি।</p>'}
       <form class="inline-form" data-add-plan="${esc(day)}">
         <input type="text" name="time" placeholder="সময় (সকাল ৯টা)" style="flex:0 1 130px">
@@ -844,30 +929,39 @@ function drawPlanTab(body) {
     </form>
     <p class="muted small"><a href="#/">🧭 জায়গা খুঁজুন</a> থেকে পছন্দের জায়গা দেখে নিন।</p>
   </section>`;
-  body.querySelectorAll('[data-add-plan]').forEach((f) => f.addEventListener('submit', async (e) => {
+  body.querySelectorAll('[data-add-plan]').forEach((f) => f.addEventListener('submit', (e) => {
     e.preventDefault();
     const day = f.dataset.addPlan;
     const idx = day === 'Return Journey' ? 999 : Math.max(1, DAY_NAMES.indexOf(day) + 1 || 4);
-    await api(`/trips/${tripData.trip.id}/plan`, { method:'POST', body: {
-      day_label: day, day_index: idx,
-      time_text: f.time.value, title: f.title.value } });
-    toast('Plan যোগ হয়েছে ✓'); renderTrip(tripData.trip.id);
+    guard(f.querySelector('[type=submit]'), async () => {
+      await api(`/trips/${tripData.trip.id}/plan`, { method:'POST', body: {
+        day_label: day, day_index: idx,
+        time_text: f.time.value, title: f.title.value } });
+      toast('Plan যোগ হয়েছে ✓'); await renderTrip(tripData.trip.id);
+    });
   }));
-  body.querySelectorAll('[data-del-plan]').forEach((b) => b.addEventListener('click', async () => {
-    await api(`/trips/${tripData.trip.id}/plan/${b.dataset.delPlan}`, { method:'DELETE' });
-    renderTrip(tripData.trip.id);
+  body.querySelectorAll('[data-del-plan]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm(`Plan “${b.dataset.delLabel}” মুছে ফেলবেন?`)) return;
+    guard(b, async () => {
+      await api(`/trips/${tripData.trip.id}/plan/${b.dataset.delPlan}`, { method:'DELETE' });
+      toast('Plan মুছে ফেলা হয়েছে।'); await renderTrip(tripData.trip.id);
+    });
   }));
-  document.getElementById('addPlace').addEventListener('submit', async (e) => {
+  document.getElementById('addPlace').addEventListener('submit', (e) => {
     e.preventDefault();
-    await api(`/trips/${tripData.trip.id}/places`, { method:'POST',
-      body:{ name: e.target.name.value } });
-    toast('আইডিয়া যোগ হয়েছে ✓'); renderTrip(tripData.trip.id);
+    guard(e.target.querySelector('[type=submit]'), async () => {
+      await api(`/trips/${tripData.trip.id}/places`, { method:'POST',
+        body:{ name: e.target.name.value } });
+      toast('আইডিয়া যোগ হয়েছে ✓'); await renderTrip(tripData.trip.id);
+    });
   });
-  body.querySelectorAll('[data-assign]').forEach((sel) => sel.addEventListener('change', async () => {
+  body.querySelectorAll('[data-assign]').forEach((sel) => sel.addEventListener('change', () => {
     if (!sel.value) return;
-    await api(`/trips/${tripData.trip.id}/places/${sel.dataset.assign}`,
-      { method:'PATCH', body:{ day_label: sel.value } });
-    toast(sel.value + '-তে বসানো হয়েছে ✓'); renderTrip(tripData.trip.id);
+    guard(sel, async () => {
+      await api(`/trips/${tripData.trip.id}/places/${sel.dataset.assign}`,
+        { method:'PATCH', body:{ day_label: sel.value } });
+      toast(sel.value + '-তে বসানো হয়েছে ✓'); await renderTrip(tripData.trip.id);
+    });
   }));
 }
 
@@ -877,8 +971,8 @@ function drawMoreTab(body) {
   body.innerHTML = `
   <section class="section"><h2>👥 কে কে যাবে</h2>
     ${tripData.people.length ? tripData.people.map((p) => `<div class="row">
-      <div class="avatar">${esc(p.name[0] || '?')}</div><div class="grow"><strong>${esc(p.name)}</strong></div>
-      <button class="btn btn-small btn-danger" data-del-person="${esc(p.id)}" aria-label="মুছুন">🗑️</button></div>`).join('')
+      <div class="avatar">${esc(p.name[0] || '?')}</div><div class="grow"><strong>${esc(displayName(p))}</strong></div>
+      <button class="btn btn-small btn-danger" data-del-person="${esc(p.id)}" data-del-label="${esc(displayName(p))}" aria-label="${esc(displayName(p))}-কে trip থেকে মুছুন">🗑️</button></div>`).join('')
       : '<p class="muted">এখনো কারো নাম যোগ হয়নি।</p>'}
     <form class="inline-form" id="addPerson"><input type="text" name="name" required placeholder="নাম লিখুন">
       <button class="btn btn-small btn-primary" type="submit">যোগ করি</button></form>
@@ -894,7 +988,7 @@ function drawMoreTab(body) {
           ${b.phone ? `<div class="small"><a href="tel:${esc(b.phone)}">📞 ${esc(b.phone)}</a></div>` : ''}</div>
         <div class="num" style="text-align:right"><strong>${due ? 'বাকি ' + taka(due) : 'পরিশোধ ✅'}</strong>
           <div class="muted small">মোট ${taka(b.total)}</div></div>
-        <button class="btn btn-small btn-danger" data-del-booking="${esc(b.id)}" aria-label="মুছুন">🗑️</button></div>`;
+        <button class="btn btn-small btn-danger" data-del-booking="${esc(b.id)}" data-del-label="${esc(b.kind)}${b.provider ? ' · ' + esc(b.provider) : ''}" aria-label="${esc(b.kind)} booking মুছুন">🗑️</button></div>`;
     }).join('') : '<p class="muted">এখনো booking যোগ হয়নি।</p>'}
     <form id="addBooking">
       <div class="inline-form">
@@ -919,7 +1013,7 @@ function drawMoreTab(body) {
     ${tripData.checklist.length ? tripData.checklist.map((c) => `<div class="row">
       <input type="checkbox" class="check" data-check="${esc(c.id)}" ${c.done ? 'checked' : ''}>
       <div class="grow ${c.done ? 'done-text' : ''}">${esc(c.text)}</div>
-      <button class="btn btn-small btn-danger" data-del-check="${esc(c.id)}" aria-label="মুছুন">🗑️</button></div>`).join('')
+      <button class="btn btn-small btn-danger" data-del-check="${esc(c.id)}" data-del-label="${esc(c.text)}" aria-label="Checklist ${esc(c.text)} মুছুন">🗑️</button></div>`).join('')
       : '<p class="muted">Checklist খালি।</p>'}
     <form class="inline-form" id="addCheck"><input type="text" name="text" required placeholder="যেমন: জাতীয় পরিচয়পত্র, চার্জার…">
       <button class="btn btn-small btn-primary" type="submit">যোগ করি</button></form>
@@ -934,45 +1028,64 @@ function drawMoreTab(body) {
     <button class="btn btn-danger" id="deleteTrip">🗑️ এই trip মুছে ফেলি</button>
   </section>`;
 
-  const post = async (collection, bodyObj, msg) => {
+  const post = (btn, collection, bodyObj, msg) => guard(btn, async () => {
     await api(`/trips/${t.id}/${collection}`, { method:'POST', body: bodyObj });
     if (msg) toast(msg);
-    renderTrip(t.id);
-  };
+    await renderTrip(t.id);
+  });
   document.getElementById('addPerson').addEventListener('submit', (e) => {
-    e.preventDefault(); post('people', { name: e.target.name.value }, 'নাম যোগ হয়েছে ✓');
+    e.preventDefault();
+    post(e.target.querySelector('[type=submit]'), 'people',
+      { name: e.target.name.value }, 'নাম যোগ হয়েছে ✓');
   });
   document.getElementById('addBooking').addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target;
-    post('bookings', { kind: f.kind.value, provider: f.provider.value, date: f.date.value || null,
-      total: Number(f.total.value) || 0, paid: Number(f.paid.value) || 0, status: f.status.value,
-      booking_ref: f.booking_ref.value, phone: f.phone.value }, 'Booking যোগ হয়েছে ✓');
+    post(f.querySelector('[type=submit]'), 'bookings',
+      { kind: f.kind.value, provider: f.provider.value, date: f.date.value || null,
+        total: Number(f.total.value) || 0, paid: Number(f.paid.value) || 0, status: f.status.value,
+        booking_ref: f.booking_ref.value, phone: f.phone.value }, 'Booking যোগ হয়েছে ✓');
   });
   document.getElementById('addCheck').addEventListener('submit', (e) => {
-    e.preventDefault(); post('checklist', { text: e.target.text.value });
+    e.preventDefault();
+    post(e.target.querySelector('[type=submit]'), 'checklist', { text: e.target.text.value });
   });
-  body.querySelectorAll('[data-check]').forEach((c) => c.addEventListener('change', async () => {
-    await api(`/trips/${t.id}/checklist/${c.dataset.check}`,
-      { method:'PATCH', body:{ done: c.checked } });
-    renderTrip(t.id);
-  }));
-  const del = (attr, collection) => body.querySelectorAll(`[data-${attr}]`).forEach((b) =>
-    b.addEventListener('click', async () => {
-      await api(`/trips/${t.id}/${collection}/${b.dataset[attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]}`,
-        { method:'DELETE' });
-      renderTrip(t.id);
+  body.querySelectorAll('[data-check]').forEach((c) => c.addEventListener('change', () =>
+    guard(c, async () => {
+      await api(`/trips/${t.id}/checklist/${c.dataset.check}`,
+        { method:'PATCH', body:{ done: c.checked } });
+      await renderTrip(t.id);
+    })));
+  /* H10: every delete confirms first, naming the exact item. */
+  const del = (attr, collection, confirmText, doneText) =>
+    body.querySelectorAll(`[data-${attr}]`).forEach((b) =>
+      b.addEventListener('click', () => {
+        if (!confirm(confirmText(b.dataset.delLabel))) return;
+        guard(b, async () => {
+          await api(`/trips/${t.id}/${collection}/${b.dataset[attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]}`,
+            { method:'DELETE' });
+          toast(doneText); await renderTrip(t.id);
+        });
+      }));
+  del('del-person', 'people',
+    (name) => `“${name}”-কে এই trip থেকে মুছে ফেলবেন?\nতাঁর দেওয়া খরচ হিসাব মেলাতে “সবাই মিলে দিয়েছে” ধরা হবে।`,
+    'নাম মুছে ফেলা হয়েছে।');
+  del('del-booking', 'bookings',
+    (label) => `“${label}” booking-টা মুছে ফেলবেন?`, 'Booking মুছে ফেলা হয়েছে।');
+  del('del-check', 'checklist',
+    (label) => `Checklist থেকে “${label}” মুছে ফেলবেন?`, 'Checklist থেকে মুছে ফেলা হয়েছে।');
+  document.getElementById('saveNotes').addEventListener('click', (e) =>
+    guard(e.currentTarget, async () => {
+      await api(`/trips/${t.id}`, { method:'PATCH',
+        body:{ notes: document.getElementById('tripNotes').value } });
+      toast('Notes save হয়েছে ✓');
     }));
-  del('del-person', 'people'); del('del-booking', 'bookings'); del('del-check', 'checklist');
-  document.getElementById('saveNotes').addEventListener('click', async () => {
-    await api(`/trips/${t.id}`, { method:'PATCH',
-      body:{ notes: document.getElementById('tripNotes').value } });
-    toast('Notes save হয়েছে ✓');
-  });
-  document.getElementById('deleteTrip').addEventListener('click', async () => {
-    if (!confirm('সত্যিই এই trip মুছে ফেলবেন? সব খরচ/plan মুছে যাবে।')) return;
-    await api(`/trips/${t.id}`, { method:'DELETE' });
-    toast('Trip মুছে ফেলা হয়েছে।'); location.hash = '#/trips';
+  document.getElementById('deleteTrip').addEventListener('click', (e) => {
+    if (!confirm(`সত্যিই “${t.name}” trip মুছে ফেলবেন? সব খরচ/plan মুছে যাবে, ফেরত আনা যাবে না।`)) return;
+    guard(e.currentTarget, async () => {
+      await api(`/trips/${t.id}`, { method:'DELETE' });
+      toast('Trip মুছে ফেলা হয়েছে।'); location.hash = '#/trips';
+    });
   });
 }
 
@@ -980,6 +1093,12 @@ function drawMoreTab(body) {
 async function route() {
   const hash = location.hash || '#/';
   const [, page, arg] = hash.split('/');
+  try { await routeInner(page, arg); }
+  catch (ex) {
+    errorPage('পাতাটা আসেনি — ' + (ex?.message || 'কিছু একটা সমস্যা হয়েছে।'), route);
+  }
+}
+async function routeInner(page, arg) {
   if (page === 'spot') renderSpot(arg);
   else if (page === 'login') renderAuth('login');
   else if (page === 'signup') renderAuth('signup');
@@ -999,7 +1118,8 @@ async function route() {
     spots = data.spots || [];
     me = meData.user;
   } catch {
-    $app.innerHTML = '<div class="error">Data আসেনি। Internet connection দেখে আবার চেষ্টা করুন।</div>';
+    errorPage('Data আসেনি। Internet connection দেখে আবার চেষ্টা করুন।',
+      async () => location.reload());
     return;
   }
   renderAuthArea();

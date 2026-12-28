@@ -39,9 +39,13 @@
     1,
     2
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। নীলগিরি রুমা উপজেলায় পড়ে, তাই এখন বন্ধ ধরে নিন।"
+   "lat": 21.9134602,
+   "lng": 92.3243508,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। নীলগিরি রুমা উপজেলায় পড়ে, তাই এখন বন্ধ ধরে নিন।",
+   "coord_approx": false,
+   "coord_source": "OSM (Nilgiri Heliport)",
+   "photo_credit": "Hasan Mahmud",
+   "photo_license": "CC BY 2.0"
   },
   {
    "name_bn": "নীলাচল",
@@ -80,7 +84,11 @@
    ],
    "lat": 22.2,
    "lng": 92.22,
-   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে। সূর্যাস্তের পর ফেরার গাড়ি আগে ঠিক রাখুন।"
+   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে। সূর্যাস্তের পর ফেরার গাড়ি আগে ঠিক রাখুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Nahid Sultan",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "চিম্বুক পাহাড়",
@@ -117,9 +125,13 @@
     2,
     3
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "সতর্ক (checked Dec 2026): চিম্বুক সরাসরি নিষেধ নয়, কিন্তু ১০ ডিসেম্বর ২০২৬-এর বিজ্ঞপ্তিতে চিম্বুক ও চিম্বুক–থানচি সড়কের স্পটে যেতে নিরুৎসাহিত করা হয়েছে; তা তোলার খবর পাওয়া যায়নি। যাওয়ার আগে জেলা প্রশাসনে জেনে নিন।"
+   "lat": 22.0575707,
+   "lng": 92.2549117,
+   "condition": "সতর্ক (checked Dec 2026): চিম্বুক সরাসরি নিষেধ নয়, কিন্তু ১০ ডিসেম্বর ২০২৬-এর বিজ্ঞপ্তিতে চিম্বুক ও চিম্বুক–থানচি সড়কের স্পটে যেতে নিরুৎসাহিত করা হয়েছে; তা তোলার খবর পাওয়া যায়নি। যাওয়ার আগে জেলা প্রশাসনে জেনে নিন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q64517866",
+   "photo_credit": "Biplob Rahaman",
+   "photo_license": "CC BY 3.0"
   },
   {
    "name_bn": "শৈলপ্রপাত",
@@ -135,8 +147,8 @@
    "est_budget_per_person_bdt": "estimate ১,৮০০–২,৮০০ টাকা/জন — ২ দিন ১ রাত শহরের ট্রিপের অংশ হিসেবে, গ্রুপ ৩–৪, বাস+হোটেল ভাগ+খাওয়া+স্থানীয় গাড়ি ভাগসহ",
    "stay_options": "বান্দরবান শহরে বাজেট হোটেল রুম প্রায় ৬০০–১,৫০০ টাকা/রাত, মাঝারি ১,২০০–২,৫০০ টাকা (checked Dec 2026, estimate; ডিসেম্বর–জানুয়ারি ও ছুটির দিনে বেশি)।",
    "famous_food_nearby": "বাঁশের ভেতরে রান্না মুরগি (bamboo chicken) জনপ্রতি প্রায় ২৫০–৫০০ টাকা, বাঁশ কোড়ল, পাহাড়ি সবজি, মুন্ডি; সাধারণ ভাতের খাবার ১২০–৩০০ টাকা (checked Dec 2026, estimate)। রি সং সং / তাজিংডং ধরনের স্থানীয় রেস্তোরাঁ পরিচিত।",
-   "photo_url": null,
-   "photo_source_page": null,
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Shoilo_Propat_Bandarban.jpg/960px-Shoilo_Propat_Bandarban.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Shoilo_Propat_Bandarban.jpg",
    "sources": [
     "https://telltrips.com/en/blog/closed-tourist-places-bangladesh",
     "https://ghorafera.com/bandarban-travel-guide",
@@ -156,9 +168,13 @@
     10,
     11
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "সতর্ক (checked Dec 2026): শহরের কাছে হলেও চিম্বুক–থানচি সড়কে; ১০ ডিসেম্বরের নিরুৎসাহ বিজ্ঞপ্তির আওতায় পড়ে কিনা স্পষ্ট নয় — আগে জেনে নিন। পাথর পিচ্ছিল, স্রোতে নামবেন না। Entry fee jana nei (কিছু পুরনো গাইডে ফ্রি)।"
+   "lat": 22.15081,
+   "lng": 92.2164,
+   "condition": "সতর্ক (checked Dec 2026): শহরের কাছে হলেও চিম্বুক–থানচি সড়কে; ১০ ডিসেম্বরের নিরুৎসাহ বিজ্ঞপ্তির আওতায় পড়ে কিনা স্পষ্ট নয় — আগে জেনে নিন। পাথর পিচ্ছিল, স্রোতে নামবেন না। Entry fee jana nei (কিছু পুরনো গাইডে ফ্রি)।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q137360613",
+   "photo_credit": "Sabilaenun",
+   "photo_license": "CC BY-SA 3.0"
   },
   {
    "name_bn": "মেঘলা পর্যটন কমপ্লেক্স",
@@ -195,9 +211,13 @@
     2,
     3
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে।"
+   "lat": 22.1827804,
+   "lng": 92.1876697,
+   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q55232254",
+   "photo_credit": "Moheen Reeyad",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "স্বর্ণমন্দির (বুদ্ধ ধাতু জাদি)",
@@ -240,9 +260,13 @@
     11,
     12
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে। খোলা প্রায় সকাল ৮:৩০–১১:৩০ ও দুপুর ১২:৩০/১২:৪৫–সন্ধ্যা ৬টা; জুতা খুলে, শান্তভাবে, শালীন পোশাকে ঢুকুন (শর্টস/লুঙ্গি নয় বলে গাইডে আছে)।"
+   "lat": 22.2231095,
+   "lng": 92.1977168,
+   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে। খোলা প্রায় সকাল ৮:৩০–১১:৩০ ও দুপুর ১২:৩০/১২:৪৫–সন্ধ্যা ৬টা; জুতা খুলে, শান্তভাবে, শালীন পোশাকে ঢুকুন (শর্টস/লুঙ্গি নয় বলে গাইডে আছে)।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q4984151",
+   "photo_credit": "Moheen Reeyad",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "প্রান্তিক লেক",
@@ -258,8 +282,8 @@
    "est_budget_per_person_bdt": "estimate ২,০০০–৩,০০০ টাকা/জন — ২ দিন ১ রাত, গ্রুপ ৩–৪, বাস+হোটেল ভাগ+খাওয়া+CNG ভাগ+টিকিটসহ",
    "stay_options": "বান্দরবান শহরে বাজেট হোটেল রুম প্রায় ৬০০–১,৫০০ টাকা/রাত, মাঝারি ১,২০০–২,৫০০ টাকা (checked Dec 2026, estimate; ডিসেম্বর–জানুয়ারি ও ছুটির দিনে বেশি)।",
    "famous_food_nearby": "লেকে খাবার সীমিত হতে পারে, পানি/নাস্তা সঙ্গে নিন; মূল খাওয়া শহরে। বাঁশের ভেতরে রান্না মুরগি (bamboo chicken) জনপ্রতি প্রায় ২৫০–৫০০ টাকা, বাঁশ কোড়ল, পাহাড়ি সবজি, মুন্ডি; সাধারণ ভাতের খাবার ১২০–৩০০ টাকা (checked Dec 2026, estimate)। রি সং সং / তাজিংডং ধরনের স্থানীয় রেস্তোরাঁ পরিচিত।",
-   "photo_url": null,
-   "photo_source_page": "https://telltrips.com/en/places/prantik-lake",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Prantik_Lake%2C_Bandarban.jpg/960px-Prantik_Lake%2C_Bandarban.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Prantik_Lake%2C_Bandarban.jpg",
    "sources": [
     "https://telltrips.com/en/places/prantik-lake",
     "https://www.dristi360.com/destinations/prantik-lake/guide",
@@ -279,7 +303,11 @@
    ],
    "lat": 22.2,
    "lng": 92.22,
-   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে। লেকে সাঁতার নয়।"
+   "condition": "খোলা (checked Dec 2026): বান্দরবান শহর ও কাছের স্পট নিষেধাজ্ঞার তালিকায় নেই। তবু রওনার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ দেখুন; বিদেশিদের জন্য DC-র অনুমতি/ট্যুর অপারেটর লাগে। লেকে সাঁতার নয়।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "SM Sawash",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "বগা লেক",
@@ -316,9 +344,13 @@
     2,
     3
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। স্বাভাবিক সময়ে গাইড ছাড়া যাওয়া যায় না, NID কপি লাগে।"
+   "lat": 21.9803262,
+   "lng": 92.4701232,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। স্বাভাবিক সময়ে গাইড ছাড়া যাওয়া যায় না, NID কপি লাগে।",
+   "coord_approx": false,
+   "coord_source": "OSM (Boga lake)",
+   "photo_credit": "Masum Ibn Musa",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "কেওক্রাডং",
@@ -355,9 +387,13 @@
     2,
     3
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। কেওক্রাডং ১ অক্টোবর ২০২৫ খুলেছিল, কিন্তু ১৯ ডিসেম্বর ২০২৬-এর নিষেধাজ্ঞায় আবার বন্ধ।"
+   "lat": 21.94993,
+   "lng": 92.51441,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। কেওক্রাডং ১ অক্টোবর ২০২৫ খুলেছিল, কিন্তু ১৯ ডিসেম্বর ২০২৬-এর নিষেধাজ্ঞায় আবার বন্ধ।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q1515977",
+   "photo_credit": "Rocky Masum",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "তিন্দু",
@@ -394,9 +430,13 @@
     2,
     3
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। থানচি–তিন্দু সংযোগ সড়কে অক্টোবর ২০২৬ থেকে পর্যটক যান বন্ধ (মেরামত), স্বাভাবিক সময়েও নৌকাই পথ। লাইফ জ্যাকেট নিন।"
+   "lat": 21.7101653,
+   "lng": 92.4777861,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। থানচি–তিন্দু সংযোগ সড়কে অক্টোবর ২০২৬ থেকে পর্যটক যান বন্ধ (মেরামত), স্বাভাবিক সময়েও নৌকাই পথ। লাইফ জ্যাকেট নিন।",
+   "coord_approx": false,
+   "coord_source": "OSM (Tindu village)",
+   "photo_credit": "Rocky Masum",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "রেমাক্রি",
@@ -412,8 +452,8 @@
    "est_budget_per_person_bdt": "estimate ৪,০০০–৫,৫০০ টাকা/জন — ৩ দিন ২ রাত, গ্রুপ ৩–৪, বাস+নৌকা ভাগ+গাইড ভাগ+কটেজ+খাওয়াসহ",
    "stay_options": "রেমাক্রি কটেজ/পাড়ার ঘর ২০০–৫০০ টাকা/জন/রাত (estimate)",
    "famous_food_nearby": "পাড়া/বাজারের খাবার ১৫০–৪৫০ টাকা/বেলা (estimate)",
-   "photo_url": null,
-   "photo_source_page": null,
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Remakri_%2C_bandarban_%2C_Bangladesh.jpg/960px-Remakri_%2C_bandarban_%2C_Bangladesh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Remakri_%2C_bandarban_%2C_Bangladesh.jpg",
    "sources": [
     "https://smartroutebd.com/en/tour-guides/thanchi-and-sangu-river",
     "https://www.dristi360.com/destinations/nafakhum",
@@ -429,9 +469,13 @@
     10,
     11
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন।"
+   "lat": 21.66666667,
+   "lng": 92.53333333,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q24345971 (Remakri Union)",
+   "photo_credit": "Asikul Islam Himel",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "নাফাখুম",
@@ -465,9 +509,13 @@
     10,
     11
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আগস্ট ২০২৬-এ তিন্দুমুখ–নাফাখুম খোলার সিদ্ধান্ত হয়েছিল, কিন্তু ডিসেম্বরের নিষেধাজ্ঞায় এখন বন্ধ। ঝর্ণার নিচে সাঁতার/সেলফি বিপজ্জনক, পাথর পিচ্ছিল।"
+   "lat": 21.721281,
+   "lng": 92.5772955,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আগস্ট ২০২৬-এ তিন্দুমুখ–নাফাখুম খোলার সিদ্ধান্ত হয়েছিল, কিন্তু ডিসেম্বরের নিষেধাজ্ঞায় এখন বন্ধ। ঝর্ণার নিচে সাঁতার/সেলফি বিপজ্জনক, পাথর পিচ্ছিল।",
+   "coord_approx": false,
+   "coord_source": "OSM (Nafakhum)",
+   "photo_credit": "লাজ মাহমুদ",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "আমিয়াখুম",
@@ -483,8 +531,8 @@
    "est_budget_per_person_bdt": "estimate ৭,০০০–১০,০০০ টাকা/জন — ৪–৫ দিন, গ্রুপ ৩–৪, বাস+নৌকা ভাগ+গাইড ভাগ+পাড়ায় থাকা+খাওয়াসহ",
    "stay_options": "পাড়ার ঘর ১৫০–৫০০ টাকা/জন/রাত (estimate)",
    "famous_food_nearby": "পাড়ার খাবার ১২০–৩০০ টাকা/বেলা (estimate)",
-   "photo_url": null,
-   "photo_source_page": "https://telltrips.com/en/places/amiakhum-waterfall",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Amiakhum_Waterfall.jpg/960px-Amiakhum_Waterfall.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Amiakhum_Waterfall.jpg",
    "sources": [
     "https://www.dristi360.com/destinations/amiakhum-waterfall",
     "https://telltrips.com/en/places/amiakhum-waterfall",
@@ -501,9 +549,13 @@
     10,
     11
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আমিয়াখুম আগস্ট ২০২৬-এর খোলার তালিকাতেও ছিল না; অভিজ্ঞ ট্রেকার ছাড়া নয়। নেটওয়ার্ক/বিদ্যুৎ নেই ধরে নিন।"
+   "lat": 21.7766777,
+   "lng": 92.5488836,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আমিয়াখুম আগস্ট ২০২৬-এর খোলার তালিকাতেও ছিল না; অভিজ্ঞ ট্রেকার ছাড়া নয়। নেটওয়ার্ক/বিদ্যুৎ নেই ধরে নিন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q55232299",
+   "photo_credit": "Rocky Masum",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "দেবতাখুম",
@@ -519,8 +571,8 @@
    "est_budget_per_person_bdt": "estimate ২,৫০০–৩,৫০০ টাকা/জন — ২ দিন ১ রাত, গ্রুপ ৩–৪, বাস+হোটেল ভাগ+খাওয়া+স্থানীয় গাড়ি/গাইড ভাগ+টিকিটসহ (শহর থেকে ডে-ট্রিপে গ্রুপে প্রায় ৬০০–৮০০ টাকা/জন, খাওয়া আলাদা)",
    "stay_options": "শহরে থাকা; বান্দরবান শহরে বাজেট হোটেল রুম প্রায় ৬০০–১,৫০০ টাকা/রাত, মাঝারি ১,২০০–২,৫০০ টাকা (checked Dec 2026, estimate; ডিসেম্বর–জানুয়ারি ও ছুটির দিনে বেশি)।",
    "famous_food_nearby": "বাঁশের ভেতরে রান্না মুরগি (bamboo chicken) জনপ্রতি প্রায় ২৫০–৫০০ টাকা, বাঁশ কোড়ল, পাহাড়ি সবজি, মুন্ডি; সাধারণ ভাতের খাবার ১২০–৩০০ টাকা (checked Dec 2026, estimate)। রি সং সং / তাজিংডং ধরনের স্থানীয় রেস্তোরাঁ পরিচিত।",
-   "photo_url": null,
-   "photo_source_page": "https://en.wikipedia.org/wiki/Debotakhum",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Debotakhum%2C_Bandarban%2C_Bangladesh.jpg/960px-Debotakhum%2C_Bandarban%2C_Bangladesh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Debotakhum%2C_Bandarban%2C_Bangladesh.jpg",
    "sources": [
     "http://smartroutebd.com/en/tour-guides/debotakhum",
     "https://sathiservice.com/en/blog/debotakhum-cost-vehicle-guide-raft-entry-fee",
@@ -540,7 +592,11 @@
    ],
    "lat": 22.2,
    "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। ভারী বৃষ্টির পর খুম বন্ধ হয়, স্রোত বিপজ্জনক; লাইফ জ্যাকেট ছাড়া নয়।"
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। ভারী বৃষ্টির পর খুম বন্ধ হয়, স্রোত বিপজ্জনক; লাইফ জ্যাকেট ছাড়া নয়।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Mahjuja Islam",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "থানচি",
@@ -556,8 +612,8 @@
    "est_budget_per_person_bdt": "estimate ৩,০০০–৪,৫০০ টাকা/জন — ২–৩ দিন, গ্রুপ ৩–৪, বাস+থাকা+খাওয়া+স্থানীয় খরচসহ (নৌকা ট্রিপ আলাদা হলে বেশি)",
    "stay_options": "থানচিতে সাধারণ হোটেল/গেস্টহাউস, দাম jana nei — estimate ৫০০–১,২০০ টাকা/রুম",
    "famous_food_nearby": "বাজারে ভাত, মাছ, মুরগি; পাহাড়ি খাবার (estimate ১৫০–৩০০ টাকা/বেলা)",
-   "photo_url": null,
-   "photo_source_page": null,
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Thanchi%2C_Bandarban%2C_Bangladesh_%287980566640%29.jpg/960px-Thanchi%2C_Bandarban%2C_Bangladesh_%287980566640%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Thanchi%2C_Bandarban%2C_Bangladesh_%287980566640%29.jpg",
    "sources": [
     "https://smartroutebd.com/en/tour-guides/thanchi-and-sangu-river",
     "https://www.newagebd.net/post/country/327667/outsider-entry-banned-in-three-bandarban-upazilas"
@@ -576,9 +632,13 @@
     2,
     3
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন।"
+   "lat": 21.7666667,
+   "lng": 92.45,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q4466853 (Thanchi settlement)",
+   "photo_credit": "A.K.M Monjurul Hoque Topu",
+   "photo_license": "CC BY 2.0"
   },
   {
    "name_bn": "আলীকদম",
@@ -594,8 +654,8 @@
    "est_budget_per_person_bdt": "estimate ২,০০০–৩,২০০ টাকা/জন — ২ দিন ১ রাত, গ্রুপ ৩–৪, বাস+ক্যাম্প/হোটেল+খাওয়া+স্থানীয় গাড়ি ভাগসহ (মারায়ন তংসহ)",
    "stay_options": "আলীকদমে সাধারণ হোটেল estimate ৮০০–১,৫০০ টাকা/রুম; আশপাশে ক্যাম্প জনপ্রতি ১,০০০–১,৬৫০ টাকা খাওয়াসহ (checked Dec 2026)",
    "famous_food_nearby": "স্থানীয় হোটেলে ভাত-মাছ/মুরগি; ক্যাম্পে পাহাড়ি খাবার প্যাকেজে থাকে (estimate)",
-   "photo_url": null,
-   "photo_source_page": null,
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Alikadam_01.JPG/960px-Alikadam_01.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Alikadam_01.JPG",
    "sources": [
     "https://smartroutebd.com/en/blog/bandarban-sajek-closed-open-winter-2026",
     "https://insidebangla.com/blog/bandarban-travel-guide",
@@ -614,9 +674,13 @@
     1,
     2
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "খোলা (checked Dec 2026): লামা-আলীকদম-নাইক্ষ্যংছড়ি নিষেধাজ্ঞার তালিকায় নেই। তবে থানচির দিকে এগোবেন না (থানচি বন্ধ); রওনার আগে নোটিশ দেখুন।"
+   "lat": 21.6667,
+   "lng": 92.3056,
+   "condition": "খোলা (checked Dec 2026): লামা-আলীকদম-নাইক্ষ্যংছড়ি নিষেধাজ্ঞার তালিকায় নেই। তবে থানচির দিকে এগোবেন না (থানচি বন্ধ); রওনার আগে নোটিশ দেখুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q3347518 (Ali Kadam Upazila)",
+   "photo_credit": "Tanweer Morshed",
+   "photo_license": "CC BY-SA 3.0"
   },
   {
    "name_bn": "মারায়ন তং (মিরিঞ্জা রেঞ্জ)",
@@ -632,8 +696,8 @@
    "est_budget_per_person_bdt": "estimate ২,০০০–৩,০০০ টাকা/জন — ২ দিন ১ রাত, গ্রুপ ৩–৪, চট্টগ্রাম-চকরিয়া-আলীকদম বাস+ক্যাম্প (খাওয়াসহ)+স্থানীয় খরচসহ",
    "stay_options": "চূড়ার আশপাশে ক্যাম্প/জুমঘর জনপ্রতি প্রায় ১,০০০–২,০০০ টাকা খাওয়াসহ; কিছু ক্যাম্প ১,২৫০ টাকা থেকে (checked Dec 2026, estimate)",
    "famous_food_nearby": "ক্যাম্পের প্যাকেজে পাহাড়ি খাবার; আলীকদম বাজারে সাধারণ খাবার (estimate)",
-   "photo_url": null,
-   "photo_source_page": "https://telltrips.com/en/places/marayong-tong-hill",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Marayan_Thong_Hill%2C_Alikadam_Upazila%2C_Bandarban_District%2C_Bangladesh.jpg/960px-Marayan_Thong_Hill%2C_Alikadam_Upazila%2C_Bandarban_District%2C_Bangladesh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Marayan_Thong_Hill%2C_Alikadam_Upazila%2C_Bandarban_District%2C_Bangladesh.jpg",
    "sources": [
     "https://telltrips.com/en/places/marayong-tong-hill",
     "https://insidebangla.com/blog/bandarban-travel-guide",
@@ -653,7 +717,11 @@
    ],
    "lat": 22.2,
    "lng": 92.22,
-   "condition": "খোলা (checked Dec 2026, আলীকদম)। চূড়ায় রাত থাকার নিয়ম নিয়ে পরস্পরবিরোধী রিপোর্ট আছে — ক্যাম্প বুকের আগে উপজেলা প্রশাসন/পুলিশে জেনে নিন, NID সঙ্গে রাখুন। বৃষ্টিতে পথ পিচ্ছিল।"
+   "condition": "খোলা (checked Dec 2026, আলীকদম)। চূড়ায় রাত থাকার নিয়ম নিয়ে পরস্পরবিরোধী রিপোর্ট আছে — ক্যাম্প বুকের আগে উপজেলা প্রশাসন/পুলিশে জেনে নিন, NID সঙ্গে রাখুন। বৃষ্টিতে পথ পিচ্ছিল।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Tanvir Rahat",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ডিম পাহাড়",
@@ -669,8 +737,8 @@
    "est_budget_per_person_bdt": "estimate ২,৫০০–৪,০০০ টাকা/জন — ২ দিন ১ রাত, গ্রুপ ৩–৪, বাস+জিপ/বাইক ভাগ+থাকা+খাওয়া+গাইড ভাগসহ",
    "stay_options": "আলীকদমে হোটেল estimate ৮০০–১,৫০০ টাকা/রুম",
    "famous_food_nearby": "আলীকদম বাজারে সাধারণ খাবার (estimate)",
-   "photo_url": null,
-   "photo_source_page": null,
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Dim_Pahar.jpg/960px-Dim_Pahar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Dim_Pahar.jpg",
    "sources": [
     "https://telltrips.com/en/blog/closed-tourist-places-bangladesh",
     "https://outdoorawaits.com/dim-pahar-bandarban/",
@@ -690,9 +758,13 @@
     2,
     3
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "অনিশ্চিত/সতর্ক (checked Dec 2026): ডিম পাহাড় আলীকদম–থানচি সীমান্তে এবং থানচি বন্ধ; কোন পর্যন্ত যাওয়া যাবে তা প্রশাসন/চেকপোস্টে নিশ্চিত না হয়ে রওনা দেবেন না বা টাকা দেবেন না।"
+   "lat": 21.735,
+   "lng": 92.421,
+   "condition": "অনিশ্চিত/সতর্ক (checked Dec 2026): ডিম পাহাড় আলীকদম–থানচি সীমান্তে এবং থানচি বন্ধ; কোন পর্যন্ত যাওয়া যাবে তা প্রশাসন/চেকপোস্টে নিশ্চিত না হয়ে রওনা দেবেন না বা টাকা দেবেন না।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q55232297",
+   "photo_credit": "Rocky Masum",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "আপার সাঙ্গু (রূপমুহুরী/ঊর্ধ্ব সাঙ্গু এলাকা)",
@@ -708,8 +780,8 @@
    "est_budget_per_person_bdt": "estimate ৪,০০০–৬,০০০ টাকা/জন — ৩ দিন ২ রাত, গ্রুপ ৩–৪, বাস+নৌকা ভাগ+গাইড ভাগ+থাকা+খাওয়াসহ",
    "stay_options": "থানচি/রেমাক্রিতে ২০০–৫০০ টাকা/জন/রাত (estimate)",
    "famous_food_nearby": "পাড়া/বাজারের খাবার ১৫০–৩০০ টাকা/বেলা (estimate)",
-   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Sangu_river_2021.jpg/960px-Sangu_river_2021.jpg",
-   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Sangu_river_2021.jpg",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/%E0%A6%B8%E0%A6%BE%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%81_%E0%A6%A8%E0%A6%A6%E0%A7%80%2C_%E0%A6%B0%E0%A7%87%E0%A6%AE%E0%A6%BE%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BF_%E0%A6%B9%E0%A6%A4%E0%A7%87_%E0%A6%A5%E0%A6%BE%E0%A6%A8%E0%A6%9A%E0%A6%BF_%E0%A6%AF%E0%A6%BE%E0%A6%93%E0%A6%AF%E0%A6%BC%E0%A6%BE%E0%A6%B0_%E0%A6%AA%E0%A6%A5%E0%A7%87.jpg/960px-%E0%A6%B8%E0%A6%BE%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%81_%E0%A6%A8%E0%A6%A6%E0%A7%80%2C_%E0%A6%B0%E0%A7%87%E0%A6%AE%E0%A6%BE%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BF_%E0%A6%B9%E0%A6%A4%E0%A7%87_%E0%A6%A5%E0%A6%BE%E0%A6%A8%E0%A6%9A%E0%A6%BF_%E0%A6%AF%E0%A6%BE%E0%A6%93%E0%A6%AF%E0%A6%BC%E0%A6%BE%E0%A6%B0_%E0%A6%AA%E0%A6%A5%E0%A7%87.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:%E0%A6%B8%E0%A6%BE%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%81_%E0%A6%A8%E0%A6%A6%E0%A7%80%2C_%E0%A6%B0%E0%A7%87%E0%A6%AE%E0%A6%BE%E0%A6%95%E0%A7%8D%E0%A6%B0%E0%A6%BF_%E0%A6%B9%E0%A6%A4%E0%A7%87_%E0%A6%A5%E0%A6%BE%E0%A6%A8%E0%A6%9A%E0%A6%BF_%E0%A6%AF%E0%A6%BE%E0%A6%93%E0%A6%AF%E0%A6%BC%E0%A6%BE%E0%A6%B0_%E0%A6%AA%E0%A6%A5%E0%A7%87.jpg",
    "sources": [
     "https://smartroutebd.com/en/tour-guides/thanchi-and-sangu-river",
     "https://ghorafera.com/bandarban-travel-guide"
@@ -718,7 +790,7 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 4000,
    "budget_max_bdt": 6000,
-   "status_dec_2026": "caution/uncertain",
+   "status_dec_2026": "closed/restricted",
    "id": "upper-sangu-river-rupmuhuri-upper-sangu-area-18",
    "best_months": [
     10,
@@ -726,7 +798,11 @@
    ],
    "lat": 22.2,
    "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। বর্ষায় স্রোত বেশি হলে নৌকা বন্ধ হয়; লাইফ জ্যাকেট বাধ্যতামূলক ধরে নিন।"
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। বর্ষায় স্রোত বেশি হলে নৌকা বন্ধ হয়; লাইফ জ্যাকেট বাধ্যতামূলক ধরে নিন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Minhas Kamal",
+   "photo_license": "CC0"
   },
   {
    "name_bn": "রিজুক ঝর্ণা",
@@ -742,8 +818,8 @@
    "est_budget_per_person_bdt": "estimate ৩,০০০–৪,৫০০ টাকা/জন — ২–৩ দিন, গ্রুপ ৩–৪, বাস+নৌকা ভাগ+গাইড ভাগ+থাকা+খাওয়াসহ",
    "stay_options": "রুমা বাজারে সাধারণ থাকা, দাম jana nei — estimate ৫০০–১,২০০ টাকা/রুম; বা শহরে থাকুন",
    "famous_food_nearby": "রুমা বাজারে সাধারণ খাবার (estimate ১৫০–৩০০ টাকা/বেলা)",
-   "photo_url": null,
-   "photo_source_page": "https://telltrips.com/en/places/rijuk-waterfall",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/%E0%A6%8B%E0%A6%9C%E0%A7%81%E0%A6%95_%E0%A6%9C%E0%A6%B2%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%AA%E0%A6%BE%E0%A6%A4.jpg/960px-%E0%A6%8B%E0%A6%9C%E0%A7%81%E0%A6%95_%E0%A6%9C%E0%A6%B2%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%AA%E0%A6%BE%E0%A6%A4.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:%E0%A6%8B%E0%A6%9C%E0%A7%81%E0%A6%95_%E0%A6%9C%E0%A6%B2%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%AA%E0%A6%BE%E0%A6%A4.jpg",
    "sources": [
     "https://www.bssnews.net/tourism/443313/print",
     "https://telltrips.com/en/places/rijuk-waterfall",
@@ -761,9 +837,13 @@
     1,
     2
    ],
-   "lat": 22.2,
-   "lng": 92.22,
-   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আগস্ট ২০২৬-এ খুলেছিল, ডিসেম্বরের নিষেধাজ্ঞায় আবার বন্ধ। বর্ষায় নদীর স্রোতে কাছে যাওয়া কঠিন।"
+   "lat": 22.0154,
+   "lng": 92.4018,
+   "condition": "বন্ধ (checked Dec 2026): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (estimate)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আগস্ট ২০২৬-এ খুলেছিল, ডিসেম্বরের নিষেধাজ্ঞায় আবার বন্ধ। বর্ষায় নদীর স্রোতে কাছে যাওয়া কঠিন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q18987309",
+   "photo_credit": "Nipun Paul(nx4338)",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "কক্সবাজার সমুদ্র সৈকত (লাবণী/সুগন্ধা/কলাতলী)",
@@ -802,9 +882,13 @@
     2,
     3
    ],
-   "lat": 21.43,
-   "lng": 92.01,
-   "condition": "লাইফগার্ড এলাকায় গোসল করুন; লাল পতাকা থাকলে পানিতে নামবেন না। প্যারাসেইলিং আগস্ট ২০২৬ থেকে বন্ধ বলে জানা গেছে।"
+   "lat": 21.5833333,
+   "lng": 92.0166667,
+   "condition": "লাইফগার্ড এলাকায় গোসল করুন; লাল পতাকা থাকলে পানিতে নামবেন না। প্যারাসেইলিং আগস্ট ২০২৬ থেকে বন্ধ বলে জানা গেছে।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q949746 (Cox's Bazar town)",
+   "photo_credit": "Tanweer Morshed",
+   "photo_license": "CC BY-SA 3.0"
   },
   {
    "name_bn": "হিমছড়ি",
@@ -839,9 +923,13 @@
     1,
     2
    ],
-   "lat": 21.43,
-   "lng": 92.01,
-   "condition": "ভেতরে পিকনিক নিষেধ। বর্ষায় পথ পিচ্ছিল হতে পারে।"
+   "lat": 21.3493929,
+   "lng": 92.0398732,
+   "condition": "ভেতরে পিকনিক নিষেধ। বর্ষায় পথ পিচ্ছিল হতে পারে।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q34360466 (Himchari National Park)",
+   "photo_credit": "Moheen Reeyad",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ইনানী সৈকত",
@@ -879,9 +967,13 @@
     2,
     3
    ],
-   "lat": 21.43,
-   "lng": 92.01,
-   "condition": "ইনানীর ছোট খাল ব্রিজের কাছে গ্যাসের আগুনের ২০০ মিটারের মধ্যে যাওয়া/ধূমপান নিষেধ (অক্টোবর ২০২৬ থেকে, পরবর্তী নির্দেশ না দেওয়া পর্যন্ত)। পাথরে পিছলে পড়ার ঝুঁকি আছে।"
+   "lat": 21.185,
+   "lng": 92.048,
+   "condition": "ইনানীর ছোট খাল ব্রিজের কাছে গ্যাসের আগুনের ২০০ মিটারের মধ্যে যাওয়া/ধূমপান নিষেধ (অক্টোবর ২০২৬ থেকে, পরবর্তী নির্দেশ না দেওয়া পর্যন্ত)। পাথরে পিছলে পড়ার ঝুঁকি আছে।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q6013546",
+   "photo_credit": "Arjit Chowdhury",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "পাটুয়ারটেক সৈকত",
@@ -920,7 +1012,11 @@
    ],
    "lat": 21.43,
    "lng": 92.01,
-   "condition": "সন্ধ্যার পর নিরিবিলি হয়ে যায়; ফেরার গাড়ি আগে ঠিক রাখুন।"
+   "condition": "সন্ধ্যার পর নিরিবিলি হয়ে যায়; ফেরার গাড়ি আগে ঠিক রাখুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Shafidhaka",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "মেরিন ড্রাইভ",
@@ -956,9 +1052,13 @@
     2,
     3
    ],
-   "lat": 21.43,
-   "lng": 92.01,
-   "condition": "গাড়ির ভাড়া ওঠার আগে দরদাম করে ঠিক করুন; রাতে সাবধানে চলুন।"
+   "lat": 21.3753039,
+   "lng": 92.0121373,
+   "condition": "গাড়ির ভাড়া ওঠার আগে দরদাম করে ঠিক করুন; রাতে সাবধানে চলুন।",
+   "coord_approx": true,
+   "coord_source": "OSM (Marine Drive road point)",
+   "photo_credit": "Rocky Masum",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "রামু",
@@ -995,9 +1095,13 @@
     2,
     3
    ],
-   "lat": 21.43,
-   "lng": 92.01,
-   "condition": "মঠে শান্তভাবে চলুন, জুতা খুলে ঢুকুন; ছবি তোলার আগে অনুমতি নিন।"
+   "lat": 21.4454899,
+   "lng": 92.0996282,
+   "condition": "মঠে শান্তভাবে চলুন, জুতা খুলে ঢুকুন; ছবি তোলার আগে অনুমতি নিন।",
+   "coord_approx": true,
+   "coord_source": "OSM (Ramu town)",
+   "photo_credit": "MOHAMMAD SHAJAHAN Bangladesh",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "মহেশখালী",
@@ -1035,9 +1139,13 @@
     2,
     3
    ],
-   "lat": 21.43,
-   "lng": 92.01,
-   "condition": "ঘাটে বেশি ভাড়া চাওয়ার অভিযোগ আছে — ওঠার আগে ভাড়া ঠিক করুন, লাইফ জ্যাকেট পরুন। আবহাওয়া খারাপ হলে নৌকা বন্ধ থাকে।"
+   "lat": 21.584,
+   "lng": 91.9226,
+   "condition": "ঘাটে বেশি ভাড়া চাওয়ার অভিযোগ আছে — ওঠার আগে ভাড়া ঠিক করুন, লাইফ জ্যাকেট পরুন। আবহাওয়া খারাপ হলে নৌকা বন্ধ থাকে।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q15243738 (Maheshkhali Island)",
+   "photo_credit": "Ayman Nakib Badhan",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "সেন্ট মার্টিন দ্বীপ",
@@ -1077,7 +1185,11 @@
    ],
    "lat": 20.63,
    "lng": 92.32,
-   "condition": "গুরুত্বপূর্ণ (checked Dec 2026): মৌসুম ১ নভে ২০২৬-১৫ মার্চ ২০২৭; পুরো মৌসুমেই রাত থাকা যাবে (২৭ অক্টোবর ২০২৬ সংশোধিত নির্দেশ); দিনে সর্বোচ্চ গড়ে ৩,৫০০ পর্যটক; QR কোডসহ অনলাইন ট্রাভেল পাস জাহাজের টিকিটের সঙ্গেই লাগবে (আলাদা আবেদন নয়, অনুমোদিত বিক্রেতা/পোর্টাল থেকে কিনুন); ফি ৳১০০; জাহাজ শুধু কক্সবাজারের নুনিয়াছড়া জেটি থেকে। রাতে সৈকতে আলো/জোরে গান/বারবিকিউ নিষেধ, কেয়া বনে ঢোকা ও প্রবাল-কচ্ছপ ধরা নিষেধ। টিকিট কেনার আগে সর্বশেষ নোটিশ যাচাই করুন।"
+   "condition": "গুরুত্বপূর্ণ (checked Dec 2026): মৌসুম ১ নভে ২০২৬-১৫ মার্চ ২০২৭; পুরো মৌসুমেই রাত থাকা যাবে (২৭ অক্টোবর ২০২৬ সংশোধিত নির্দেশ); দিনে সর্বোচ্চ গড়ে ৩,৫০০ পর্যটক; QR কোডসহ অনলাইন ট্রাভেল পাস জাহাজের টিকিটের সঙ্গেই লাগবে (আলাদা আবেদন নয়, অনুমোদিত বিক্রেতা/পোর্টাল থেকে কিনুন); ফি ৳১০০; জাহাজ শুধু কক্সবাজারের নুনিয়াছড়া জেটি থেকে। রাতে সৈকতে আলো/জোরে গান/বারবিকিউ নিষেধ, কেয়া বনে ঢোকা ও প্রবাল-কচ্ছপ ধরা নিষেধ। টিকিট কেনার আগে সর্বশেষ নোটিশ যাচাই করুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "ROCKY",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ছেঁড়া দ্বীপ",
@@ -1108,7 +1220,11 @@
    "best_months": [],
    "lat": 20.63,
    "lng": 92.32,
-   "condition": "বর্তমানে পুরো মৌসুমে বন্ধ বলে জানা গেছে (checked Dec 2026) — যাওয়ার চেষ্টা করবেন না, সর্বশেষ নোটিশ যাচাই করুন।"
+   "condition": "বর্তমানে পুরো মৌসুমে বন্ধ বলে জানা গেছে (checked Dec 2026) — যাওয়ার চেষ্টা করবেন না, সর্বশেষ নোটিশ যাচাই করুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Syed Sajidul Islam",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "পতেঙ্গা সমুদ্র সৈকত",
@@ -1145,9 +1261,13 @@
     2,
     3
    ],
-   "lat": 22.36,
-   "lng": 91.78,
-   "condition": "সমুদ্রে নামতে নিষেধ করা হয় — পানিতে নামবেন না। অক্টোবর ২০২৬-এ অবৈধ স্থাপনা উচ্ছেদ হয়েছে, দোকান সরে যেতে পারে।"
+   "lat": 22.2479379,
+   "lng": 91.7892849,
+   "condition": "সমুদ্রে নামতে নিষেধ করা হয় — পানিতে নামবেন না। অক্টোবর ২০২৬-এ অবৈধ স্থাপনা উচ্ছেদ হয়েছে, দোকান সরে যেতে পারে।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q63154683 (Patenga Sea Beach Road)",
+   "photo_credit": "Moheen Reeyad",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ফয়'স লেক",
@@ -1190,9 +1310,13 @@
     11,
     12
    ],
-   "lat": 22.36,
-   "lng": 91.78,
-   "condition": "প্রতিদিন খোলা, সাধারণত সকাল ১০টা-সন্ধ্যা ৭টা, শুক্র-শনি/ছুটিতে রাত ৮টা পর্যন্ত (checked Dec 2026)। রাইড আলাদা খরচ।"
+   "lat": 22.3697,
+   "lng": 91.7941,
+   "condition": "প্রতিদিন খোলা, সাধারণত সকাল ১০টা-সন্ধ্যা ৭টা, শুক্র-শনি/ছুটিতে রাত ৮টা পর্যন্ত (checked Dec 2026)। রাইড আলাদা খরচ।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q3348078 (Foy's Lake)",
+   "photo_credit": "Moheen Reeyad",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ভাটিয়ারি (লেক ও সানসেট পয়েন্ট)",
@@ -1228,9 +1352,13 @@
     1,
     2
    ],
-   "lat": 22.61,
-   "lng": 91.67,
-   "condition": "এলাকার কিছু অংশ সেনানিবাস-সংলগ্ন; নির্দেশনা মেনে চলুন, অন্ধকারের আগে ফিরুন।"
+   "lat": 22.4280556,
+   "lng": 91.7505556,
+   "condition": "এলাকার কিছু অংশ সেনানিবাস-সংলগ্ন; নির্দেশনা মেনে চলুন, অন্ধকারের আগে ফিরুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q18988569 (Bhatiary)",
+   "photo_credit": "Owais Al Qarni",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ডিসি পার্ক",
@@ -1246,8 +1374,8 @@
    "est_budget_per_person_bdt": "আনুমানিক ৳৪০০-৭০০ (টিকিট, যাতায়াত, নাস্তা ধরা)",
    "stay_options": "দিনের ট্রিপ",
    "famous_food_nearby": "ফুড কোর্টের খাবার, পিঠা (উৎসবে)",
-   "photo_url": null,
-   "photo_source_page": null,
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/DC_Park_Flower_Fest_21_February_2024_03.jpg/960px-DC_Park_Flower_Fest_21_February_2024_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:DC_Park_Flower_Fest_21_February_2024_03.jpg",
    "sources": [
     "https://ghurifiri.bd/en/places/dc-park-chittagong",
     "https://ghorafera.com/chittagong-itinerary-english",
@@ -1267,7 +1395,11 @@
    ],
    "lat": 22.61,
    "lng": 91.67,
-   "condition": "প্রতিদিন সকাল ৯/১০টা-রাত ৮টা খোলা। ২০২৭ সালের ফুল উৎসব ২ জানুয়ারি থেকে শুরু বলে জানা গেছে (checked Dec 2026)।"
+   "condition": "প্রতিদিন সকাল ৯/১০টা-রাত ৮টা খোলা। ২০২৭ সালের ফুল উৎসব ২ জানুয়ারি থেকে শুরু বলে জানা গেছে (checked Dec 2026)।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Owais Al Qarni",
+   "photo_license": "CC BY 4.0"
   },
   {
    "name_bn": "চন্দ্রনাথ পাহাড় ও মন্দির",
@@ -1304,9 +1436,13 @@
     2,
     3
    ],
-   "lat": 22.61,
-   "lng": 91.67,
-   "condition": "সিঁড়ি খাড়া ও পিচ্ছিল হতে পারে; পানি নিন, ভোরে উঠুন, বর্ষায় সাবধান।"
+   "lat": 22.6335365,
+   "lng": 91.6843799,
+   "condition": "সিঁড়ি খাড়া ও পিচ্ছিল হতে পারে; পানি নিন, ভোরে উঠুন, বর্ষায় সাবধান।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q857380 (Chandranath Temple)",
+   "photo_credit": "Kazi Md. Jahirul Islam",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "সীতাকুণ্ড ইকো পার্ক (সুপ্তধারা/সহস্রধারা)",
@@ -1341,9 +1477,13 @@
     8,
     9
    ],
-   "lat": 22.61,
-   "lng": 91.67,
-   "condition": "প্রতিদিন সকাল ৮টা-বিকেল ৫টা। ডিসেম্বরে ঝর্ণায় পানি কম থাকে। ভারী বৃষ্টিতে ঝর্ণার দিকে যাবেন না — হঠাৎ পানি বাড়তে পারে।"
+   "lat": 22.612746,
+   "lng": 91.6840805,
+   "condition": "প্রতিদিন সকাল ৮টা-বিকেল ৫টা। ডিসেম্বরে ঝর্ণায় পানি কম থাকে। ভারী বৃষ্টিতে ঝর্ণার দিকে যাবেন না — হঠাৎ পানি বাড়তে পারে।",
+   "coord_approx": false,
+   "coord_source": "OSM (Sitakunda Eco Park)",
+   "photo_credit": "Owais Al Qarni",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "কাপ্তাই লেক",
@@ -1378,9 +1518,13 @@
     11,
     12
    ],
-   "lat": 22.65,
-   "lng": 92.18,
-   "condition": "অতিরিক্ত যাত্রী নৌকায় উঠবেন না, লাইফ জ্যাকেট চান। নির্দিষ্ট ভাড়ার তালিকা নেই — আগে দর ঠিক করুন।"
+   "lat": 22.4958333,
+   "lng": 92.2291667,
+   "condition": "অতিরিক্ত যাত্রী নৌকায় উঠবেন না, লাইফ জ্যাকেট চান। নির্দিষ্ট ভাড়ার তালিকা নেই — আগে দর ঠিক করুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q10995968 (Kaptai Lake)",
+   "photo_credit": "Shakhawat Hossen Shafat",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "রাঙ্গামাটি ঝুলন্ত সেতু",
@@ -1417,9 +1561,13 @@
     2,
     3
    ],
-   "lat": 22.65,
-   "lng": 92.18,
-   "condition": "লেকের পানি বাড়লে সেতু ডুবে বন্ধ হয়ে যায় — ২০২৬-এ আগস্টের শেষ থেকে এক মাসের বেশি ডুবে ছিল, অক্টোবরের মাঝামাঝি খুলেছে। যাওয়ার দিন স্থানীয়ভাবে জেনে নিন (checked Dec 2026)।"
+   "lat": 22.6320371,
+   "lng": 92.1874518,
+   "condition": "লেকের পানি বাড়লে সেতু ডুবে বন্ধ হয়ে যায় — ২০২৬-এ আগস্টের শেষ থেকে এক মাসের বেশি ডুবে ছিল, অক্টোবরের মাঝামাঝি খুলেছে। যাওয়ার দিন স্থানীয়ভাবে জেনে নিন (checked Dec 2026)।",
+   "coord_approx": true,
+   "coord_source": "OSM (Hanging Bridge Road)",
+   "photo_credit": "Tuhinn at English Wikipedia",
+   "photo_license": "CC BY-SA 3.0"
   },
   {
    "name_bn": "শুভলং ঝর্ণা",
@@ -1457,7 +1605,11 @@
    ],
    "lat": 22.65,
    "lng": 92.18,
-   "condition": "শীতে ঝর্ণায় পানি কম। লাইফ জ্যাকেট পরুন, অতিরিক্ত যাত্রীর নৌকা এড়িয়ে চলুন।"
+   "condition": "শীতে ঝর্ণায় পানি কম। লাইফ জ্যাকেট পরুন, অতিরিক্ত যাত্রীর নৌকা এড়িয়ে চলুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Salim_Khandoker",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "রাজবন বিহার",
@@ -1501,7 +1653,11 @@
    ],
    "lat": 22.65,
    "lng": 92.18,
-   "condition": "সক্রিয় ধর্মীয় স্থান — শান্তভাবে চলুন, পোশাক শালীন রাখুন।"
+   "condition": "সক্রিয় ধর্মীয় স্থান — শান্তভাবে চলুন, পোশাক শালীন রাখুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Rick Joseph",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "সাজেক ভ্যালি",
@@ -1538,9 +1694,13 @@
     1,
     2
    ],
-   "lat": 23.38,
-   "lng": 92.29,
-   "condition": "বন্ধ (checked Dec 2026): ২২ অক্টোবর ২০২৬ থেকে রাঙ্গামাটি জেলা প্রশাসন পর্যটক যাতায়াত অনির্দিষ্টকালের জন্য বন্ধ রেখেছে; ডিসেম্বর ২০২৬ পর্যন্ত খোলার তারিখ ঘোষণা হয়নি। খোলার খবর না পেয়ে বুকিং দেবেন না। ফেব্রুয়ারি ২০২৫-এর আগুনে ৩০+ কটেজ পুড়েছিল — পুরনো তালিকা দেখে বুক করবেন না।"
+   "lat": 23.3909219,
+   "lng": 92.2855054,
+   "condition": "বন্ধ (checked Dec 2026): ২২ অক্টোবর ২০২৬ থেকে রাঙ্গামাটি জেলা প্রশাসন পর্যটক যাতায়াত অনির্দিষ্টকালের জন্য বন্ধ রেখেছে; ডিসেম্বর ২০২৬ পর্যন্ত খোলার তারিখ ঘোষণা হয়নি। খোলার খবর না পেয়ে বুকিং দেবেন না। ফেব্রুয়ারি ২০২৫-এর আগুনে ৩০+ কটেজ পুড়েছিল — পুরনো তালিকা দেখে বুক করবেন না।",
+   "coord_approx": false,
+   "coord_source": "OSM (Sajek Valley)",
+   "photo_credit": "Rocky Masum",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "আলুটিলা গুহা",
@@ -1576,9 +1736,13 @@
     1,
     2
    ],
-   "lat": 23.12,
-   "lng": 91.98,
-   "condition": "গুহায় পানি ও অন্ধকার থাকে; টর্চ নিন, পিছ্ছিল পাথরে সাবধান। সাজেক বন্ধ থাকলেও আলুটিলা খোলা বলে জানা গেছে (checked Dec 2026)।"
+   "lat": 23.0883333,
+   "lng": 91.9566667,
+   "condition": "গুহায় পানি ও অন্ধকার থাকে; টর্চ নিন, পিছ্ছিল পাথরে সাবধান। সাজেক বন্ধ থাকলেও আলুটিলা খোলা বলে জানা গেছে (checked Dec 2026)।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q19881899",
+   "photo_credit": "Moheen Reeyad",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "রিছাং ঝর্ণা",
@@ -1615,7 +1779,11 @@
    ],
    "lat": 23.12,
    "lng": 91.98,
-   "condition": "শীতে পানি কম থাকে। পথ পিচ্ছিল, সাবধানে নামুন।"
+   "condition": "শীতে পানি কম থাকে। পথ পিচ্ছিল, সাবধানে নামুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Risang Yuwono tobong",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "হর্টিকালচার হেরিটেজ পার্ক",
@@ -1631,8 +1799,8 @@
    "est_budget_per_person_bdt": "আনুমানিক ৳৯০০-১,৪০০ (বাস, টিকিট, খাবার; অন্য স্পটের সঙ্গে মিলিয়ে গেলে সাশ্রয়ী)",
    "stay_options": "খাগড়াছড়িতে বাজেট হোটেল আনুমানিক ৳১,০০০-২,০০০",
    "famous_food_nearby": "শহরে পাহাড়ি খাবার",
-   "photo_url": null,
-   "photo_source_page": null,
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Khagrachari_HDCH_Park.jpg/960px-Khagrachari_HDCH_Park.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Khagrachari_HDCH_Park.jpg",
    "sources": [
     "https://marksaviation.com.bd/explore-world/bangladesh/khagrachhari/horticulture-heritage-park"
    ],
@@ -1651,9 +1819,13 @@
     2,
     3
    ],
-   "lat": 23.12,
-   "lng": 91.98,
-   "condition": "সাধারণ পার্ক; সময়/টিকিট গেটে যাচাই করুন।"
+   "lat": 23.098761,
+   "lng": 91.972249,
+   "condition": "সাধারণ পার্ক; সময়/টিকিট গেটে যাচাই করুন।",
+   "coord_approx": false,
+   "coord_source": "Wikimedia Commons photo GPS",
+   "photo_credit": "Skmalamgir",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "কাপ্তাই (বাঁধ ও শহর)",
@@ -1690,9 +1862,13 @@
     2,
     3
    ],
-   "lat": 22.65,
-   "lng": 92.18,
-   "condition": "কাপ্তাই জাতীয় উদ্যান (সীতাপাহাড়) সেপ্টেম্বর ২০২৬-এর শেষ থেকে পর্যটকদের জন্য বন্ধ বলে জানা গেছে (checked Dec 2026)। বাঁধ এলাকায় নিরাপত্তা নির্দেশনা মানুন, ছবি তোলায় নিষেধাজ্ঞা থাকতে পারে।"
+   "lat": 22.5,
+   "lng": 92.2166667,
+   "condition": "কাপ্তাই জাতীয় উদ্যান (সীতাপাহাড়) সেপ্টেম্বর ২০২৬-এর শেষ থেকে পর্যটকদের জন্য বন্ধ বলে জানা গেছে (checked Dec 2026)। বাঁধ এলাকায় নিরাপত্তা নির্দেশনা মানুন, ছবি তোলায় নিষেধাজ্ঞা থাকতে পারে।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q4213239 (Kaptai settlement)",
+   "photo_credit": "Iftysphere",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "জাফলং",
@@ -1727,9 +1903,13 @@
     1,
     2
    ],
-   "lat": 25.16,
-   "lng": 92.02,
-   "condition": "সীমান্ত এলাকা: জিরো লাইন/সীমানা পিলার পার হবেন না, BGB-র কথা মানুন। ২০২৪-এর পর পাথর লুটে জিরো পয়েন্টের চেহারা বদলেছে, অবৈধ খনন এখনো রিপোর্ট হয় (2026)। বর্ষায় হঠাৎ পানি বাড়ে ও গভীর গর্ত থাকে—গভীর পানিতে নামবেন না, প্রতি বছর দুর্ঘটনা হয়। পাথর নেওয়া নিষেধ। নগদ টাকা রাখুন, ATM নির্ভরযোগ্য নয়।"
+   "lat": 25.163383,
+   "lng": 92.017524,
+   "condition": "সীমান্ত এলাকা: জিরো লাইন/সীমানা পিলার পার হবেন না, BGB-র কথা মানুন। ২০২৪-এর পর পাথর লুটে জিরো পয়েন্টের চেহারা বদলেছে, অবৈধ খনন এখনো রিপোর্ট হয় (2026)। বর্ষায় হঠাৎ পানি বাড়ে ও গভীর গর্ত থাকে—গভীর পানিতে নামবেন না, প্রতি বছর দুর্ঘটনা হয়। পাথর নেওয়া নিষেধ। নগদ টাকা রাখুন, ATM নির্ভরযোগ্য নয়।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q3350390",
+   "photo_credit": "Derived Constant",
+   "photo_license": "CC BY 4.0"
   },
   {
    "name_bn": "বিছানাকান্দি",
@@ -1768,7 +1948,11 @@
    ],
    "lat": 25.18,
    "lng": 91.89,
-   "condition": "সীমান্ত এলাকা, পাথর তোলা/নেওয়া জেলাজুড়ে নিষেধ (আগস্ট ২০২৫ থেকে)। বর্ষায় প্রবল স্রোতে পানিতে নামা বিপজ্জনক; নদী বাড়লে প্রশাসন জাফলং-রাতারগুলসহ বন্ধ করে দেয়—মে–জুলাইয়ে যাওয়ার আগে খোঁজ নিন। লাইফ জ্যাকেট চেয়ে নিন।"
+   "condition": "সীমান্ত এলাকা, পাথর তোলা/নেওয়া জেলাজুড়ে নিষেধ (আগস্ট ২০২৫ থেকে)। বর্ষায় প্রবল স্রোতে পানিতে নামা বিপজ্জনক; নদী বাড়লে প্রশাসন জাফলং-রাতারগুলসহ বন্ধ করে দেয়—মে–জুলাইয়ে যাওয়ার আগে খোঁজ নিন। লাইফ জ্যাকেট চেয়ে নিন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Syed Sajidul Islam",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "রাতারগুল জলাবন",
@@ -1802,9 +1986,13 @@
     8,
     9
    ],
-   "lat": 25.02,
-   "lng": 91.94,
-   "condition": "বর্ষায় পানি ৬–৯ মিটার গভীর হতে পারে—লাইফ জ্যাকেট পরুন, নৌকায় বসে থাকুন, সাঁতারে নামবেন না। গাছে ওঠা/ডাল ভাঙা যাবে না। ঘাটে দর নিয়ে বাড়াবাড়ির রিপোর্ট আছে (2026), সরকারি রেট লিস্ট দেখতে চান। নগদ ছোট নোট রাখুন।"
+   "lat": 25.0176,
+   "lng": 91.9317,
+   "condition": "বর্ষায় পানি ৬–৯ মিটার গভীর হতে পারে—লাইফ জ্যাকেট পরুন, নৌকায় বসে থাকুন, সাঁতারে নামবেন না। গাছে ওঠা/ডাল ভাঙা যাবে না। ঘাটে দর নিয়ে বাড়াবাড়ির রিপোর্ট আছে (2026), সরকারি রেট লিস্ট দেখতে চান। নগদ ছোট নোট রাখুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q7295485",
+   "photo_credit": "Original: Abdulmominbd Derivative work: Aristeas Derivative work: Iifar",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "লালাখাল",
@@ -1841,9 +2029,13 @@
     3,
     4
    ],
-   "lat": 25.1,
-   "lng": 92.1,
-   "condition": "নদীতে চোরাবালি (quicksand) আছে—পানিতে নামবেন/গোসল করবেন না, মৃত্যুর ঘটনা ঘটেছে। সীমান্তের দিকে বেশি দূর যাবেন না, নৌকার মাঝির কথা মানুন। লাইফ জ্যাকেট নিন।"
+   "lat": 25.1068,
+   "lng": 92.179,
+   "condition": "নদীতে চোরাবালি (quicksand) আছে—পানিতে নামবেন/গোসল করবেন না, মৃত্যুর ঘটনা ঘটেছে। সীমান্তের দিকে বেশি দূর যাবেন না, নৌকার মাঝির কথা মানুন। লাইফ জ্যাকেট নিন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q55232267",
+   "photo_credit": "Kamrul Hasan",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "শ্রীমঙ্গল (চা বাগান ও লাউয়াছড়া)",
@@ -1886,9 +2078,13 @@
     11,
     12
    ],
-   "lat": 24.31,
-   "lng": 91.73,
-   "condition": "চা বাগান কর্মস্থল—সারির ভেতরে ঢুকবেন না, শ্রমিকদের ছবি তুলতে অনুমতি নিন। লাউয়াছড়ায় রেললাইন বনের ভেতর দিয়ে গেছে, লাইনে হাঁটবেন না; ট্রেইল ছাড়বেন না। বাইক্কা বিলে পর্যটক প্রবেশ ফেব্রুয়ারি ২০২৫ থেকে সীমিত—পুরনো গাইড দেখে যাবেন না।"
+   "lat": 24.3083,
+   "lng": 91.7333,
+   "condition": "চা বাগান কর্মস্থল—সারির ভেতরে ঢুকবেন না, শ্রমিকদের ছবি তুলতে অনুমতি নিন। লাউয়াছড়ায় রেললাইন বনের ভেতর দিয়ে গেছে, লাইনে হাঁটবেন না; ট্রেইল ছাড়বেন না। বাইক্কা বিলে পর্যটক প্রবেশ ফেব্রুয়ারি ২০২৫ থেকে সীমিত—পুরনো গাইড দেখে যাবেন না।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q1025629 (Sreemangal Upazila)",
+   "photo_credit": "Xahidur Reza from Dhaka, Bangladesh",
+   "photo_license": "CC BY 2.0"
   },
   {
    "name_bn": "মাধবকুণ্ড জলপ্রপাত",
@@ -1924,9 +2120,13 @@
     9,
     10
    ],
-   "lat": 24.64,
-   "lng": 92.22,
-   "condition": "কুণ্ডের পানি গভীর—সাঁতার/ঝরনার নিচে দাঁড়ানো বিপজ্জনক, পাথর পিচ্ছিল। ভারী বৃষ্টিতে পথ ধসে বন্ধ হতে পারে, লাল পতাকা দেওয়া জায়গায় যাবেন না।"
+   "lat": 24.6391667,
+   "lng": 92.2211111,
+   "condition": "কুণ্ডের পানি গভীর—সাঁতার/ঝরনার নিচে দাঁড়ানো বিপজ্জনক, পাথর পিচ্ছিল। ভারী বৃষ্টিতে পথ ধসে বন্ধ হতে পারে, লাল পতাকা দেওয়া জায়গায় যাবেন না।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q3348667",
+   "photo_credit": "Saifulissohel",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "হাম হাম জলপ্রপাত",
@@ -1961,9 +2161,13 @@
     8,
     9
    ],
-   "lat": 24.31,
-   "lng": 91.73,
-   "condition": "গাইড ছাড়া যাবেন না—পথ গুলিয়ে যায়। ভারী বৃষ্টির পর ঝিরির পথ বিপজ্জনক, গ্রিপওয়ালা জুতা পরুন, জোঁকের জন্য লবণ রাখুন। ত্রিপুরা সীমান্তের কাছে, দল ছাড়া হবেন না, অন্ধকারের আগে ফিরুন।"
+   "lat": 24.1677322,
+   "lng": 91.9119568,
+   "condition": "গাইড ছাড়া যাবেন না—পথ গুলিয়ে যায়। ভারী বৃষ্টির পর ঝিরির পথ বিপজ্জনক, গ্রিপওয়ালা জুতা পরুন, জোঁকের জন্য লবণ রাখুন। ত্রিপুরা সীমান্তের কাছে, দল ছাড়া হবেন না, অন্ধকারের আগে ফিরুন।",
+   "coord_approx": false,
+   "coord_source": "OSM (Hum Ham Waterfall)",
+   "photo_credit": "Asikul Islam Himel",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "টাঙ্গুয়ার হাওর",
@@ -1999,9 +2203,13 @@
     9,
     10
    ],
-   "lat": 25.08,
-   "lng": 91.07,
-   "condition": "গুরুত্বপূর্ণ নতুন নিয়ম: নভেম্বর ২০২৫-এর টাঙ্গুয়ার ও হাকালুকি হাওর সুরক্ষা আদেশ এবং আগস্ট ২০২৬-এর জেলা প্রশাসনের ১৩ দফা নির্দেশনায় (১) ইঞ্জিন নৌকা/হাউসবোট সংরক্ষিত ECA এলাকায় ঢুকতে পারবে না—রুট এখন মতিয়ান হাওর ও বাউলাই নদী দিয়ে টেকেরঘাট, (২) শুধু জেলা প্রশাসনে রেজিস্টার্ড বোটে উঠুন, (৩) জোরে গান/পার্টি ও একবার ব্যবহারের প্লাস্টিক নিষেধ, (৪) ঝড়-বজ্রপাতে নৌকা চলাচল বন্ধ। পুরনো ভিডিওর রুট আশা করবেন না। পানিতে নামলে লাইফ জ্যাকেট পরুন।"
+   "lat": 25.15,
+   "lng": 91.0666667,
+   "condition": "গুরুত্বপূর্ণ নতুন নিয়ম: নভেম্বর ২০২৫-এর টাঙ্গুয়ার ও হাকালুকি হাওর সুরক্ষা আদেশ এবং আগস্ট ২০২৬-এর জেলা প্রশাসনের ১৩ দফা নির্দেশনায় (১) ইঞ্জিন নৌকা/হাউসবোট সংরক্ষিত ECA এলাকায় ঢুকতে পারবে না—রুট এখন মতিয়ান হাওর ও বাউলাই নদী দিয়ে টেকেরঘাট, (২) শুধু জেলা প্রশাসনে রেজিস্টার্ড বোটে উঠুন, (৩) জোরে গান/পার্টি ও একবার ব্যবহারের প্লাস্টিক নিষেধ, (৪) ঝড়-বজ্রপাতে নৌকা চলাচল বন্ধ। পুরনো ভিডিওর রুট আশা করবেন না। পানিতে নামলে লাইফ জ্যাকেট পরুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q7683165 (Tanguar Haor)",
+   "photo_credit": "Abdul Momin",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "হাকালুকি হাওর",
@@ -2035,9 +2243,13 @@
     1,
     2
    ],
-   "lat": 24.68,
-   "lng": 92.03,
-   "condition": "টাঙ্গুয়ারের মতোই ২০২৫-এর সুরক্ষা আদেশ প্রযোজ্য: সংবেদনশীল পাখি/মাছের এলাকায় ঢোকা যাবে না, নির্ধারিত রুটের বাইরে নৌকা নয়, খারাপ আবহাওয়ায় নৌকা বন্ধ, জোরে গান ও প্লাস্টিক নিষেধ। পাখিকে বিরক্ত করবেন না। শীতে অনেক বিল শুকিয়ে যায়—রুট আগে জেনে নিন।"
+   "lat": 24.7,
+   "lng": 92.0833333,
+   "condition": "টাঙ্গুয়ারের মতোই ২০২৫-এর সুরক্ষা আদেশ প্রযোজ্য: সংবেদনশীল পাখি/মাছের এলাকায় ঢোকা যাবে না, নির্ধারিত রুটের বাইরে নৌকা নয়, খারাপ আবহাওয়ায় নৌকা বন্ধ, জোরে গান ও প্লাস্টিক নিষেধ। পাখিকে বিরক্ত করবেন না। শীতে অনেক বিল শুকিয়ে যায়—রুট আগে জেনে নিন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q3350278 (Hakaluki Haor)",
+   "photo_credit": "Khowshik Bhowmik",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "সিলেট শহর (শাহজালাল মাজার ও মালনীছড়া চা বাগান)",
@@ -2081,8 +2293,12 @@
     12
    ],
    "lat": 24.9,
-   "lng": 91.87,
-   "condition": "মাজারে শালীন পোশাক পরুন (হাফপ্যান্ট পরে ঢুকতে বাধা দেওয়ার খবর আছে, ২০২৩ থেকে), জুতা কাউন্টারে রেখে টোকেন নিন, নারীদের আলাদা প্রবেশপথের নির্দেশনা মানুন। বৃহস্পতিবার সন্ধ্যায় ও ওরসে খুব ভিড় হয়। চা বাগান কর্মস্থল—রাস্তায় থাকুন, শ্রমিকের ছবিতে অনুমতি নিন।"
+   "lng": 91.8666667,
+   "condition": "মাজারে শালীন পোশাক পরুন (হাফপ্যান্ট পরে ঢুকতে বাধা দেওয়ার খবর আছে, ২০২৩ থেকে), জুতা কাউন্টারে রেখে টোকেন নিন, নারীদের আলাদা প্রবেশপথের নির্দেশনা মানুন। বৃহস্পতিবার সন্ধ্যায় ও ওরসে খুব ভিড় হয়। চা বাগান কর্মস্থল—রাস্তায় থাকুন, শ্রমিকের ছবিতে অনুমতি নিন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q466221 (Sylhet)",
+   "photo_credit": "Kryesmin",
+   "photo_license": "CC0"
   },
   {
    "name_bn": "ভোলাগঞ্জ সাদা পাথর",
@@ -2118,9 +2334,13 @@
     9,
     10
    ],
-   "lat": 24.9,
-   "lng": 91.87,
-   "condition": "সতর্কতা: ২০২৫ সালে ব্যাপক পাথর লুটে সাদা পাথরের বেশিরভাগ উধাও হয়ে বালুচর ও ৩–৫ ফুট গর্ত পড়ে ছিল; হাইকোর্টের নির্দেশে (১৪ আগস্ট ২০২৫) কিছু পাথর ফেরত এনে বসানো হয়েছে, কিন্তু আগের রূপ পুরোপুরি ফেরেনি, ডিসেম্বর ২০২৬-এর রিপোর্টে বালিতে পাথর ঢাকা পড়া ও রাতে চুরির কথা আছে—পুরনো ছবির মতো আশা করবেন না। পাথর নেওয়া সম্পূর্ণ নিষেধ। লুকানো গর্ত ও স্রোতে ডুবে মৃত্যু হয়েছে—গভীর পানিতে নামবেন না, লাইফ জ্যাকেট নিন, জিরো লাইন পার হবেন না। ঢল নামলে প্রশাসন বন্ধ করে দেয়।"
+   "lat": 25.111547,
+   "lng": 91.7494879,
+   "condition": "সতর্কতা: ২০২৫ সালে ব্যাপক পাথর লুটে সাদা পাথরের বেশিরভাগ উধাও হয়ে বালুচর ও ৩–৫ ফুট গর্ত পড়ে ছিল; হাইকোর্টের নির্দেশে (১৪ আগস্ট ২০২৫) কিছু পাথর ফেরত এনে বসানো হয়েছে, কিন্তু আগের রূপ পুরোপুরি ফেরেনি, ডিসেম্বর ২০২৬-এর রিপোর্টে বালিতে পাথর ঢাকা পড়া ও রাতে চুরির কথা আছে—পুরনো ছবির মতো আশা করবেন না। পাথর নেওয়া সম্পূর্ণ নিষেধ। লুকানো গর্ত ও স্রোতে ডুবে মৃত্যু হয়েছে—গভীর পানিতে নামবেন না, লাইফ জ্যাকেট নিন, জিরো লাইন পার হবেন না। ঢল নামলে প্রশাসন বন্ধ করে দেয়।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q55232239 (Bholaganj)",
+   "photo_credit": "Firuz Ahmmed",
+   "photo_license": "CC0"
   },
   {
    "name_bn": "বিরিশিরি / সুসং দুর্গাপুর (নেত্রকোণা)",
@@ -2136,8 +2356,8 @@
    "est_budget_per_person_bdt": "৳3,500–4,800 (estimate: ঢাকা হয়ে আসা-যাওয়া প্রায় ৳1,800–2,400 + ১ রাত শেয়ার রুম প্রায় ৳300–500 + খাবার প্রায় ৳600 + অটো/নৌকার ভাগ; সরাসরি বাস পেলে কমবে)",
    "stay_options": "দুর্গাপুর/বিরিশিরিতে জেলা পরিষদ রেস্টহাউস, সাধারণ হোটেল-গেস্টহাউস প্রায় ৳500–800/রুম (estimate, checked Dec 2026); কিছু রিসোর্ট অনেক বেশি দামি",
    "famous_food_nearby": "নেত্রকোণার বিখ্যাত বালিশ মিষ্টি (GI পণ্য), স্থানীয় ভাত-মাছ",
-   "photo_url": "https://khobordaily.com/storage/posts/YyrjZvzvdg2GMhtmbbOpnFbjQ5sdCrt4WD9iKZEs.jpg",
-   "photo_source_page": "https://khobordaily.com/netrokona/birishiri-china-clay-hills-in-netrokona-white-clay-gi-product-and-blue-water-of-someshwari?lang=en",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Limestone_lake%2C_Birishiri%2C_Netrokona.jpg/960px-Limestone_lake%2C_Birishiri%2C_Netrokona.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Limestone_lake%2C_Birishiri%2C_Netrokona.jpg",
    "sources": [
     "https://telltrips.com/en/places/bijoypur-china-clay-hills",
     "https://telltrips.com/en/places/someshwari-river",
@@ -2159,7 +2379,11 @@
    ],
    "lat": 25.18,
    "lng": 90.68,
-   "condition": "সীমান্ত এলাকা—সন্ধ্যার আগে ফিরুন, স্থানীয় নিয়ম মানুন; ওপারের গারো পাহাড় ভারতে, যাওয়া যায় না। খনির হ্রদ খুব গভীর—সাঁতার/পানিতে নামা প্রাণঘাতী হতে পারে, পাহাড়ের কিনারা ভঙ্গুর ও পিচ্ছিল। নৌকায় অতিরিক্ত যাত্রী/বাইকসহ ওভারলোড নৌকা এড়িয়ে চলুন, লাইফ জ্যাকেট চান। চীনামাটি তোলা ২০১৬ থেকে আদালতের নির্দেশে বন্ধ।"
+   "condition": "সীমান্ত এলাকা—সন্ধ্যার আগে ফিরুন, স্থানীয় নিয়ম মানুন; ওপারের গারো পাহাড় ভারতে, যাওয়া যায় না। খনির হ্রদ খুব গভীর—সাঁতার/পানিতে নামা প্রাণঘাতী হতে পারে, পাহাড়ের কিনারা ভঙ্গুর ও পিচ্ছিল। নৌকায় অতিরিক্ত যাত্রী/বাইকসহ ওভারলোড নৌকা এড়িয়ে চলুন, লাইফ জ্যাকেট চান। চীনামাটি তোলা ২০১৬ থেকে আদালতের নির্দেশে বন্ধ।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Md. Tanvirul Islam",
+   "photo_license": "GFDL"
   },
   {
    "name_bn": "মধুপুর জাতীয় উদ্যান (শালবন)",
@@ -2194,9 +2418,13 @@
     1,
     2
    ],
-   "lat": 24.68,
-   "lng": 90.08,
-   "condition": "বনের ভেতরে মানুষের বসতি আছে—গ্রামের মানুষের ছবি/বাড়িতে ঢুকতে অনুমতি নিন। নির্ধারিত পথে থাকুন, সন্ধ্যার আগে বের হোন, বন্যপ্রাণীকে খাবার দেবেন না। নগদ টাকা রাখুন।"
+   "lat": 24.6983028,
+   "lng": 90.1193778,
+   "condition": "বনের ভেতরে মানুষের বসতি আছে—গ্রামের মানুষের ছবি/বাড়িতে ঢুকতে অনুমতি নিন। নির্ধারিত পথে থাকুন, সন্ধ্যার আগে বের হোন, বন্যপ্রাণীকে খাবার দেবেন না। নগদ টাকা রাখুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q13059186",
+   "photo_credit": "S.M.Tanim",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ঢাকা (লালবাগ কেল্লা, আহসান মঞ্জিল, পুরান ঢাকার খাবার, হাতিরঝিল, জাতীয় জাদুঘর)",
@@ -2233,9 +2461,13 @@
     1,
     2
    ],
-   "lat": 23.81,
-   "lng": 90.41,
-   "condition": "ডিসেম্বর ২০২৬: সব স্পট খোলা। মূল ঝামেলা যানজট ও ভিড়; পুরান ঢাকার গলিতে হাঁটাই সহজ। টিকিটের দামে পুরনো ওয়েবসাইটে কম দাম দেখায় — গেট/অনলাইনে নতুন দামই ধরুন।"
+   "lat": 23.7288889,
+   "lng": 90.3944444,
+   "condition": "ডিসেম্বর ২০২৬: সব স্পট খোলা। মূল ঝামেলা যানজট ও ভিড়; পুরান ঢাকার গলিতে হাঁটাই সহজ। টিকিটের দামে পুরনো ওয়েবসাইটে কম দাম দেখায় — গেট/অনলাইনে নতুন দামই ধরুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q1354 (Dhaka)",
+   "photo_credit": "Tanvir Rahat",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "সোনারগাঁও ও পানাম নগর",
@@ -2272,9 +2504,13 @@
     2,
     3
    ],
-   "lat": 23.65,
-   "lng": 90.6,
-   "condition": "ডিসেম্বর ২০২৬: খোলা। পানামের বাড়ির ভিতরে ঢোকা/দেয়ালে ওঠা নিষেধ। বন্ধের দিন নিয়ে সূত্রে মতভেদ আছে — যাওয়ার আগে যাচাই করুন।"
+   "lat": 23.6560211,
+   "lng": 90.6041447,
+   "condition": "ডিসেম্বর ২০২৬: খোলা। পানামের বাড়ির ভিতরে ঢোকা/দেয়ালে ওঠা নিষেধ। বন্ধের দিন নিয়ে সূত্রে মতভেদ আছে — যাওয়ার আগে যাচাই করুন।",
+   "coord_approx": false,
+   "coord_source": "OSM (Panam City)",
+   "photo_credit": "Wasiul Bahar",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ময়নামতি (শালবন বিহার ও জাদুঘর)",
@@ -2311,9 +2547,13 @@
     2,
     3
    ],
-   "lat": 23.43,
-   "lng": 91.14,
-   "condition": "ডিসেম্বর ২০২৬: খোলা, অনলাইন টিকিট eticketing.mygov.bd-তে পাওয়া যায়। দুই জায়গার টিকিট আলাদা — অনেকে ভুল করেন।"
+   "lat": 23.4261,
+   "lng": 91.1378,
+   "condition": "ডিসেম্বর ২০২৬: খোলা, অনলাইন টিকিট eticketing.mygov.bd-তে পাওয়া যায়। দুই জায়গার টিকিট আলাদা — অনেকে ভুল করেন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q6736254",
+   "photo_credit": "CAPTAIN RAJU",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "কুয়াকাটা সমুদ্র সৈকত",
@@ -2350,9 +2590,13 @@
     1,
     2
    ],
-   "lat": 21.82,
-   "lng": 90.12,
-   "condition": "সতর্কতা (আগস্ট–অক্টোবর ২০২৬ খবর): জিরো পয়েন্ট–লেবুর বন অংশে ভাঙন, ভাঙা বাঁধ/রাস্তা, জিও-ব্যাগে পিচ্ছিল পথ, গর্ত। ওই অংশে গোসল এড়িয়ে নিরাপদ জায়গায় নামুন, ট্যুরিস্ট পুলিশের কথা শুনুন। সৈকতে মোটরসাইকেল চালানো নিষেধ হলেও চলে — সাবধানে হাঁটুন। স্থায়ী বাঁধ প্রকল্প (৳৭৫৯ কোটি) আগস্ট ২০২৬ পর্যন্ত অনুমোদনের অপেক্ষায় ছিল।"
+   "lat": 21.8032,
+   "lng": 90.1837,
+   "condition": "সতর্কতা (আগস্ট–অক্টোবর ২০২৬ খবর): জিরো পয়েন্ট–লেবুর বন অংশে ভাঙন, ভাঙা বাঁধ/রাস্তা, জিও-ব্যাগে পিচ্ছিল পথ, গর্ত। ওই অংশে গোসল এড়িয়ে নিরাপদ জায়গায় নামুন, ট্যুরিস্ট পুলিশের কথা শুনুন। সৈকতে মোটরসাইকেল চালানো নিষেধ হলেও চলে — সাবধানে হাঁটুন। স্থায়ী বাঁধ প্রকল্প (৳৭৫৯ কোটি) আগস্ট ২০২৬ পর্যন্ত অনুমোদনের অপেক্ষায় ছিল।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q107212290 (Kuakata Beach)",
+   "photo_credit": "Lonely Explorer",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "বরিশাল (ভীমরুলী ভাসমান পেয়ারা বাজার ও দুর্গাসাগর)",
@@ -2388,8 +2632,12 @@
     9
    ],
    "lat": 22.7,
-   "lng": 90.35,
-   "condition": "ডিসেম্বর ২০২৬: এখন পেয়ারার মৌসুম নয় — গেলে খাল ও বাগান দেখবেন, ভাসমান বাজার নয়। শীতে দুর্গাসাগর ভালো। নৌকায় লাইফ জ্যাকেট চান, অতিরিক্ত যাত্রীর নৌকায় উঠবেন না। দুর্গাসাগর গভীর — সাঁতার না জানলে নামবেন না।"
+   "lng": 90.3666667,
+   "condition": "ডিসেম্বর ২০২৬: এখন পেয়ারার মৌসুম নয় — গেলে খাল ও বাগান দেখবেন, ভাসমান বাজার নয়। শীতে দুর্গাসাগর ভালো। নৌকায় লাইফ জ্যাকেট চান, অতিরিক্ত যাত্রীর নৌকায় উঠবেন না। দুর্গাসাগর গভীর — সাঁতার না জানলে নামবেন না।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q747840 (Barishal)",
+   "photo_credit": "Lonely Explorer",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "চর কুকরি মুকরি",
@@ -2424,9 +2672,13 @@
     1,
     2
    ],
-   "lat": 21.95,
-   "lng": 90.65,
-   "condition": "ডিসেম্বর ২০২৬: খোলা, সেরা মৌসুম চলছে। যাতায়াত পুরোপুরি নদীনির্ভর — আবহাওয়া খারাপ হলে লঞ্চ/ট্রলার বন্ধ হতে পারে, ফেরার দিনে বাড়তি সময় রাখুন। লাইফ জ্যাকেট ব্যবহার করুন।"
+   "lat": 21.92525,
+   "lng": 90.646334,
+   "condition": "ডিসেম্বর ২০২৬: খোলা, সেরা মৌসুম চলছে। যাতায়াত পুরোপুরি নদীনির্ভর — আবহাওয়া খারাপ হলে লঞ্চ/ট্রলার বন্ধ হতে পারে, ফেরার দিনে বাড়তি সময় রাখুন। লাইফ জ্যাকেট ব্যবহার করুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q16345411 (Char Kukri-Mukri Wildlife Sanctuary)",
+   "photo_credit": "Munmun.13",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "পদ্মা সেতু ও মাওয়া ঘাট",
@@ -2463,9 +2715,13 @@
     2,
     3
    ],
-   "lat": 23.45,
-   "lng": 90.26,
-   "condition": "ডিসেম্বর ২০২৬: পুরনো ফেরি বন্ধ (সেতু চালুর পর), ঘাট এখন খাওয়া ও ঘোরার জায়গা। বর্ষায় নদী উত্তাল — নৌকায় লাইফ জ্যাকেট পরুন। রাতে ঘাটে থাকা নিয়ে বিধিনিষেধ থাকতে পারে, সন্ধ্যার মধ্যে ফিরুন।"
+   "lat": 23.4443,
+   "lng": 90.261,
+   "condition": "ডিসেম্বর ২০২৬: পুরনো ফেরি বন্ধ (সেতু চালুর পর), ঘাট এখন খাওয়া ও ঘোরার জায়গা। বর্ষায় নদী উত্তাল — নৌকায় লাইফ জ্যাকেট পরুন। রাতে ঘাটে থাকা নিয়ে বিধিনিষেধ থাকতে পারে, সন্ধ্যার মধ্যে ফিরুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q7123825 (Padma Bridge)",
+   "photo_credit": "Azim Khan Ronnie",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "নিকলী হাওর",
@@ -2481,8 +2737,8 @@
    "est_budget_per_person_bdt": "আনুমানিক ৳৩,৫০০–৫,০০০ (১ রাত কিশোরগঞ্জে, গ্রুপে নৌকা ও রুম ভাগাভাগি, চট্টগ্রাম থেকে যাওয়া-আসাসহ)।",
    "stay_options": "নিকলীতে থাকার ব্যবস্থা সীমিত; কিশোরগঞ্জ শহরে হোটেলে থাকা নিরাপদ (আনুমানিক ৳১,০০০–১,৮০০/রুম, যাচাই হয়নি)।",
    "famous_food_nearby": "হাওরের মাছ, স্থানীয় হোটেলে ভাত-মাছ আনুমানিক ৳১৫০–৪৫০ (নভেম্বর ২০২৬)।",
-   "photo_url": null,
-   "photo_source_page": "https://unseenbangladesh.com/en/guide/kishorganj/nikli-upazila",
+   "photo_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Nikli_Haor_01.jpg/960px-Nikli_Haor_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "photo_source_page": "https://commons.wikimedia.org/wiki/File:Nikli_Haor_01.jpg",
    "sources": [
     "https://www.dristi360.com/destinations/nikli-haor",
     "https://unseenbangladesh.com/en/guide/kishorganj/nikli-upazila",
@@ -2499,9 +2755,13 @@
     8,
     9
    ],
-   "lat": 24.32,
-   "lng": 90.95,
-   "condition": "ডিসেম্বর ২০২৬: শুকনো মৌসুম, নৌকা ভ্রমণের উপযুক্ত নয়। বর্ষায়: লাইফ জ্যাকেট ছাড়া নৌকায় উঠবেন না, সন্ধ্যার আগে ফিরুন, ঝড়ে পানি দ্রুত উত্তাল হয়। হাওরে নেমে গোসল বিপজ্জনক (২০২৫–২০২৬-এ ডুবে মৃত্যুর খবর গাইডে উল্লেখ) — নৌকাতেই থাকুন।"
+   "lat": 24.37,
+   "lng": 91.075,
+   "condition": "ডিসেম্বর ২০২৬: শুকনো মৌসুম, নৌকা ভ্রমণের উপযুক্ত নয়। বর্ষায়: লাইফ জ্যাকেট ছাড়া নৌকায় উঠবেন না, সন্ধ্যার আগে ফিরুন, ঝড়ে পানি দ্রুত উত্তাল হয়। হাওরে নেমে গোসল বিপজ্জনক (২০২৫–২০২৬-এ ডুবে মৃত্যুর খবর গাইডে উল্লেখ) — নৌকাতেই থাকুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q110331668 (Nikli Haor)",
+   "photo_credit": "Frameofashik",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "সুন্দরবন গভীর ভ্রমণ — কটকা, কচিখালী, হিরণ পয়েন্ট",
@@ -2542,7 +2802,11 @@
    ],
    "lat": 22.15,
    "lng": 89.55,
-   "condition": "অনুমতি বাধ্যতামূলক: বন বিভাগের পাস ছাড়া ঢোকা যায় না; অন্তত ৩ দিন আগে নির্ধারিত ফরমে আবেদন, নির্দিষ্ট ফরেস্ট স্টেশনে নৌকাসহ হাজির হয়ে ফি দিয়ে রসিদ নিতে হয় — প্যাকেজে অপারেটরই করে। সঙ্গে সশস্ত্র বনরক্ষী থাকে, NID সঙ্গে রাখুন। ১ জুন–৩১ আগস্ট বন্ধ, কোনো পাস দেওয়া হয় না (২০২৫ ও ২০২৬-এও তাই হয়েছে, ১ সেপ্টেম্বর খুলেছে)। নিরাপত্তা: জলদস্যু দল আবার সক্রিয় — নভেম্বর ২০২৬ পর্যন্ত কোস্ট গার্ড অভিযানে বহু গ্রেপ্তার/আত্মসমর্পণ হলেও ১১টি দল সক্রিয় বলে জানানো হয়েছে; জানুয়ারি ২০২৬-এ পর্যটক অপহরণের ঘটনাও ঘটেছে, পরে উদ্ধার। তাই শুধু পরিচিত/নিবন্ধিত অপারেটর, দল ছেড়ে একা হাঁটবেন না, পানিতে নামা/গোসল নিষেধ, লাইফ জ্যাকেট পরুন। সাতক্ষীরা রেঞ্জে কাঠের ট্রলারে রাতের অনুমতি নভেম্বর ২০২৬-এ স্থগিত ছিল বলে খবর — বুকিংয়ের আগে যাচাই করুন।"
+   "condition": "অনুমতি বাধ্যতামূলক: বন বিভাগের পাস ছাড়া ঢোকা যায় না; অন্তত ৩ দিন আগে নির্ধারিত ফরমে আবেদন, নির্দিষ্ট ফরেস্ট স্টেশনে নৌকাসহ হাজির হয়ে ফি দিয়ে রসিদ নিতে হয় — প্যাকেজে অপারেটরই করে। সঙ্গে সশস্ত্র বনরক্ষী থাকে, NID সঙ্গে রাখুন। ১ জুন–৩১ আগস্ট বন্ধ, কোনো পাস দেওয়া হয় না (২০২৫ ও ২০২৬-এও তাই হয়েছে, ১ সেপ্টেম্বর খুলেছে)। নিরাপত্তা: জলদস্যু দল আবার সক্রিয় — নভেম্বর ২০২৬ পর্যন্ত কোস্ট গার্ড অভিযানে বহু গ্রেপ্তার/আত্মসমর্পণ হলেও ১১টি দল সক্রিয় বলে জানানো হয়েছে; জানুয়ারি ২০২৬-এ পর্যটক অপহরণের ঘটনাও ঘটেছে, পরে উদ্ধার। তাই শুধু পরিচিত/নিবন্ধিত অপারেটর, দল ছেড়ে একা হাঁটবেন না, পানিতে নামা/গোসল নিষেধ, লাইফ জ্যাকেট পরুন। সাতক্ষীরা রেঞ্জে কাঠের ট্রলারে রাতের অনুমতি নভেম্বর ২০২৬-এ স্থগিত ছিল বলে খবর — বুকিংয়ের আগে যাচাই করুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Fabian Roudra Baroi",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "সুন্দরবন একদিনের ভ্রমণ — করমজল ও হারবাড়িয়া",
@@ -2580,7 +2844,11 @@
    ],
    "lat": 22.15,
    "lng": 89.55,
-   "condition": "বন বিভাগের অনুমতি/পাস ও ফি লাগবে, ঘাটের অফিসে ট্রলারের মাঝিরা সাধারণত করে দেয়; একদিনের টিকিট বন বিভাগের Eco-Tourism Sundarban পোর্টালেও পাওয়া যায় (আগস্ট ২০২৬ থেকে)। প্রতিটি স্পটে দৈনিক দর্শনার্থী সীমা আছে। পশুর নদী উত্তাল হলে ছোট নৌকা নেবেন না — নভেম্বর ২০২৫-এ করমজলগামী নৌকা ডুবে এক পর্যটক মারা গেছেন; লাইফ জ্যাকেট বাধ্যতামূলকভাবে পরুন। ১ জুন–৩১ আগস্ট বন্ধ।"
+   "condition": "বন বিভাগের অনুমতি/পাস ও ফি লাগবে, ঘাটের অফিসে ট্রলারের মাঝিরা সাধারণত করে দেয়; একদিনের টিকিট বন বিভাগের Eco-Tourism Sundarban পোর্টালেও পাওয়া যায় (আগস্ট ২০২৬ থেকে)। প্রতিটি স্পটে দৈনিক দর্শনার্থী সীমা আছে। পশুর নদী উত্তাল হলে ছোট নৌকা নেবেন না — নভেম্বর ২০২৫-এ করমজলগামী নৌকা ডুবে এক পর্যটক মারা গেছেন; লাইফ জ্যাকেট বাধ্যতামূলকভাবে পরুন। ১ জুন–৩১ আগস্ট বন্ধ।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Fabian Roudra Baroi",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "ষাট গম্বুজ মসজিদ, বাগেরহাট",
@@ -2618,9 +2886,13 @@
     2,
     3
    ],
-   "lat": 22.67,
-   "lng": 89.79,
-   "condition": "খোলা আছে (নভেম্বর ২০২৬ যাচাই)। জাদুঘর রবিবার বন্ধ, সোমবার বিকেলে খোলে; শীতকালে ৯টা–৫টা, গ্রীষ্মে ১০টা–৬টা, শুক্রবার নামাজের বিরতি। মসজিদ প্রাঙ্গণ সকাল ৬টা–সন্ধ্যা ৬টা। এটি চালু মসজিদ — শালীন পোশাক, জুতা খুলে ঢুকুন, নামাজের সময় এড়িয়ে চলুন।"
+   "lat": 22.6745,
+   "lng": 89.74182,
+   "condition": "খোলা আছে (নভেম্বর ২০২৬ যাচাই)। জাদুঘর রবিবার বন্ধ, সোমবার বিকেলে খোলে; শীতকালে ৯টা–৫টা, গ্রীষ্মে ১০টা–৬টা, শুক্রবার নামাজের বিরতি। মসজিদ প্রাঙ্গণ সকাল ৬টা–সন্ধ্যা ৬টা। এটি চালু মসজিদ — শালীন পোশাক, জুতা খুলে ঢুকুন, নামাজের সময় এড়িয়ে চলুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q2834259",
+   "photo_credit": "মোয়ায মাহমুদ",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "খান জাহান আলীর মাজার ও ঠাকুর দিঘি",
@@ -2659,7 +2931,11 @@
    ],
    "lat": 22.67,
    "lng": 89.79,
-   "condition": "গুরুত্বপূর্ণ: ঠাকুর দিঘির শেষ কুমিরটি ১ জুন ২০২৬-এ এক শিশুকে মেরে ফেলার পর ৩ জুন ২০২৬ বন বিভাগ ধরে খুলনার বন্যপ্রাণী কেন্দ্রে সরিয়ে নিয়েছে। মাজার কর্তৃপক্ষ ফেরত চেয়েছে, ঘেরা জায়গা করে ফেরানোর কথা চলছিল — এখন দিঘিতে কুমির আছে কি না স্থানীয়ভাবে জিজ্ঞেস করুন এবং যাই হোক পানিতে নামবেন না, ঘাটের কিনারা থেকে দূরে থাকুন, শিশুদের কাছে রাখুন।"
+   "condition": "গুরুত্বপূর্ণ: ঠাকুর দিঘির শেষ কুমিরটি ১ জুন ২০২৬-এ এক শিশুকে মেরে ফেলার পর ৩ জুন ২০২৬ বন বিভাগ ধরে খুলনার বন্যপ্রাণী কেন্দ্রে সরিয়ে নিয়েছে। মাজার কর্তৃপক্ষ ফেরত চেয়েছে, ঘেরা জায়গা করে ফেরানোর কথা চলছিল — এখন দিঘিতে কুমির আছে কি না স্থানীয়ভাবে জিজ্ঞেস করুন এবং যাই হোক পানিতে নামবেন না, ঘাটের কিনারা থেকে দূরে থাকুন, শিশুদের কাছে রাখুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Md.Mijanur Rahman1985",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "মোংলা বন্দর",
@@ -2695,9 +2971,13 @@
     2,
     3
    ],
-   "lat": 22.67,
-   "lng": 89.79,
-   "condition": "বন্দর এলাকায় ছবি তোলার আগে অনুমতি নিন, জেটিতে ঢোকার চেষ্টা করবেন না। নদী উত্তাল থাকলে ছোট নৌকা এড়ান, লাইফ জ্যাকেট পরুন।"
+   "lat": 22.4833333,
+   "lng": 89.5833333,
+   "condition": "বন্দর এলাকায় ছবি তোলার আগে অনুমতি নিন, জেটিতে ঢোকার চেষ্টা করবেন না। নদী উত্তাল থাকলে ছোট নৌকা এড়ান, লাইফ জ্যাকেট পরুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q1025642 (Port of Mongla)",
+   "photo_credit": "Abdullah Al Noman",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "খুলনা শহর — রূপসা নদী ও রূপসা সেতু",
@@ -2734,9 +3014,13 @@
     2,
     3
    ],
-   "lat": 22.67,
-   "lng": 89.79,
-   "condition": "সাধারণ শহর-ভ্রমণে বিশেষ বিধিনিষেধ নেই। বাসস্ট্যান্ড/ঘাটে ভাড়া আগে ঠিক করুন।"
+   "lat": 22.8166,
+   "lng": 89.5661,
+   "condition": "সাধারণ শহর-ভ্রমণে বিশেষ বিধিনিষেধ নেই। বাসস্ট্যান্ড/ঘাটে ভাড়া আগে ঠিক করুন।",
+   "coord_approx": true,
+   "coord_source": "Wikidata Q17136216 (Khulna)",
+   "photo_credit": "Leonkazi007",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "name_bn": "লালন শাহের মাজার (লালন আখড়া), ছেঁউড়িয়া, কুষ্টিয়া",
@@ -2775,7 +3059,11 @@
    ],
    "lat": 23.9,
    "lng": 89.12,
-   "condition": "১৯ অক্টোবর ২০২৬ মাজারে টাইম বোমা নিষ্ক্রিয় করার খবর এসেছে এবং নিরাপত্তা জোরদার করা হয়েছে — ভিড়ের উৎসবে সতর্ক থাকুন, নিরাপত্তা কর্মীদের নির্দেশ মানুন। জুতা খুলে ঢুকুন, শান্তভাবে গান শুনুন।"
+   "condition": "১৯ অক্টোবর ২০২৬ মাজারে টাইম বোমা নিষ্ক্রিয় করার খবর এসেছে এবং নিরাপত্তা জোরদার করা হয়েছে — ভিড়ের উৎসবে সতর্ক থাকুন, নিরাপত্তা কর্মীদের নির্দেশ মানুন। জুতা খুলে ঢুকুন, শান্তভাবে গান শুনুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Zaheed Sarwer Khan",
+   "photo_license": "CC BY 4.0"
   },
   {
    "name_bn": "শিলাইদহ রবীন্দ্র কুঠিবাড়ি, কুমারখালী, কুষ্টিয়া",
@@ -2812,7 +3100,11 @@
    ],
    "lat": 23.9,
    "lng": 89.12,
-   "condition": "রবিবার ও সরকারি ছুটিতে বন্ধ, সোমবার দুপুর ২টা থেকে খোলে; শীতে ৯টা–৫টা, গ্রীষ্মে ১০টা–৬টা। মঙ্গল–শনিবার যাওয়া নিরাপদ।"
+   "condition": "রবিবার ও সরকারি ছুটিতে বন্ধ, সোমবার দুপুর ২টা থেকে খোলে; শীতে ৯টা–৫টা, গ্রীষ্মে ১০টা–৬টা। মঙ্গল–শনিবার যাওয়া নিরাপদ।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "ফওজিয়া তাসনীম",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "paharpur-somapura-mahavihara-73",
@@ -2849,9 +3141,13 @@
     2,
     3
    ],
-   "lat": 25.03,
-   "lng": 88.98,
-   "condition": "ডিসে ২০২৬-এ খোলা আছে বলে চেক করা হয়েছে। খোলা জায়গা, রোদে ছায়া কম — টুপি-পানি নিন। পুরনো ইটের ওপর ওঠা/লেখা যাবে না।"
+   "lat": 25.0311111,
+   "lng": 88.9769444,
+   "condition": "ডিসে ২০২৬-এ খোলা আছে বলে চেক করা হয়েছে। খোলা জায়গা, রোদে ছায়া কম — টুপি-পানি নিন। পুরনো ইটের ওপর ওঠা/লেখা যাবে না।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q305044 (Somapura Mahavihara)",
+   "photo_credit": "Abdulmominbd",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "mahasthangarh-74",
@@ -2889,9 +3185,13 @@
     2,
     3
    ],
-   "lat": 24.96,
-   "lng": 89.34,
-   "condition": "খোলা আছে (নভে–ডিসে ২০২৬ চেক); খননকাজ চলমান এলাকায় ঢোকা যাবে না। শুক্রবার মাজার এলাকায় ভিড় হয়। রোদে পানি সঙ্গে রাখুন।"
+   "lat": 24.9611111,
+   "lng": 89.3427778,
+   "condition": "খোলা আছে (নভে–ডিসে ২০২৬ চেক); খননকাজ চলমান এলাকায় ঢোকা যাবে না। শুক্রবার মাজার এলাকায় ভিড় হয়। রোদে পানি সঙ্গে রাখুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q3085127",
+   "photo_credit": "Picture taken by P.K.Niyogi, people removed by GreenComputer",
+   "photo_license": "CC0"
   },
   {
    "id": "rajshahi-city-padma-river-bank-varendra-museum-75",
@@ -2930,7 +3230,11 @@
    ],
    "lat": 24.37,
    "lng": 88.6,
-   "condition": "পদ্মার পাড় সবার জন্য খোলা। বর্ষায় নদীতে স্রোত বেশি — নৌকায় লাইফ জ্যাকেট দেখে উঠুন, ঝড়ের সম্ভাবনা থাকলে নৌকা এড়ান। ওপার ভারতের সীমানা, নৌকা বেশি দূরে নেবেন না।"
+   "condition": "পদ্মার পাড় সবার জন্য খোলা। বর্ষায় নদীতে স্রোত বেশি — নৌকায় লাইফ জ্যাকেট দেখে উঠুন, ঝড়ের সম্ভাবনা থাকলে নৌকা এড়ান। ওপার ভারতের সীমানা, নৌকা বেশি দূরে নেবেন না।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Nahid.rajbd",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "puthia-temple-complex-76",
@@ -2967,9 +3271,13 @@
     2,
     3
    ],
-   "lat": 24.37,
-   "lng": 88.6,
-   "condition": "খোলা আছে (নভে ২০২৬ চেক)। কিছু মন্দিরে পূজা হয় — ভদ্র পোশাক পরুন, পূজার সময় ছবি তোলার আগে অনুমতি নিন।"
+   "lat": 24.3631963,
+   "lng": 88.8359662,
+   "condition": "খোলা আছে (নভে ২০২৬ চেক)। কিছু মন্দিরে পূজা হয় — ভদ্র পোশাক পরুন, পূজার সময় ছবি তোলার আগে অনুমতি নিন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q1187601",
+   "photo_credit": "Rangan Datta Wiki",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "chhoto-sona-mosque-77",
@@ -3006,9 +3314,13 @@
     2,
     3
    ],
-   "lat": 24.79,
-   "lng": 88.14,
-   "condition": "সক্রিয় মসজিদ ও সংরক্ষিত নিদর্শন; নামাজের সময় ভদ্রতা বজায় রাখুন। ভারত সীমানার কাছে — সীমানার দিকে যাবেন না, পরিচয়পত্র সঙ্গে রাখুন।"
+   "lat": 24.8137,
+   "lng": 88.1432,
+   "condition": "সক্রিয় মসজিদ ও সংরক্ষিত নিদর্শন; নামাজের সময় ভদ্রতা বজায় রাখুন। ভারত সীমানার কাছে — সীমানার দিকে যাবেন না, পরিচয়পত্র সঙ্গে রাখুন।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q7560724",
+   "photo_credit": "Rocky Masum",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "uttara-ganabhaban-natore-78",
@@ -3045,8 +3357,12 @@
     3
    ],
    "lat": 24.42,
-   "lng": 88.99,
-   "condition": "টিকিটে ঢোকা যাচ্ছে (২০২৬-এ দর্শনার্থী যাওয়ার খবর আছে), তবে রাষ্ট্রীয় ভবন বলে সরকারি সফরের দিন হঠাৎ বন্ধ থাকতে পারে — সকালে খোঁজ নিয়ে যান।"
+   "lng": 88.9911111,
+   "condition": "টিকিটে ঢোকা যাচ্ছে (২০২৬-এ দর্শনার্থী যাওয়ার খবর আছে), তবে রাষ্ট্রীয় ভবন বলে সরকারি সফরের দিন হঠাৎ বন্ধ থাকতে পারে — সকালে খোঁজ নিয়ে যান।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q61364833",
+   "photo_credit": "Vaza12",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "kantajew-temple-79",
@@ -3082,9 +3398,13 @@
     1,
     2
    ],
-   "lat": 25.63,
-   "lng": 88.64,
-   "condition": "জীবন্ত মন্দির, প্রতিদিন পূজা হয়; রাস পূর্ণিমায় বড় মেলা হয়। ভদ্র পোশাক, পূজার সময় ছবিতে অনুমতি। পুরনো দেয়ালে হাত/লেখা যাবে না।"
+   "lat": 25.790531,
+   "lng": 88.666738,
+   "condition": "জীবন্ত মন্দির, প্রতিদিন পূজা হয়; রাস পূর্ণিমায় বড় মেলা হয়। ভদ্র পোশাক, পূজার সময় ছবিতে অনুমতি। পুরনো দেয়ালে হাত/লেখা যাবে না।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q3347158",
+   "photo_credit": "Shuvajit BD",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "ramsagar-national-park-80",
@@ -3118,9 +3438,13 @@
     1,
     2
    ],
-   "lat": 25.63,
-   "lng": 88.64,
-   "condition": "জাতীয় উদ্যান — পিকনিকে আগুন জ্বালানো, ময়লা ফেলা, পশু-পাখিকে বিরক্ত করা নিষেধ (২০২৬-এর আইন অনুযায়ী সূত্রে উল্লেখ)। বানর খাবার কেড়ে নিতে পারে, সাবধান।"
+   "lat": 25.666833,
+   "lng": 88.488776,
+   "condition": "জাতীয় উদ্যান — পিকনিকে আগুন জ্বালানো, ময়লা ফেলা, পশু-পাখিকে বিরক্ত করা নিষেধ (২০২৬-এর আইন অনুযায়ী সূত্রে উল্লেখ)। বানর খাবার কেড়ে নিতে পারে, সাবধান।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q7290101",
+   "photo_credit": "Salim_Khandoker",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "tajhat-palace-rangpur-81",
@@ -3157,9 +3481,13 @@
     2,
     3
    ],
-   "lat": 25.74,
-   "lng": 89.25,
-   "condition": "খোলা আছে (ডিসে ২০২৬ আপডেট)। গাড়ি ভেতরে নিলে আলাদা ফি লাগতে পারে।"
+   "lat": 25.725057,
+   "lng": 89.280367,
+   "condition": "খোলা আছে (ডিসে ২০২৬ আপডেট)। গাড়ি ভেতরে নিলে আলাদা ফি লাগতে পারে।",
+   "coord_approx": false,
+   "coord_source": "Wikidata Q3661445",
+   "photo_credit": "Badal Chandra Sarker",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "panchagarh-tetulia-banglabandha-tea-gardens-82",
@@ -3204,7 +3532,11 @@
    ],
    "lat": 26.34,
    "lng": 88.46,
-   "condition": "সীমানা এলাকা — মহানন্দা নদীই ভারত সীমানা, ওপারে যাওয়া/কাছে যাওয়া যাবে না, BGB-র কথা শুনুন, পরিচয়পত্র রাখুন। শীতে উত্তরবঙ্গে প্রচণ্ড ঠান্ডা-কুয়াশা, গরম কাপড় নিন। কাঞ্চনজঙ্ঘা দেখা ভাগ্যের ব্যাপার, গ্যারান্টি নেই।"
+   "condition": "সীমানা এলাকা — মহানন্দা নদীই ভারত সীমানা, ওপারে যাওয়া/কাছে যাওয়া যাবে না, BGB-র কথা শুনুন, পরিচয়পত্র রাখুন। শীতে উত্তরবঙ্গে প্রচণ্ড ঠান্ডা-কুয়াশা, গরম কাপড় নিন। কাঞ্চনজঙ্ঘা দেখা ভাগ্যের ব্যাপার, গ্যারান্টি নেই।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Sajjad hossain photography",
+   "photo_license": "CC BY-SA 4.0"
   },
   {
    "id": "kurigram-chilmari-port-teesta-brahmaputra-chars-83",
@@ -3241,7 +3573,11 @@
    ],
    "lat": 25.57,
    "lng": 89.68,
-   "condition": "চিলমারী–রৌমারী ফেরি পানি কম থাকায় প্রায়ই বন্ধ থাকে (২০২৬-এর আগস্টে বন্ধের খবর) — ফেরির ওপর ভরসা করে প্ল্যান করবেন না। বর্ষায় বন্যা-ভাঙন হয়, শীতেই যান। সীমানা জেলা, সরকারি রাস্তায় থাকুন, দিনের বেলা নৌকা করুন। ট্রেন মাঝে মাঝে অনেক লেট হয়, ফেরার পথে সময় হাতে রাখুন।"
+   "condition": "চিলমারী–রৌমারী ফেরি পানি কম থাকায় প্রায়ই বন্ধ থাকে (২০২৬-এর আগস্টে বন্ধের খবর) — ফেরির ওপর ভরসা করে প্ল্যান করবেন না। বর্ষায় বন্যা-ভাঙন হয়, শীতেই যান। সীমানা জেলা, সরকারি রাস্তায় থাকুন, দিনের বেলা নৌকা করুন। ট্রেন মাঝে মাঝে অনেক লেট হয়, ফেরার পথে সময় হাতে রাখুন।",
+   "coord_approx": true,
+   "coord_source": null,
+   "photo_credit": "Tanvir Rahat",
+   "photo_license": "CC BY-SA 4.0"
   }
  ]
 }

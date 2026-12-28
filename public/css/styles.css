@@ -175,3 +175,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .gallery .no-photo{aspect-ratio:16/10}
 .more-wrap{text-align:center;margin:20px 0 4px}
 .more-wrap .btn{min-width:min(320px,100%)}
+
+/* batch 2: closed/caution warnings (H11, AA contrast), price notes (H12),
+   hero live count (C3), clear-filters chip */
+.badge{font-size:14px;padding:3px 12px}
+.badge.closed{background:var(--bad);color:#fff;font-size:15px;padding:5px 14px}
+.badge.caution{background:var(--warn-bg);color:#7A4D00;border:1px solid #E3C878}
+.closedbox{background:var(--bad-bg);border:2px solid var(--bad);color:#7A1A15;
+  border-radius:12px;padding:14px 16px;margin:14px 0;font-size:17px}
+.hero-count{margin:8px 2px 0;min-height:1.4em;font-weight:600;color:#fff}
+.mini-price{display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
+.mini-price-note{font-size:12px;white-space:nowrap}
+.chip-clear{border-color:var(--bad);color:var(--bad)}
+.btn[disabled]{cursor:wait}
