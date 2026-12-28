@@ -353,20 +353,20 @@ test('people duplicate, settlement rules, list pagination caps', async () => {
 
 /* ---------- PBKDF2 rehash ---------- */
 
-test('old 100k hash still logs in and is rehashed to 210k', async () => {
+test('old lower-iteration hash still logs in and is rehashed to 100k (Workers cap)', async () => {
   const db = makeDb();
   const enc = new TextEncoder();
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', enc.encode('old-password-1'),
     'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
-  const hash = `pbkdf2$100000$${Buffer.from(salt).toString('base64')}$${Buffer.from(bits).toString('base64')}`;
+    { name: 'PBKDF2', salt, iterations: 50000, hash: 'SHA-256' }, key, 256);
+  const hash = `pbkdf2$50000$${Buffer.from(salt).toString('base64')}$${Buffer.from(bits).toString('base64')}`;
   db._sqlite.prepare('INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, ?)')
     .run('u1', 'Old', 'old@example.com', hash);
   assert.equal((await login(db, 'old@example.com', 'old-password-1')).status, 200);
   const stored = db._sqlite.prepare('SELECT password_hash FROM users WHERE id = ?').get('u1');
-  assert.match(stored.password_hash, /^pbkdf2\$210000\$/);
+  assert.match(stored.password_hash, /^pbkdf2\$100000\$/);
 });
 
 /* ---------- password reset ---------- */

@@ -8,7 +8,7 @@
 // password policy, CSRF Origin/Sec-Fetch-Site + JSON-only mutations, Google
 // login with pre-hijack-safe linking, password reset via Resend (only when
 // configured — never faked), account deletion, unified POST/PATCH validation,
-// PBKDF2 raised to 210k with rehash-on-login.
+// PBKDF2 at Workers cap 100k with rehash-on-login for older hashes.
 //
 // Migration safety: password login/signup/trips work BEFORE
 // migrations/0002_google_auth.sql is run. auth_attempts + password_reset_tokens
@@ -77,14 +77,15 @@ function timingSafeEqual(a, b) {
 }
 
 // --- password hashing (PBKDF2) ---
-// 210k iterations (audit Medium: was 100k, below OWASP guidance). The count is
+// 100k iterations = Cloudflare Workers WebCrypto maximum (OWASP wants 600k;
+// platform cap wins — raising it makes deriveBits throw). The count is
 // stored in the hash string; older hashes still verify and are transparently
 // rehashed on the next successful login.
-const PBKDF2_ITERATIONS = 210000;
+const PBKDF2_ITERATIONS = 100000; // Workers WebCrypto caps PBKDF2 at 100k (210k throws -> signup 500, found live 2026-12-28)
 // Verified against when the email is unknown / the account is Google-only, so
 // login timing does not reveal whether an account exists (audit H3). The
 // plaintext was random and discarded; this hash can never match a real login.
-const DUMMY_HASH = 'pbkdf2$210000$9N2/EF3dSXc+pFCy4xD/2g==$Ih8MIbifA3KAhHFwnWA2YLYnduJIW6+fguegXysekDw=';
+const DUMMY_HASH = 'pbkdf2$100000$9N2/EF3dSXc+pFCy4xD/2g==$Ih8MIbifA3KAhHFwnWA2YLYnduJIW6+fguegXysekDw=';
 // Google-only accounts have no password. password_hash stays NOT NULL (0002 is
 // additive-only, no table rebuild), so they store this unusable marker, which
 // verifyPassword always rejects. Setting a password via reset replaces it.
