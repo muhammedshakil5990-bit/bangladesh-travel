@@ -72,8 +72,10 @@ npm run dev
 - প্রতিটা API-তে user check হয় — একজন user অন্যের trip দেখতে/বদলাতে পারবে না।
 - bKash-এর ক্ষেত্রে শুধু **Transaction ID** রাখা হয়। **PIN/password কখনো রাখবেন না।**
   bKash নম্বর আর সংগ্রহ/দেখানো হয় না।
-- **Rate limit:** একই email+IP থেকে ১৫ মিনিটে ৫ বার ভুল password দিলে login সাময়িক বন্ধ;
-  এক IP থেকে ঘণ্টায় সর্বোচ্চ ২০টা নতুন account। ভুল email আর ভুল password-এ একই message
+- **Rate limit:** ১৫ মিনিটে একই email+IP থেকে ৫ বার, একই account-এ মোট ২০ বার,
+  বা একই IP থেকে মোট ৩০ বার ভুল password দিলে login সাময়িক বন্ধ (IP ধরা হয় শুধু
+  Cloudflare-এর `cf-connecting-ip` থেকে — ভুয়া `x-forwarded-for` দিয়ে ফাঁকি দেওয়া
+  যাবে না)। এক IP থেকে ঘণ্টায় সর্বোচ্চ ২০টা নতুন account। ভুল email আর ভুল password-এ একই message
   আর একই সময় লাগে (account আছে কিনা বোঝা যায় না)।
 - **নতুন password-এর নিয়ম:** কমপক্ষে ৮, সর্বোচ্চ ১২৮ অক্ষর, শুধু সংখ্যা নয়, খুব সাধারণ
   password (যেমন `12345678`) নয়। **পুরনো password আগের মতোই চলবে** — কারো login ভাঙবে না।
@@ -87,26 +89,38 @@ npm run dev
 | জিনিস | অবস্থা |
 |---|---|
 | Eye toggle, security header, CSRF, validation, rate limit, password policy, account মোছা | Deploy হলেই চালু ✅ |
-| Rate-limit + password-reset table | Code নিজে তৈরি করে (`CREATE TABLE IF NOT EXISTS`) ✅ |
+| Rate-limit + password-reset + AI cache + idempotency table | `migrations/0004_infra.sql` একবার চালান (নিচে); না চালালেও code নিজে শুধু missing table তৈরি করে নেয় ✅ |
 | Google login | নিচের ২টা কাজ লাগবে: 0002 migration + Google env var |
 | Email দিয়ে password reset | Resend env var লাগবে (নিচে) |
 
 ### বন্ধু + Shared Trip
 
-- প্রত্যেক user নিজের **@username** বাছে (signup-এ বা প্রোফাইল থেকে; বদলাতে ৩০ দিনের
-  cooldown, reserved নাম বন্ধ)। Link: `/add/@username` — WhatsApp-এ share করা যায়।
-- **বন্ধুরা** tab: username দিয়ে request, Accept/Decline, বাদ দেওয়া, Block/Unblock।
-  Email/phone বন্ধুদের কখনো দেখানো হয় না।
-- Trip-এর **মালিক** বন্ধুদের invite করে; invite পাওয়া মানুষ 🔔 notification থেকে
-  Join করলে একই trip দুজনের account-এ। Notification শুধু friend request + trip
-  invite-এর জন্য (আর trip মুছলে সদস্যদের জানানো হয়) — খরচ/plan-এর notification নেই।
-- সদস্য খরচ যোগ/নিজের খরচ বদল/plan বদল পারে; বাজেট, বুকিং বদল, invite, সদস্য বাদ
-  আর trip মোছা শুধু মালিক পারে। বুকিং তথ্য সদস্য দেখতে পারে।
-- **Invite link** (`/join/<token>`): ৭ দিন, সর্বোচ্চ ১০ join, বাতিল করা যায়; account
-  না থাকলে signup/Google-এর পর join + মালিকের সাথে auto-friend। Join-এর আগে বাজেট
-  দেখানো হয় না।
-- Database: `migrations/0003_friends.sql`-এর সব table/column code নিজে তৈরি করে
-  (rate-limit table-এর মতোই) — **D1 Console-এ হাতে কিছু চালাতে হবে না।**
+- প্রত্যেক user নিজের **আইডি নাম (username, @shakil99)** বাছে (signup-এ বা
+  প্রোফাইল থেকে; নাম থেকে আলাদা, শুধু ইংরেজি অক্ষর/সংখ্যা, না রাখলেও চলে;
+  বদলাতে ৩০ দিনের cooldown, reserved নাম বন্ধ)। Link: `/add/@username` —
+  WhatsApp-এ share করা যায় (যোগ দিতে ফ্রি অ্যাকাউন্টে লগইন লাগে)।
+- **বন্ধুরা** পাতা: আইডি নাম দিয়ে অনুরোধ বা নিজের link — দুই উপায়; রাজি আছি/না,
+  বাদ দেওয়া, ব্লক। ইমেইল/ফোন বন্ধুদের কখনো দেখানো হয় না। না বললে অনুরোধ
+  পাঠানো মানুষটা ৭ দিন আবার পাঠাতে পারে না, কিন্তু যে না বলেছে সে নিজে
+  অনুরোধ পাঠাতে পারে। ব্লক করলে একসাথে থাকা ট্রিপের সদস্যপদ ও অপেক্ষমাণ
+  ডাকও বাতিল হয় (খরচের হিসাব থেকে যায়)।
+- ট্রিপের **মালিক** বন্ধুদের ডাকে; ডাক পাওয়া মানুষ 🔔 **খবর** থেকে ‘যোগ দিন’
+  চাপলে একই ট্রিপ দুজনের অ্যাকাউন্টে। খবর শুধু বন্ধুর অনুরোধ + ট্রিপে ডাকের
+  জন্য (আর ট্রিপ মুছলে সদস্যদের জানানো হয়) — খরচ/প্ল্যানের খবর নেই।
+  ডাকের মেয়াদ ১৪ দিন, না বললে ৭ দিন আবার ডাকা যায় না, অপেক্ষমাণ ডাকের
+  সীমা ট্রিপপ্রতি ২০ / ডাকনেওয়ালাপ্রতি ৫০। Badge poll: `GET
+  /api/notifications/unread-count` (শুধু সংখ্যা; পুরো তালিকা খবর পাতা খুললে)।
+- সদস্য খরচ যোগ/নিজের খরচ বদল/প্ল্যান বদল পারে; বাজেট, বুকিং বদল, ডাকা, সদস্য বাদ
+  আর ট্রিপ মোছা শুধু মালিক পারে। বুকিং তথ্য সদস্য দেখতে পারে।
+- **ডাকার link** (`/join/<token>`): ৭ দিন, সর্বোচ্চ ১০ জন যোগ, বাতিল করা যায়;
+  যোগ দিতে ফ্রি অ্যাকাউন্টে লগইন লাগে। আগে কোনো সম্পর্ক না থাকলে মালিকের
+  সাথে auto-friend হয় — ব্লক/না-বলা/অপেক্ষমাণ অনুরোধ কখনো override হয় না।
+  যোগ দেওয়ার আগে বাজেট দেখানো হয় না। চালু link ট্রিপপ্রতি সর্বোচ্চ ৫টা,
+  link বানানো দিনে সর্বোচ্চ ২০টা।
+- Database: `migrations/0001`–`0005` হলো schema-র record। Code প্রতি isolate-এ
+  একবার শুধু schema **probe** করে (read-only) আর missing থাকলেই তৈরি করে —
+  চালু database-এ কোনো DDL চলে না (আগের প্রতি-cold-start DDL-এ মাঝে মাঝে
+  500 error হতো)। তবু নতুন migration এলে D1 Console-এ একবার চালিয়ে দেওয়াই নিয়ম।
 - Privacy policy: `/privacy` (Google OAuth consent screen-এ এই URL বসান)।
 
 যতদিন setup শেষ না হয়, Google button আর “Password ভুলে গেছেন?” সৎভাবে
@@ -220,5 +234,37 @@ setup না থাকলে সৎ “setup বাকি” message দেয�
   lockfile-টা commit করুন, যাতে সবার কাছে একই wrangler version থাকে।
   (`.gitignore` lockfile আটকায় না; আটকায় `.dev.vars*`, `*.pem`, database dump `*.sql`
   — তবে `migrations/*.sql` tracked থাকে।)
-- Local-এ পুরো schema: `npm run db:schema:local` (0001 + 0002)। Remote-এ শুধু
-  নতুন migration: `npm run db:migrate:remote` — অথবা উপরের মতো D1 Console-এ paste।
+- Local-এ পুরো schema: `npm run db:schema:local` (0001 → 0002 → 0003 → 0004 → 0005,
+  এই order-এ; 0002/0003/0005-এর ALTER লাইন run-once, 0004 বারবার চালানো নিরাপদ)।
+  Remote-এ শুধু নতুন migration (এখন 0004+0005): `npm run db:migrate:remote` —
+  অথবা D1 Console-এ ফাইল দুটো paste করে Execute। Code নিজেও missing
+  table/column তৈরি করে নেয় (self-heal), তাই migration না চালালেও site ভাঙে না।
+- **JS/CSS বদলালে** `npm run version-assets` চালান: HTML-এ
+  `app.js?v=<hash>` জাতীয় content-hash বসে, যাতে পুরনো cached JS-এর সাথে
+  নতুন HTML মিশে পাতা ভাঙতে না পারে। `npm run deploy` এটা নিজে চালায়;
+  `npm test` version ছাড়া/পুরনো hash-এর reference ধরলে fail করে।
+- **Create-এ idempotency:** trip/খরচ/friend request/invite তৈরিতে browser
+  `Idempotency-Key` পাঠায়; server একই key-র দ্বিতীয় চেষ্টায় আগের উত্তরই
+  ফেরত দেয় — network error-এ retry করলে duplicate তৈরি হয় না।
+- Natural URL: `/friends`, `/trips`, `/login`, `/profile`, `/notifications`
+  নিজ নিজ hash route-এ redirect হয় (Pages Functions)।
+
+- **জেনে-বুঝে বাকি রাখা (audit-2 batch 3, ২০২৬-১২-২৯):**
+  - *Password-reset email:* Resend account + verified domain ছাড়া চালু করা
+    যায় না। ততদিন API সৎ 503 "setup বাকি" দেয় (ভুয়া "email পাঠানো হয়েছে"
+    নয়); Google দিয়ে login করা থাকলে সেভাবেই ঢোকা যায়। চালু করার ধাপ
+    উপরের "Email দিয়ে password reset" অংশে।
+  - *Hero self-host:* recompress করে WebP বানানো হয়েছিল (284KB → 148KB),
+    কিন্তু GitHub snapshot connector শুধু UTF-8 file পাঠাতে পারে, binary
+    নয় — তাই hero এখনো Wikimedia থেকে আসে, শুধু `sizes` ঠিক করা হয়েছে
+    (1100px container অনুযায়ী)। সরাসরি git push-এর ব্যবস্থা হলে self-host করা যাবে।
+  - *JS minify:* build step নেই (Pages সরাসরি `public/` serve করে) আর
+    minifier dependency যোগ করলে deploy pipeline বদলাতে হয়। Edge-এ
+    gzip/brotli-তে app.js ~45KB, তাই এখন minify বাদ; build step এলে তখন।
+  - *smartroutebd.com source link (২৪টা):* site-টা bot-কে 403 দেয়, মানুষের
+    browser-এ খোলে। যাচাই করা বিকল্প source ছাড়া link বদলানো হয়নি —
+    ভুয়া/অযাচাই source বসানোর চেয়ে আসলটা রাখা ভালো। http link দুটো
+    https করা হয়েছে।
+  - *আনুমানিক coordinate (৪১টা):* জেলা/এলাকা পর্যায়ের বলে page-এ স্পষ্ট
+    লেখা থাকে; JSON-LD-তে geo শুধু যাচাই করা ৪৩টার। সঠিক coordinate
+    যাচাই হলে `coord_approx: false` করে দিন।

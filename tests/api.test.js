@@ -457,7 +457,11 @@ async function googleRoundTrip(db, env, opts = {}) {
   assert.match(stateCookie, /HttpOnly/);
   const state = new URL(start.location).searchParams.get('state');
   assert.ok(state);
-  const cookie = [stateCookie.split(';')[0], opts.cookie].filter(Boolean).join('; ');
+  const pkceCookie = start.setCookies.find((c) => c.startsWith('oauth_pkce='));
+  assert.ok(pkceCookie, 'PKCE verifier cookie set');
+  assert.match(pkceCookie, /HttpOnly/);
+  const cookie = [stateCookie.split(';')[0], pkceCookie.split(';')[0],
+    opts.cookie].filter(Boolean).join('; ');
   return call(db, env, 'GET',
     `/auth/google/callback?code=auth-code&state=${encodeURIComponent(state)}`,
     { ...opts, cookie });
@@ -472,6 +476,9 @@ test('Google start redirects to Google with state + exact redirect_uri', async (
     'https://bangladesh-travel.pages.dev/api/auth/google/callback');
   assert.equal(url.searchParams.get('scope'), 'openid email profile');
   assert.ok(url.searchParams.get('state'));
+  // PKCE S256: challenge in the URL, verifier only in the HttpOnly cookie.
+  assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+  assert.match(url.searchParams.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
 });
 
 test('Google login creates a Google-only account; password login stays generic', async () => {

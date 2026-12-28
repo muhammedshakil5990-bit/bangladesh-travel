@@ -1,2 +1,5 @@
-# Friend/invite links are served by functions/add + functions/join.
+# Natural URLs (/friends /trips /login /profile /notifications) and
+# friend/invite links (/add/@username, /join/<token>) are served by Pages
+# Functions in functions/ — a _redirects rewrite already failed once for
+# /add, so redirects live in code where they are testable.
 # /privacy is served from privacy.html via clean URLs.

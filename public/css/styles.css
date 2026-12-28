@@ -18,11 +18,11 @@ img{max-width:100%;display:block}
 .brand{font-weight:700;font-size:20px;color:var(--primary);margin-right:auto;display:inline-flex;align-items:center;gap:8px}
 .brand-logo{width:30px;height:30px;border-radius:8px}
 .topnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.topnav-link{padding:8px 10px;min-height:44px;display:inline-flex;align-items:center;color:var(--primary);font-weight:600}
+.topnav-link{padding:8px 10px;min-height:44px;display:inline-flex;align-items:center;color:var(--primary);font-weight:700}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;
   padding:10px 20px;border-radius:999px;border:1px solid var(--primary);
-  background:var(--surface);color:var(--primary);font-weight:600;cursor:pointer}
+  background:var(--surface);color:var(--primary);font-weight:700;cursor:pointer}
 .btn:active{transform:scale(.98)}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn-big{width:100%;font-size:18px;min-height:56px}
@@ -46,7 +46,7 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 48px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);
-  background:var(--surface);color:var(--primary);font-weight:600;cursor:pointer}
+  background:var(--surface);color:var(--primary);font-weight:700;cursor:pointer}
 .chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:8px}
@@ -60,7 +60,7 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 48px}
 .spot-sub{color:var(--muted);font-size:15px}
 .budget{font-weight:700;color:var(--accent);font-size:18px}
 .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.badge{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+.badge{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
 .badge.closed{background:var(--bad-bg);color:var(--bad)}
 .badge.caution{background:var(--warn-bg);color:var(--warn)}
 .badge.season{background:#E8F0F5;color:var(--primary)}
@@ -85,12 +85,12 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 48px}
 
 .months{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
 .month{flex:1 1 52px;text-align:center;padding:8px 2px;border-radius:10px;background:#F3EAD2;
-  color:var(--muted);font-size:14px;font-weight:600}
+  color:var(--muted);font-size:14px;font-weight:700}
 .month.best{background:var(--accent);color:#fff}
 .month.current{outline:2px solid var(--primary);outline-offset:1px}
 
 form .field{margin:14px 0}
-label{display:block;font-weight:600;margin-bottom:4px}
+label{display:block;font-weight:700;margin-bottom:4px}
 input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],
 input[type=tel],select,textarea{width:100%;min-height:52px;padding:10px 14px;border-radius:12px;
   border:1px solid var(--line);background:#fff;color:var(--ink)}
@@ -106,7 +106,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 
 .tabs{position:sticky;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);
   background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 0 0;margin:24px -16px -48px}
-.tab{min-height:60px;border:none;background:none;font-weight:600;color:var(--muted);cursor:pointer;padding:8px 2px}
+.tab{min-height:60px;border:none;background:none;font-weight:700;color:var(--muted);cursor:pointer;padding:8px 2px}
 .tab.on{color:var(--accent)}
 .tab .ic{display:block;font-size:20px;line-height:1.2}
 
@@ -126,7 +126,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .done-text{text-decoration:line-through;color:var(--muted)}
 
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:50;
-  background:var(--primary);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;
+  background:var(--primary);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;
   box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center}
 .sheet-backdrop{position:fixed;inset:0;background:rgba(8,32,44,.5);z-index:40}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);
@@ -138,7 +138,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 /* homepage: trust row + feature sections (inspired by travel-guide homepages) */
 .hero-budgets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .hero-chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.7);
-  background:rgba(8,32,44,.45);color:#fff;font-weight:600;cursor:pointer}
+  background:rgba(8,32,44,.45);color:#fff;font-weight:700;cursor:pointer}
 .hero-chip.on{background:#fff;color:var(--primary);border-color:#fff}
 .trust-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0 8px}
 .trust-row>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
@@ -184,7 +184,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .badge.caution{background:var(--warn-bg);color:#7A4D00;border:1px solid #E3C878}
 .closedbox{background:var(--bad-bg);border:2px solid var(--bad);color:#7A1A15;
   border-radius:12px;padding:14px 16px;margin:14px 0;font-size:17px}
-.hero-count{margin:8px 2px 0;min-height:1.4em;font-weight:600;color:#fff}
+.hero-count{margin:8px 2px 0;min-height:1.4em;font-weight:700;color:#fff}
 .mini-price{display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
 .mini-price-note{font-size:12px;white-space:nowrap}
 .chip-clear{border-color:var(--bad);color:var(--bad)}
@@ -239,7 +239,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .sheet{padding-bottom:max(28px,env(safe-area-inset-bottom))}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* Back / inline links are real 44px tap targets. */
-.back-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;padding:4px 2px}
+.back-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;padding:4px 2px}
 /* Gallery dots: 44px hit area, small visible dot. */
 .dots{gap:0;padding:0}
 .dot{width:44px;height:44px;background:none;position:relative}
@@ -263,7 +263,7 @@ h1[tabindex="-1"]:focus{outline:none}
 /* Off-screen cards skip rendering work until scrolled near. */
 .spot-card{content-visibility:auto;contain-intrinsic-size:auto 340px}
 /* Form helpers for the labelled booking fields / expense groups. */
-.field-label{display:block;font-weight:600;margin:14px 0 4px}
+.field-label{display:block;font-weight:700;margin:14px 0 4px}
 .field-mini{display:flex;flex-direction:column;flex:1 1 140px;min-width:0}
 .field-mini.grow{flex:2 1 180px}
 .field-mini label{font-size:14px}
@@ -348,3 +348,61 @@ h1[tabindex="-1"]:focus{outline:none}
   .ai-bubble-label{display:none}
   .ai-bubble{min-width:56px;justify-content:center;padding:12px}
 }
+
+/* audit-2 batch 2: mobile topbar/menu, 3-step strip, onboarding,
+   username/invite clarity, খবর label */
+.topbar{position:sticky}
+.menu-btn{display:none;position:relative;min-height:44px;padding:8px 14px;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface);
+  color:var(--primary);font-weight:700;cursor:pointer;flex:0 0 auto}
+.menu-badge{top:-6px;right:-4px}
+.mobile-menu{position:absolute;top:calc(100% + 6px);right:12px;z-index:30;
+  min-width:min(260px,calc(100vw - 24px));background:var(--surface);
+  border:1px solid var(--line);border-radius:16px;padding:8px;
+  box-shadow:0 16px 40px rgba(16,69,101,.25);display:flex;flex-direction:column}
+.mobile-menu[hidden]{display:none}
+.mobile-menu a,.mobile-menu button{display:flex;align-items:center;min-height:48px;
+  padding:8px 12px;border-radius:10px;color:var(--primary);font-weight:700;
+  background:none;border:none;text-align:left;cursor:pointer;font:inherit}
+.mobile-menu a:active,.mobile-menu button:active{background:var(--bg)}
+/* Reserve the auth area's final size so the topbar never shifts when
+   /api/auth/me answers (CLS): logged-out buttons ≈ logged-in bell+name. */
+.auth-area{min-width:196px;justify-content:flex-end}
+.bell-btn{gap:4px;padding:0 8px;font-size:17px;font-weight:700}
+.bell-label{font-size:15px}
+@media(max-width:640px){
+  /* 360px: brand + 🔔 খবর (or লগইন) + মেনু — nothing overflows, and
+     profile/logout live in the menu instead of being hidden. */
+  .topnav-link{display:none}
+  .auth-name{display:none}
+  .auth-signup{display:none}
+  .menu-btn{display:inline-flex;align-items:center;gap:6px}
+  .auth-area{min-width:86px}
+  .brand{font-size:18px;min-width:0}
+  .topbar{gap:6px;padding-left:12px;padding-right:12px}
+}
+.steps{display:grid;gap:12px;margin:20px 0 8px}
+.step{background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px;display:flex;gap:14px;align-items:flex-start}
+.step-num{flex:0 0 auto;width:44px;height:44px;border-radius:50%;
+  background:var(--accent);color:#fff;font-weight:700;font-size:20px;
+  display:flex;align-items:center;justify-content:center}
+.step h3{margin:0;color:var(--primary);font-size:19px;line-height:1.4}
+.step p{margin:2px 0 8px;color:var(--muted)}
+@media(min-width:720px){.steps{grid-template-columns:repeat(3,1fr)}
+  .step{flex-direction:column}}
+.onboarding{position:relative;background:var(--ok-bg);border:1px solid #BFE3D2;
+  border-radius:var(--radius);padding:16px 48px 16px 16px;margin:16px 0}
+.onboarding h2{margin:0 0 4px;color:var(--primary);font-size:20px}
+.onboarding p{margin:0 0 10px}
+.dismiss-btn{position:absolute;top:8px;right:8px;width:44px;height:44px;
+  border:none;background:none;font-size:20px;color:var(--muted);cursor:pointer;
+  border-radius:999px}
+.card-dismiss{float:right}
+.field-error{color:var(--bad);font-weight:700;margin:6px 0 0}
+input[aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
+.member-strip{background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:12px 14px;margin:12px 0}
+.member-strip .strip-text{flex:1 1 180px;min-width:0}
+.notif-state{display:inline-flex;align-items:center;min-height:44px;
+  font-weight:700;color:var(--muted)}

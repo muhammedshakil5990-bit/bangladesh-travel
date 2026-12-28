@@ -1,15 +1,20 @@
 # Cloudflare Pages headers.
-# Batch 1: cache rules for static assets. Batch 3: security headers under
-# the /* block (audit H4). Keep them separate from the per-path cache rules
-# so neither overrides the other.
+# Security headers under /* (audit H4); per-path cache rules below them so
+# neither overrides the other.
 #
-# Asset filenames are NOT fingerprinted (styles.css, app.js, spots.json),
-# so no long/immutable caching: a deploy must reach users quickly.
-# stale-while-revalidate lets repeat visits render instantly from cache
-# while the browser refreshes the file in the background.
+# Asset versioning (audit-2 Critical 1): JS/CSS are referenced with a
+# content hash — /js/app.js?v=<hash> — rewritten by
+# scripts/version-assets.js (npm run version-assets; npm test fails if a
+# reference is unversioned or stale). HTML always revalidates, so a
+# returning visitor gets fresh HTML pointing at the NEW versioned URL,
+# which cannot be in their cache yet: fresh HTML can never pair with
+# stale JS again (that pairing broke the বন্ধুরা route). Versioned assets
+# are therefore immutable for a year. _headers matches paths, not query
+# strings, so the rule covers the bare path too — nothing references the
+# bare path any more, and the test guard keeps it that way.
 #
-# Note: _headers applies to static assets. /api/* responses are produced by
-# the Pages Function, which sets its own nosniff / no-store / frame headers.
+# Note: _headers applies to static assets. /api/* and the natural-URL
+# redirects are Pages Functions, which set their own headers (incl. HSTS).
 
 # ---- security (every page) ----
 # CSP allowlist, matched to what the site actually loads:
@@ -32,30 +37,36 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
-# HTML: always revalidate so new deploys (and new asset URLs) show at once.
+# HTML: always revalidate so new deploys (and new asset ?v= URLs) show at
+# once. This is the half of the versioning contract that makes immutable
+# JS/CSS safe.
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
 /
   Cache-Control: public, max-age=0, must-revalidate
+/privacy.html
+  Cache-Control: public, max-age=0, must-revalidate
+/privacy
+  Cache-Control: public, max-age=0, must-revalidate
+/404.html
+  Cache-Control: public, max-age=0, must-revalidate
+/spot/*
+  Cache-Control: public, max-age=0, must-revalidate
 
-# CSS / JS: 1 hour fresh, then serve stale up to a week while revalidating.
+# Versioned CSS / JS (?v=<content-hash>): immutable for a year. A changed
+# file gets a new URL, so a cached copy can never be stale for its URL.
 /css/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+  Cache-Control: public, max-age=31536000, immutable
 /js/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+  Cache-Control: public, max-age=31536000, immutable
 
 # Guide data: 1 hour fresh (spot open/closed status lives here),
 # stale-while-revalidate for a day so repeat visits stay fast offline-ish.
 /data/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
-# Prerendered spot pages + SEO files (batch 4): 1 hour fresh, then serve
-# stale while revalidating — same policy as the guide data they came from.
-/spot/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+# SEO files: 1 hour fresh, then serve stale while revalidating.
 /robots.txt
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 /sitemap.xml
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-/404.html
-  Cache-Control: public, max-age=0, must-revalidate

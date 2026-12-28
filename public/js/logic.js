@@ -74,10 +74,11 @@
     return list;
   }
 
-  /* Recommendations (এখন সেরা / বাজেটে সেরা): closed spots never appear. */
+  /* Recommendations (এখন সেরা / বাজেটে সেরা): only fully open spots —
+     closed AND caution spots never appear as a recommendation. */
   function recommend(spots, curMonth, limit = 3) {
     const cur = curMonth || (new Date().getMonth() + 1);
-    const eligible = spots.filter((s) => !isClosed(s));
+    const eligible = spots.filter((s) => statusKind(s) === 'open');
     const byBudget = (a, b) => {
       const am = a.budget_min_bdt, bm = b.budget_min_bdt;
       if (am == null) return 1;
@@ -175,15 +176,21 @@
       return { id: p.id, name: p.name, paid: paid.get(p.id),
         sharedPaid: Math.round(sharedPaid),
         settledOut: settledOut.get(p.id), settledIn: settledIn.get(p.id),
-        balanceExact: balance, balance: Math.round(balance) };
+        balanceExact: balance, balance: Math.floor(balance) };
     });
-    /* Rounded balances must still sum to zero; absorb the taka remainder
-       into the largest balance instead of inventing/losing money. */
-    const drift = rows.reduce((s, r) => s + r.balance, 0);
-    if (drift !== 0) {
-      const biggest = rows.reduce((a, r) =>
-        Math.abs(r.balanceExact) > Math.abs(a.balanceExact) ? r : a, rows[0]);
-      biggest.balance -= drift;
+    /* Largest-remainder integerisation (audit-2): exact balances sum to
+       zero, so the floored balances are short by a whole number of taka.
+       Give ৳1 back to the largest fractional parts first (ties keep list
+       order) — e.g. ৳1,000 paid by one of 3 settles as 333 + 334, not
+       333 + 333 with ৳1 lost. */
+    let remainder = -rows.reduce((sum, r) => sum + r.balance, 0);
+    const byFraction = rows
+      .map((r, i) => ({ r, i, frac: r.balanceExact - Math.floor(r.balanceExact) }))
+      .sort((a, b) => b.frac - a.frac || a.i - b.i);
+    for (const { r } of byFraction) {
+      if (remainder <= 0) break;
+      r.balance += 1;
+      remainder -= 1;
     }
 
     const debtors = rows.filter((r) => r.balance < 0)

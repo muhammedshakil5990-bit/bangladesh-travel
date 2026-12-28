@@ -75,11 +75,11 @@ test('cheapest sort: null budget (Chhera Dwip) is last, never ৳0 first', () =>
     'all null-budget spots sort after priced ones');
 });
 
-test('recommendations exclude closed spots (incl. Upper Sangu)', () => {
+test('recommendations exclude closed AND caution spots (incl. Upper Sangu)', () => {
   for (let month = 1; month <= 12; month++) {
     const { nowBest, cheapest } = L.recommend(spots, month);
     for (const s of [...nowBest, ...cheapest])
-      assert.notEqual(L.statusKind(s), 'closed', `${s.id} month ${month}`);
+      assert.equal(L.statusKind(s), 'open', `${s.id} month ${month}`);
   }
   const upper = spots.find((s) => s.id.startsWith('upper-sangu'));
   assert.equal(L.statusKind(upper), 'closed', 'Upper Sangu must be closed');
@@ -189,4 +189,12 @@ test('settle: balances always sum to zero, transfers settle them', () => {
     bal.set(t.toId, bal.get(t.toId) - t.amount);
   }
   assert.ok([...bal.values()].every((v) => v === 0));
+});
+
+test('settle: 1000/3 largest remainder — 333 + 334, no taka lost', () => {
+  const r = L.settleCalc([A, B, C],
+    [{ amount: 1000, paid_by: 'id:' + A.id }], []);
+  assert.equal(r.rows.reduce((sum, row) => sum + row.balance, 0), 0);
+  assert.deepEqual(r.transfers.map((t) => t.amount).sort((x, y) => x - y), [333, 334]);
+  assert.equal(r.transfers.reduce((sum, t) => sum + t.amount, 0), 667);
 });
