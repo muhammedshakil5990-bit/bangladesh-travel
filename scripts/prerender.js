@@ -102,7 +102,7 @@ function head({ title, desc, canonical, image, imageAlt }) {
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${esc(canonical)}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="বাংলাদেশ ভ্রমণ">
+<meta property="og:site_name" content="ChhutiPlan">
 <meta property="og:locale" content="bn_BD">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
@@ -116,7 +116,9 @@ ${image ? `<meta name="twitter:image" content="${esc(image)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&amp;display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#007B70">
 <style>${CSS}</style>`;
 }
 
@@ -125,7 +127,7 @@ function spotPage(spot) {
   const canonical = `${SITE}/spot/${spot.id}.html`;
   const appUrl = `/#/spot/${spot.id}`;
   const photo = spot.photo_url ? imgUrl(spot.photo_url, 960) : '';
-  const title = `${spot.name_bn} — বাজেট, সেরা সময়, কীভাবে যাবেন | বাংলাদেশ ভ্রমণ`;
+  const title = `${spot.name_bn} — বাজেট, সেরা সময়, কীভাবে যাবেন | ChhutiPlan`;
   const badge = kind === 'closed'
     ? '<span class="badge closed">⛔ বন্ধ / নিষেধাজ্ঞা · ডিসেম্বর ২০২৬ যাচাই</span>'
     : kind === 'caution'
@@ -177,7 +179,7 @@ ${(spot.sources || []).length ? section('তথ্যের সূত্র',
     : 'অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান'}</a></p>
 <p class="muted small">এই পাতার তথ্য ${CHECKED}। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
-<footer><p><a href="/">🧭 বাংলাদেশ ভ্রমণ</a> — বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড।
+<footer><p><a href="/">ChhutiPlan</a> — বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড।
 দামগুলো আনুমানিক, ${CHECKED}।</p></footer>
 </body>
 </html>
@@ -233,8 +235,8 @@ fs.writeFileSync(path.join(PUBLIC, '404.html'), `<!doctype html>
 <html lang="bn">
 <head>
 ${head({
-  title: 'পাতাটা পাওয়া যায়নি | বাংলাদেশ ভ্রমণ',
-  desc: 'আপনি যে পাতাটা খুঁজছেন সেটা এখানে নেই। বাংলাদেশের জায়গার গাইড দেখুন।',
+  title: 'পাতাটা পাওয়া যায়নি | ChhutiPlan',
+  desc: 'আপনি যে পাতাটা খুঁজছেন সেটা এখানে নেই। ChhutiPlan-এ বাংলাদেশের জায়গার গাইড দেখুন।',
   canonical: `${SITE}/404.html`, image: '', imageAlt: '',
 })}
 <meta name="robots" content="noindex">
@@ -244,7 +246,7 @@ ${head({
 <h1>পাতাটা পাওয়া যায়নি</h1>
 <p>আপনি যে ঠিকানাটা খুলেছেন, সেই পাতাটা এখানে নেই — ঠিকানায় ভুল থাকতে পারে,
 অথবা পাতাটা সরিয়ে ফেলা হয়েছে।</p>
-<p><a class="btn" href="/">🧭 সব জায়গা দেখুন</a></p>
+<p><a class="btn" href="/">ChhutiPlan-এ সব জায়গা দেখুন</a></p>
 <p class="muted small">দামগুলো আনুমানিক — ${CHECKED}।</p>
 </main>
 </body>

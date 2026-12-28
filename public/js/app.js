@@ -1,5 +1,5 @@
 'use strict';
-/* Bangladesh Travel Guide + Trip Tracker — vanilla JS, hash routing.
+/* ChhutiPlan — Bangladesh travel guide + Trip Tracker — vanilla JS, hash routing.
    Guide data: home loads /data/spots-index.json (card fields only, audit
    H13); a spot page lazily loads the full /data/spots.json (cached).
    Both are generated/kept in sync by scripts/prerender.js.
@@ -386,7 +386,7 @@ function renderHome() {
       ? ' · ' + esc(heroSpot.photo_credit) + (heroSpot.photo_license ? ' · ' + esc(heroSpot.photo_license) : '') + ' (Wikimedia Commons)' : ''}</p>` : ''}
     <div class="hero-overlay">
       <h1>কম খরচে বাংলাদেশ ঘুরুন,<br>হিসাব থাকুক হাতে</h1>
-      <p>কোথায় যাবেন, কত খরচ, কোন সময়ে সেরা — সব এক জায়গায়।</p>
+      <p>ChhutiPlan-এ কোথায় যাবেন, কত খরচ, কোন সময়ে সেরা — সব এক জায়গায়।</p>
       <div class="hero-search">
         <label class="sr-only" for="q">জায়গা খুঁজুন</label>
         <input id="q" type="search" placeholder="জায়গার নাম লিখুন — যেমন: বান্দরবান, সেন্টমার্টিন, ঝর্ণা" value="${esc(state.q)}">
@@ -650,7 +650,7 @@ async function renderSpot(id) {
   document.getElementById('shareSpot').addEventListener('click', async (e) => {
     /* Static page URL: it has its own title/photo preview when shared. */
     try {
-      if (navigator.share) { await navigator.share({ title: spot.name_bn, url: shareUrl }); return; }
+      if (navigator.share) { await navigator.share({ title: spot.name_bn + ' | ChhutiPlan', url: shareUrl }); return; }
       throw new Error('no share');
     } catch (ex) {
       if (ex?.name === 'AbortError') return;
@@ -784,7 +784,7 @@ function renderAuth(mode) {
   const isSignup = mode === 'signup';
   const msg = consumeAuthMsg();
   $app.innerHTML = `<div class="auth-wrap"><section class="section">
-    <h1 class="page-title" style="font-size:24px">${isSignup ? 'অ্যাকাউন্ট খুলুন' : 'লগইন করুন'}</h1>
+    <h1 class="page-title" style="font-size:24px">${isSignup ? 'ChhutiPlan-এ অ্যাকাউন্ট খুলুন' : 'ChhutiPlan-এ লগইন করুন'}</h1>
     <p class="muted">অ্যাকাউন্ট থাকলে নিজের ট্রিপের হিসাব পাবেন — আপনার ট্রিপ শুধু আপনিই দেখবেন।</p>
     <div id="authErr">${msg ? `<div class="${msg.ok ? 'notice' : 'error'}" role="${msg.ok ? 'status' : 'alert'}">${esc(msg.text)}</div>` : ''}</div>
     ${googleButtonHtml('googleBtn')}
@@ -1670,7 +1670,7 @@ function drawMoreTab(body) {
         <div class="share-row">
           <button class="btn" id="copyInviteLink">📋 Link copy করুন</button>
           <a class="btn btn-primary" target="_blank" rel="noopener"
-            href="https://wa.me/?text=${encodeURIComponent(`আমাদের “${t.name}” trip-এ join করো 👉 ${data.url}`)}">WhatsApp-এ পাঠান</a>
+            href="https://wa.me/?text=${encodeURIComponent(`ChhutiPlan-এ আমাদের “${t.name}” trip-এ join করো 👉 ${data.url}`)}">WhatsApp-এ পাঠান</a>
         </div>`;
       document.getElementById('copyInviteLink').addEventListener('click', async () => {
         await navigator.clipboard?.writeText(data.url).catch(() => {});
@@ -1752,7 +1752,7 @@ function startUnreadPolling() {
 }
 const addLink = (username) => `${location.origin}/add/@${username}`;
 const shareText = () =>
-  `আমার সাথে trip plan করতে Bangladesh Travel-এ আমাকে friend বানাও। আমার username: @${me.username} 👉 ${addLink(me.username)}`;
+  `আমার সাথে trip plan করতে ChhutiPlan-এ আমাকে friend বানাও। আমার username: @${me.username} 👉 ${addLink(me.username)}`;
 
 function usernameCardHtml() {
   if (!me) return '';

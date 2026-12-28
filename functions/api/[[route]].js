@@ -629,7 +629,7 @@ async function sendResetEmail(env, origin, email, token) {
     body: JSON.stringify({
       from: env.EMAIL_FROM,
       to: [email],
-      subject: 'বাংলাদেশ ভ্রমণ — password বদলানোর link',
+      subject: 'ChhutiPlan — password বদলানোর link',
       text: `আসসালামু আলাইকুম,\n\nনিচের link-এ গিয়ে নতুন password দিন (link-টা ১ ঘণ্টা চলবে, একবারই ব্যবহার করা যাবে):\n${link}\n\nআপনি যদি password বদলাতে না চেয়ে থাকেন, এই email-টা উপেক্ষা করুন — আপনার account ঠিক আছে।`,
     }),
   });

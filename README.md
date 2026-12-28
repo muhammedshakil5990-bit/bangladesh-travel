@@ -1,4 +1,6 @@
-# 🧭 বাংলাদেশ ভ্রমণ — Bangladesh Travel Guide + Trip Tracker
+# ChhutiPlan — কম খরচে বাংলাদেশ ঘুরুন, হিসাব থাকুক হাতে
+
+> Platform name: **ChhutiPlan** · AI assistant: **Chhuti AI** · ভবিষ্যৎ domain: `chhutiplan.com` (এখনো কেনা হয়নি; বর্তমান ঠিকানা `bangladesh-travel.pages.dev`)
 
 সারা বাংলাদেশের **৮৪টি tourist spot**-এর guide (ছবি, বাজেট, সেরা season, live আবহাওয়া)
 আর প্রত্যেক user-এর নিজের account-এ **Trip Tracker** (বাজেট, খরচের হিসাব, day plan, হিসাব মেলান)।
@@ -121,7 +123,7 @@ Execute করুন। এটা শুধু নতুন column/table **য�
 **ধাপ ২ — Google Cloud-এ OAuth client:**
 1. [console.cloud.google.com](https://console.cloud.google.com)-এ গিয়ে project বানান/বেছে নিন।
 2. **APIs & Services → OAuth consent screen**: User type **External**, app name
-   `বাংলাদেশ ভ্রমণ`, support email আর developer email দিন। Scope হিসেবে শুধু
+   `ChhutiPlan`, support email আর developer email দিন। Scope হিসেবে শুধু
    `openid`, `email`, `profile` (default-ই থাকে)।
    ⚠️ App “Testing” অবস্থায় থাকলে শুধু **Test users** তালিকার মানুষ login করতে পারবে।
    সবার জন্য খুলতে consent screen থেকে **Publish app** করুন (এই basic scope-এ
@@ -162,7 +164,7 @@ setup না থাকলে সৎ “setup বাকি” message দেয�
    account-এর email-এই পাঠানো যায় — আসল user-দের জন্য domain verify লাগবেই।
 4. Cloudflare Pages → **Settings → Variables and secrets → Production**-এ যোগ করুন:
    - `RESEND_API_KEY` = API key (**Secret/Encrypt**)
-   - `EMAIL_FROM` = যেমন `বাংলাদেশ ভ্রমণ <noreply@আপনার-domain.com>`
+   - `EMAIL_FROM` = যেমন `ChhutiPlan <noreply@আপনার-domain.com>`
 5. Save করে আবার deploy করুন। এরপর “Password ভুলে গেছেন?” থেকে ১ ঘণ্টার, একবার
    ব্যবহারযোগ্য reset link email-এ যাবে। Database-এ শুধু token-এর hash থাকে।
 
