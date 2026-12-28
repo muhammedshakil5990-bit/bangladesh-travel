@@ -230,6 +230,17 @@ setup না থাকলে সৎ “setup বাকি” message দেয�
 
 হাজার হাজার user পর্যন্ত free-তেই চলবে। বড় হলে Workers Paid মাসে $5 থেকে।
 
+## 📱 মোবাইল অ্যাপ (PWA)
+
+Website-টাই ফোনে অ্যাপ হিসেবে ইনস্টল করা যায় (PWA) — Play Store ছাড়াই, ৳০।
+Homepage-এ "📱 অ্যাপ ইনস্টল করুন" বাটন আসে; Android Chrome-এ চাপলেই আসল
+install পর্দা, iPhone Safari-তে ধাপে ধাপে Bangla নির্দেশ (Share → Add to
+Home Screen)। ইনস্টল করা অ্যাপে বাটন লুকিয়ে যায়। Internet না থাকলেও
+জায়গার গাইড খোলে (service worker cache); লগইন/ট্রিপ/খরচ সবসময় live,
+কখনো cache হয় না। নতুন version এলে "নতুন version এসেছে — Refresh করুন"
+বার্তা আসে, জোর করে reload হয় না। পরের ধাপ (Play Store/TWA) নিয়ে
+`MOBILE-APP-PLAN.md` দেখুন।
+
 ## 🛠️ Developer note
 
 - Spot-এর static পাতা (`public/spot/*.html`), `robots.txt`, `sitemap.xml`,
@@ -249,8 +260,15 @@ setup না থাকলে সৎ “setup বাকি” message দেয�
   table/column তৈরি করে নেয় (self-heal), তাই migration না চালালেও site ভাঙে না।
 - **JS/CSS বদলালে** `npm run version-assets` চালান: HTML-এ
   `app.js?v=<hash>` জাতীয় content-hash বসে, যাতে পুরনো cached JS-এর সাথে
-  নতুন HTML মিশে পাতা ভাঙতে না পারে। `npm run deploy` এটা নিজে চালায়;
+  নতুন HTML মিশে পাতা ভাঙতে না পারে। একই script `public/sw.js`-এর
+  `CACHE_VERSION` + precache তালিকাও stamp করে, যাতে ইনস্টল করা অ্যাপে
+  নতুন version-এর বার্তা আসে। `npm run deploy` এটা নিজে চালায়;
   `npm test` version ছাড়া/পুরনো hash-এর reference ধরলে fail করে।
+- **অ্যাপের আইকন** তৈরি হয় `python3 scripts/make-icons.py` দিয়ে
+  (logo SVG-র shape থেকে; Pillow লাগে)। Repo push-এর পথ UTF-8 text-only
+  বলে PNG binary commit করা যায় না — আইকনগুলো base64 text হিসেবে
+  `functions/icons/_icons-data.js`-এ থাকে আর `functions/icons/[name].js`
+  সেগুলো `/icons/*.png` URL-এ আসল PNG হিসেবে serve করে।
 - **Create-এ idempotency:** trip/খরচ/friend request/invite তৈরিতে browser
   `Idempotency-Key` পাঠায়; server একই key-র দ্বিতীয় চেষ্টায় আগের উত্তরই
   ফেরত দেয় — network error-এ retry করলে duplicate তৈরি হয় না।

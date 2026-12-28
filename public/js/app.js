@@ -529,6 +529,8 @@ function renderHome() {
     <div><strong>ফ্রি</strong><span>অ্যাকাউন্ট ও ট্রিপের হিসাব</span></div>
   </section>
 
+  <div id="installBannerWrap"></div>
+
   ${onboardingCardHtml()}
 
   <section class="steps" aria-label="কীভাবে কাজ করে">
@@ -643,6 +645,7 @@ function renderHome() {
   document.querySelector('[data-go-guide]')?.addEventListener('click', goGuide);
   document.querySelector('[data-step-guide]')?.addEventListener('click', goGuide);
   wireOnboardingCard();
+  refreshInstallUi();
   document.querySelector('[data-go-tracker]')?.addEventListener('click', () => {
     location.hash = me ? '#/trips' : '#/signup';
   });
@@ -2298,6 +2301,13 @@ async function renderProfile() {
       </nav>
     </section>
 
+    ${isStandaloneApp() ? '' : `<section class="section">
+      <h2>📱 মোবাইল অ্যাপ</h2>
+      <p class="muted">ছুটি প্ল্যান ফোনে অ্যাপ হিসেবে ইনস্টল করুন — home screen থেকে
+      এক চাপে খুলবে, Internet না থাকলেও জায়গার গাইড দেখা যাবে। ফ্রি।</p>
+      <button type="button" class="btn btn-primary" id="profileInstallBtn">📱 অ্যাপ ইনস্টল করুন</button>
+    </section>`}
+
     <section class="section">
       <h2>নিরাপত্তা</h2>
       <div id="accountMsg"></div>
@@ -2336,6 +2346,8 @@ async function renderProfile() {
       <button class="btn btn-danger" id="deleteAccountBtn">অ্যাকাউন্ট চিরদিনের জন্য মুছুন</button>
     </section>`;
   wireUsernameCard(renderProfile);
+  document.getElementById('profileInstallBtn')
+    ?.addEventListener('click', () => promptInstall());
   wirePasswordToggles();
   const msg = consumeAuthMsg();
   if (msg) {
@@ -2854,6 +2866,194 @@ let authReady = Promise.resolve();
     }
   });
 })();
+
+/* ---------- PWA: install button + service worker (Phase 1) ----------
+   Android/desktop Chrome fires beforeinstallprompt when the app is
+   installable; we hold it and show our own Bangla button. iPhone
+   Safari never fires it, so the button opens step-by-step Bangla
+   instructions instead. Inside the installed app (standalone) every
+   install entry point hides itself. */
+let deferredInstallPrompt = null;
+const INSTALL_DISMISS_KEY = 'pwaInstallDismissedAt';
+const INSTALL_DISMISS_DAYS = 30;
+
+function isStandaloneApp() {
+  return window.matchMedia?.('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+}
+function isIosDevice() {
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/.test(ua)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isAndroidDevice() {
+  return /Android/.test(navigator.userAgent || '');
+}
+function installBannerDismissed() {
+  try {
+    const at = Number(localStorage.getItem(INSTALL_DISMISS_KEY) || 0);
+    return at > 0 && Date.now() - at < INSTALL_DISMISS_DAYS * 86400e3;
+  } catch { return false; }
+}
+/* Homepage banner: only when install is actually possible here —
+   a captured prompt, or a phone (iOS/Android manual path). Desktop
+   without a prompt gets no banner; footer/profile rows still work. */
+function canShowInstallBanner() {
+  if (isStandaloneApp() || installBannerDismissed()) return false;
+  return Boolean(deferredInstallPrompt) || isIosDevice() || isAndroidDevice();
+}
+function installBannerHtml() {
+  return `<section class="install-banner" aria-label="অ্যাপ ইনস্টল">
+    <img class="install-icon" src="/icons/icon-192.png" alt="" width="52" height="52">
+    <div class="grow">
+      <strong>📱 ছুটি প্ল্যান অ্যাপ ইনস্টল করুন</strong>
+      <p class="muted small">ফোনের home screen থেকে এক চাপে খুলবে।
+      Internet না থাকলেও জায়গার গাইড দেখা যাবে। ফ্রি।</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-small" id="installBtn">অ্যাপ ইনস্টল করুন</button>
+    <button type="button" class="dismiss-btn install-dismiss" id="installDismiss"
+      aria-label="অ্যাপ ইনস্টলের বার্তা বন্ধ করুন">✕</button>
+  </section>`;
+}
+function refreshInstallUi() {
+  const wrap = document.getElementById('installBannerWrap');
+  if (wrap) {
+    wrap.innerHTML = canShowInstallBanner() ? installBannerHtml() : '';
+    document.getElementById('installBtn')
+      ?.addEventListener('click', () => promptInstall());
+    document.getElementById('installDismiss')?.addEventListener('click', () => {
+      try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch {}
+      wrap.innerHTML = '';
+    });
+  }
+  const footerBtn = document.getElementById('footerInstall');
+  if (footerBtn) footerBtn.hidden = isStandaloneApp();
+}
+async function promptInstall() {
+  if (isStandaloneApp()) { toast('অ্যাপ ইতিমধ্যে ইনস্টল করা আছে ✅'); return; }
+  if (deferredInstallPrompt) {
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === 'accepted') {
+        refreshInstallUi();
+      } else {
+        /* Said no to Chrome's own sheet: don't nag on the homepage,
+           but footer/profile rows stay for a later change of mind. */
+        try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch {}
+        refreshInstallUi();
+      }
+      return;
+    } catch { /* fall through to instructions */ }
+  }
+  showInstallSheet();
+}
+function showInstallSheet() {
+  document.getElementById('installSheetWrap')?.remove();
+  const steps = isIosDevice()
+    ? ['নিচে বা উপরে <strong>Share</strong> বোতামে চাপুন (চৌকো বাক্স থেকে তীর ওঠা চিহ্ন ⬆️)।',
+       'তালিকা থেকে <strong>“Add to Home Screen”</strong> বেছে নিন।',
+       'উপরে <strong>“Add”</strong> চাপুন — home screen-এ ছুটি প্ল্যান আইকন এসে যাবে।']
+    : isAndroidDevice()
+    ? ['Chrome-এর উপরে ডানদিকে <strong>⋮</strong> (তিন দাগ) মেনুতে চাপুন।',
+       '<strong>“Install app”</strong> বা <strong>“Add to Home screen”</strong> বেছে নিন।',
+       '<strong>“Install”</strong> চাপুন — home screen-এ ছুটি প্ল্যান আইকন এসে যাবে।']
+    : ['Browser-এর address bar-এর ডানদিকে <strong>install আইকন</strong> (মনিটর ও তীর) খুঁজুন।',
+       'না থাকলে browser মেনু থেকে <strong>“Install ছুটি প্ল্যান”</strong> বেছে নিন।',
+       'ফোনে সবচেয়ে সহজ হয় — ফোনের Chrome/Safari-তে এই ওয়েবসাইট খুলে ইনস্টল করুন।'];
+  const wrap = document.createElement('div');
+  wrap.id = 'installSheetWrap';
+  wrap.innerHTML = `<div class="sheet-backdrop"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="sheet-inner">
+      <div class="install-sheet-head">
+        <img class="install-icon" src="/icons/icon-192.png" alt="" width="56" height="56">
+        <div><h2 id="installTitle">📱 অ্যাপ ইনস্টল করুন</h2>
+        <p class="muted small">ছুটি প্ল্যান ফোনে অ্যাপ হিসেবে রাখুন — ফ্রি,
+        home screen থেকে এক চাপে খুলবে।</p></div>
+      </div>
+      <ol class="install-steps">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+      <p class="muted small">ইনস্টল হলে Internet না থাকলেও আগে দেখা
+      জায়গার গাইড খুলবে। লগইন, ট্রিপ আর খরচের হিসাবের জন্য Internet লাগবে।</p>
+      <button type="button" class="btn btn-big" id="installSheetClose">বুঝেছি</button>
+    </div>
+  </div>`;
+  document.body.appendChild(wrap);
+  const close = () => { wrap.remove(); };
+  wrap.querySelector('.sheet-backdrop').addEventListener('click', close);
+  document.getElementById('installSheetClose').addEventListener('click', close);
+  document.addEventListener('keydown', function onKey(e) {
+    if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
+  });
+  document.getElementById('installSheetClose').focus();
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  refreshInstallUi();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  refreshInstallUi();
+  toast('ছুটি প্ল্যান অ্যাপ ইনস্টল হয়েছে 🎉');
+});
+document.getElementById('footerInstall')
+  ?.addEventListener('click', () => promptInstall());
+refreshInstallUi();
+
+/* Service worker: offline guide + update bar. Registration failure
+   (old browser, file://) must never break the site. */
+function showUpdateBar(waitingWorker) {
+  if (document.getElementById('updateBar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'updateBar';
+  bar.className = 'update-bar';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = `<span>নতুন version এসেছে</span>
+    <button type="button" class="btn btn-primary btn-small" id="updateRefresh">Refresh করুন</button>
+    <button type="button" class="update-dismiss" id="updateDismiss"
+      aria-label="পরে করব">✕</button>`;
+  document.body.appendChild(bar);
+  document.getElementById('updateDismiss').addEventListener('click', () => bar.remove());
+  document.getElementById('updateRefresh').addEventListener('click', () => {
+    /* The waiting worker takes over; controllerchange reloads once.
+       Nothing reloads until the user taps, so form input is safe. */
+    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+  });
+}
+if ('serviceWorker' in navigator) {
+  let reloadingForUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloadingForUpdate) return;
+    reloadingForUpdate = true;
+    location.reload();
+  });
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      if (reg.waiting && navigator.serviceWorker.controller)
+        showUpdateBar(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const installing = reg.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed'
+              && navigator.serviceWorker.controller)
+            showUpdateBar(installing);
+        });
+      });
+      /* Installed apps can stay open for days: check for a new
+         version hourly and whenever the app comes back to front. */
+      setInterval(() => reg.update().catch(() => {}), 3600e3);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible')
+          reg.update().catch(() => {});
+      });
+    } catch { /* no SW: site works exactly as before */ }
+  });
+}
 
 /* ---------- ছুটি AI chat (bottom-right bubble) ----------
    History lives in memory only (this session); nothing is stored.

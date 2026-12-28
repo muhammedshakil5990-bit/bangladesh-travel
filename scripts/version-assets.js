@@ -31,6 +31,34 @@ const PAGES = ['index.html', 'privacy.html'];
 const hashOf = (file) => crypto.createHash('sha256')
   .update(fs.readFileSync(file)).digest('hex').slice(0, 10);
 
+/* Service worker stamping (PWA): CACHE_VERSION + the precache list in
+ * public/sw.js carry the same content hashes, so any JS/CSS change
+ * changes sw.js byte-for-byte and browsers install the new worker
+ * (which then offers the Bangla update bar). Without this the worker
+ * file would never change and installed apps could pin stale JS. */
+const SW_FILE = 'sw.js';
+function swVersion(hashes) {
+  return crypto.createHash('sha256')
+    .update(Object.entries(hashes).sort().map(([u, h]) => `${u}?v=${h}`).join('\n'))
+    .digest('hex').slice(0, 10);
+}
+function shellAssets(hashes) {
+  return ['/', '/offline.html', '/manifest.webmanifest', '/favicon.svg',
+    '/icons/icon-192.png', '/icons/icon-512.png',
+    `/css/styles.css?v=${hashes['/css/styles.css']}`,
+    `/js/logic.js?v=${hashes['/js/logic.js']}`,
+    `/js/app.js?v=${hashes['/js/app.js']}`,
+    '/data/spots-index.json'];
+}
+function stampSw(sw, hashes) {
+  const block = '/* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */\n'
+    + `const CACHE_VERSION = '${swVersion(hashes)}';\n`
+    + `const SHELL_ASSETS = ${JSON.stringify(shellAssets(hashes))};\n`
+    + '/* version-assets:end */';
+  return sw.replace(
+    /\/\* version-assets:start[\s\S]*?\/\* version-assets:end \*\//, block);
+}
+
 function versionHtml(html, hashes) {
   let out = html;
   for (const [url, hash] of Object.entries(hashes)) {
@@ -54,7 +82,16 @@ function main() {
   }
   for (const [url, hash] of Object.entries(hashes))
     console.log(`  ${url}?v=${hash}`);
+  const swPath = path.join(PUBLIC, SW_FILE);
+  if (fs.existsSync(swPath)) {
+    const before = fs.readFileSync(swPath, 'utf8');
+    const after = stampSw(before, hashes);
+    if (after !== before) fs.writeFileSync(swPath, after);
+    console.log(`version-assets: ${SW_FILE} ${after === before ? 'unchanged' : 'updated'}`
+      + ` (cache ${swVersion(hashes)})`);
+  }
 }
 
 if (require.main === module) main();
-module.exports = { ASSETS, PAGES, hashOf, versionHtml };
+module.exports = { ASSETS, PAGES, SW_FILE, hashOf, versionHtml,
+  swVersion, shellAssets, stampSw };

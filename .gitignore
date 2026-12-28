@@ -20,3 +20,7 @@ node_modules/
 # NOTE: package-lock.json SHOULD be committed (reproducible wrangler
 # version). It is intentionally not ignored; generate it once with
 # `npm install` and commit the result.
+# PWA icon PNGs are generated (scripts/make-icons.py) and served by
+# functions/icons/[name].js from base64 data — the GitHub snapshot
+# push used for this repo is UTF-8 text only, so binaries stay local.
+public/icons/*.png

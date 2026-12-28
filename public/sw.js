@@ -1,0 +1,157 @@
+'use strict';
+/* ছুটি প্ল্যান service worker (PWA Phase 1).
+ *
+ * Cache contract:
+ * - App shell + guide index are precached, so the guide opens offline.
+ * - JS/CSS are content-hash versioned URLs (?v=<hash>, immutable), and
+ *   scripts/version-assets.js stamps CACHE_VERSION + SHELL_ASSETS below
+ *   with the current hashes. Any JS/CSS change therefore changes this
+ *   file byte-for-byte, the browser installs the new worker, and the
+ *   page shows a Bangla "নতুন version এসেছে" bar instead of silently
+ *   pairing fresh HTML with stale JS (the audit-2 বন্ধুরা bug).
+ * - /api/* is NEVER cached: login, trips, expenses and ছুটি AI always
+ *   go to the network. Offline they get an honest Bangla JSON error.
+ * - Navigations are network-first (fresh HTML online), falling back to
+ *   the cached shell, then /offline.html.
+ * - Guide data is stale-while-revalidate; photos/fonts cache-first
+ *   with a size cap.
+ */
+/* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
+const CACHE_VERSION = '76084ab020';
+const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=900acfde6f","/js/logic.js?v=6caf5960e8","/js/app.js?v=380983b4a7","/data/spots-index.json"];
+/* version-assets:end */
+const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
+const DATA_CACHE = 'chhuti-data-' + CACHE_VERSION;
+const IMG_CACHE = 'chhuti-img-v1';
+const IMG_LIMIT = 120;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(SHELL_CACHE);
+    /* addAll is atomic: one 404 would fail the whole install, so add
+       individually and tolerate a missing optional asset. */
+    await Promise.all(SHELL_ASSETS.map(async (url) => {
+      try {
+        const res = await fetch(url, { cache: 'reload' });
+        if (res.ok) await cache.put(url, res);
+      } catch { /* offline during install: shell fills in later */ }
+    }));
+    /* No skipWaiting here: an update waits until the user taps
+       "Refresh করুন" in the update bar, so a half-filled form is
+       never lost to a forced reload. First install activates at once
+       because there is no previous worker. */
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keep = new Set([SHELL_CACHE, DATA_CACHE, IMG_CACHE]);
+    for (const name of await caches.keys())
+      if (!keep.has(name)) await caches.delete(name);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+async function trimCache(name, limit) {
+  const cache = await caches.open(name);
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - limit; i++) await cache.delete(keys[i]);
+}
+
+async function cacheFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok || res.type === 'opaque') {
+    cache.put(request, res.clone()).then(() => {
+      if (cacheName === IMG_CACHE) trimCache(IMG_CACHE, IMG_LIMIT);
+    }).catch(() => {});
+  }
+  return res;
+}
+
+async function staleWhileRevalidate(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  const network = fetch(request).then((res) => {
+    if (res.ok) cache.put(request, res.clone()).catch(() => {});
+    return res;
+  }).catch(() => null);
+  return hit || (await network) || Response.error();
+}
+
+async function navigation(request) {
+  const cache = await caches.open(SHELL_CACHE);
+  try {
+    const res = await fetch(request);
+    /* Keep a clean copy of the shell for offline starts. Only the root
+       document is stored under '/', never a ?msg= variant. */
+    const url = new URL(request.url);
+    if (res.ok && (url.pathname === '/' || url.pathname === '/index.html'))
+      cache.put('/', res.clone()).catch(() => {});
+    return res;
+  } catch {
+    return (await cache.match(request, { ignoreSearch: true }))
+      || (await cache.match('/'))
+      || (await cache.match('/offline.html'))
+      || Response.error();
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return; // writes always hit the network
+  const url = new URL(request.url);
+  if (!/^https?:$/.test(url.protocol)) return;
+
+  /* Personal/live API: network only, never cached. Offline gets an
+     honest Bangla error the app already knows how to show. */
+  if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(request).catch(() => new Response(
+      JSON.stringify({ error: 'Internet নেই — সংযোগ ফিরলে আবার চেষ্টা করুন।' }),
+      { status: 503, headers: { 'content-type': 'application/json' } })));
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(navigation(request));
+    return;
+  }
+
+  /* Versioned JS/CSS: the URL itself is the version, cache-first. */
+  if (url.origin === self.location.origin
+      && /^\/(js|css)\//.test(url.pathname) && url.searchParams.has('v')) {
+    event.respondWith(cacheFirst(request, SHELL_CACHE));
+    return;
+  }
+
+  /* Guide data: fast from cache, refreshed in the background. */
+  if (url.origin === self.location.origin && url.pathname.startsWith('/data/')) {
+    event.respondWith(staleWhileRevalidate(request, DATA_CACHE));
+    return;
+  }
+
+  /* Photos (Wikimedia) and own icons: cache-first, capped. */
+  if (request.destination === 'image'
+      || /(^|\.)wikimedia\.org$/.test(url.hostname)) {
+    event.respondWith(cacheFirst(request, IMG_CACHE).catch(() => Response.error()));
+    return;
+  }
+
+  /* Fonts. */
+  if (url.hostname === 'fonts.googleapis.com'
+      || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(staleWhileRevalidate(request, DATA_CACHE));
+    return;
+  }
+
+  /* Everything else same-origin: stale-while-revalidate. Cross-origin
+     live data (weather, USD, gallery API) is left to the network. */
+  if (url.origin === self.location.origin)
+    event.respondWith(staleWhileRevalidate(request, DATA_CACHE));
+});
