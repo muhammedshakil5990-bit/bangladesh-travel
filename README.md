@@ -64,12 +64,89 @@ npm run dev
 
 ## 🔐 Account / নিরাপত্তা
 
-- Password কখনো plain text-এ রাখা হয় না — PBKDF2-SHA256 (saltসহ) hash থাকে।
+- Password কখনো plain text-এ রাখা হয় না — PBKDF2-SHA256 (saltসহ, ২১০,০০০ iteration) hash থাকে।
+  পুরনো (১০০,০০০ iteration) hash পরের login-এ নিজে নিজে নতুন শক্ত hash হয়ে যায়।
 - Session cookie: `HttpOnly; Secure; SameSite=Lax`। Database-এ শুধু token-এর hash থাকে।
 - প্রতিটা API-তে user check হয় — একজন user অন্যের trip দেখতে/বদলাতে পারবে না।
 - bKash-এর ক্ষেত্রে শুধু **Transaction ID** রাখা হয়। **PIN/password কখনো রাখবেন না।**
-- Google login: এখনো চালু হয়নি (code-এ TODO আছে)। চালু করতে Google Cloud-এ OAuth client বানিয়ে
-  `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` env var বসাতে হবে।
+  bKash নম্বর আর সংগ্রহ/দেখানো হয় না।
+- **Rate limit:** একই email+IP থেকে ১৫ মিনিটে ৫ বার ভুল password দিলে login সাময়িক বন্ধ;
+  এক IP থেকে ঘণ্টায় সর্বোচ্চ ২০টা নতুন account। ভুল email আর ভুল password-এ একই message
+  আর একই সময় লাগে (account আছে কিনা বোঝা যায় না)।
+- **নতুন password-এর নিয়ম:** কমপক্ষে ৮, সর্বোচ্চ ১২৮ অক্ষর, শুধু সংখ্যা নয়, খুব সাধারণ
+  password (যেমন `12345678`) নয়। **পুরনো password আগের মতোই চলবে** — কারো login ভাঙবে না।
+- Security header (CSP, clickjacking বন্ধ, HSTS ইত্যাদি) `public/_headers`-এ; API-তে
+  CSRF check (Origin + JSON-only) আছে।
+- **Account মোছা:** “আমার Trip” page-এর নিচে — password দিয়ে নিশ্চিত করলে account,
+  সব trip আর খরচ চিরদিনের জন্য মুছে যায়।
+
+### কোনটা নিজে নিজে চালু, কোনটা হাতে করতে হবে
+
+| জিনিস | অবস্থা |
+|---|---|
+| Eye toggle, security header, CSRF, validation, rate limit, password policy, account মোছা | Deploy হলেই চালু ✅ |
+| Rate-limit + password-reset table | Code নিজে তৈরি করে (`CREATE TABLE IF NOT EXISTS`) ✅ |
+| Google login | নিচের ২টা কাজ লাগবে: 0002 migration + Google env var |
+| Email দিয়ে password reset | Resend env var লাগবে (নিচে) |
+
+যতদিন setup শেষ না হয়, Google button আর “Password ভুলে গেছেন?” সৎভাবে
+“setup বাকি” message দেখায় — ভাঙা error বা ভুয়া “email পাঠানো হয়েছে” নয়।
+Password login তখনও পুরোপুরি চলবে।
+
+### Google login চালু করা (একবারই)
+
+**ধাপ ১ — database update:** Cloudflare dashboard → **Storage & Databases → D1 →
+`travel-db` → Console** tab-এ `migrations/0002_google_auth.sql`-এর পুরো লেখা paste করে
+Execute করুন। এটা শুধু নতুন column/table **যোগ** করে — পুরনো user/trip কিছুই মুছবে না।
+**একবারই** চালাবেন; দ্বিতীয়বার “duplicate column name” error এলে বুঝবেন আগেই হয়ে গেছে।
+
+**ধাপ ২ — Google Cloud-এ OAuth client:**
+1. [console.cloud.google.com](https://console.cloud.google.com)-এ গিয়ে project বানান/বেছে নিন।
+2. **APIs & Services → OAuth consent screen**: User type **External**, app name
+   `বাংলাদেশ ভ্রমণ`, support email আর developer email দিন। Scope হিসেবে শুধু
+   `openid`, `email`, `profile` (default-ই থাকে)।
+   ⚠️ App “Testing” অবস্থায় থাকলে শুধু **Test users** তালিকার মানুষ login করতে পারবে।
+   সবার জন্য খুলতে consent screen থেকে **Publish app** করুন (এই basic scope-এ
+   সাধারণত Google-এর আলাদা verification লাগে না)।
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
+   Application type **Web application**, নাম যেমন `bangladesh-travel`।
+   **Authorized redirect URI**-তে হুবহু এইটা বসান (শেষে `/` নয়):
+   ```
+   https://bangladesh-travel.pages.dev/api/auth/google/callback
+   ```
+   (নিজের domain/preview URL ব্যবহার করলে সেই origin দিয়ে আরেকটা URI যোগ করতে হবে।)
+4. তৈরি হলে **Client ID** আর **Client secret** copy করুন।
+
+**ধাপ ৩ — Cloudflare-এ env var:** Pages project → **Settings → Variables and secrets →
+Production**-এ যোগ করুন:
+- `GOOGLE_CLIENT_ID` = Client ID (সাধারণ text)
+- `GOOGLE_CLIENT_SECRET` = Client secret (**Secret/Encrypt** হিসেবে)
+
+Save করে **আবার deploy** করুন (Deployments → সর্বশেষটা → Retry deployment, অথবা নতুন push)।
+এরপর “Google দিয়ে login করুন” button কাজ করবে।
+
+> **Pre-hijack সুরক্ষা:** কেউ যদি অন্যের email দিয়ে আগেই password account খুলে রাখে,
+> তাহলে আসল মালিক Google দিয়ে এলে account-টা চুপচাপ link হয়ে যাবে না। আগে password
+> দিয়ে login করে “আমার Trip” page থেকে Google link করতে হবে — অথবা email-এ পাঠানো
+> reset link দিয়ে password বদলালে email verified হয়ে তখন auto-link হবে। এতে
+> অন্যের email দখল করে account হাতিয়ে নেওয়া যায় না।
+
+### Email দিয়ে password reset চালু করা (Resend, একবারই)
+
+Email পাঠানোর provider ছাড়া reset link পাঠানো সম্ভব নয়, তাই code ভান করে না —
+setup না থাকলে সৎ “setup বাকি” message দেয়। চালু করতে:
+
+1. [resend.com](https://resend.com)-এ free account খুলুন (free plan-এ দিনে ১০০টা পর্যন্ত
+   email — এই site-এর জন্য যথেষ্ট; বর্তমান সীমা ওদের pricing page-এ দেখে নিন)।
+2. **API Keys → Create API key** → key-টা (`re_...`) copy করুন।
+3. **Domains → Add domain** দিয়ে নিজের domain যোগ করে DNS record গুলো বসিয়ে verify করুন।
+   ⚠️ Domain ছাড়া Resend-এর test ঠিকানা (`onboarding@resend.dev`) দিয়ে শুধু নিজের
+   account-এর email-এই পাঠানো যায় — আসল user-দের জন্য domain verify লাগবেই।
+4. Cloudflare Pages → **Settings → Variables and secrets → Production**-এ যোগ করুন:
+   - `RESEND_API_KEY` = API key (**Secret/Encrypt**)
+   - `EMAIL_FROM` = যেমন `বাংলাদেশ ভ্রমণ <noreply@আপনার-domain.com>`
+5. Save করে আবার deploy করুন। এরপর “Password ভুলে গেছেন?” থেকে ১ ঘণ্টার, একবার
+   ব্যবহারযোগ্য reset link email-এ যাবে। Database-এ শুধু token-এর hash থাকে।
 
 ## 📊 Data সম্পর্কে সৎ কথা
 
@@ -86,3 +163,14 @@ npm run dev
 - D1: ৫ GB storage, দিনে ৫০ লাখ row read / ১ লাখ row write
 
 হাজার হাজার user পর্যন্ত free-তেই চলবে। বড় হলে Workers Paid মাসে $5 থেকে।
+
+## 🛠️ Developer note
+
+- Test: `npm test` (Node-এর built-in test runner; API test-এ D1 mock হিসেবে
+  `node:sqlite` চলে, কোনো dependency লাগে না)।
+- `package-lock.json` এখনো repo-তে নেই — একবার `npm install` চালিয়ে তৈরি হওয়া
+  lockfile-টা commit করুন, যাতে সবার কাছে একই wrangler version থাকে।
+  (`.gitignore` lockfile আটকায় না; আটকায় `.dev.vars*`, `*.pem`, database dump `*.sql`
+  — তবে `migrations/*.sql` tracked থাকে।)
+- Local-এ পুরো schema: `npm run db:schema:local` (0001 + 0002)। Remote-এ শুধু
+  নতুন migration: `npm run db:migrate:remote` — অথবা উপরের মতো D1 Console-এ paste।

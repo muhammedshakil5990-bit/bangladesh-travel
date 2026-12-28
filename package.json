@@ -5,10 +5,12 @@
   "description": "Bangladesh travel guide (84 spots) + per-user Trip Tracker. Cloudflare Pages + Functions + D1.",
   "scripts": {
     "dev": "wrangler pages dev public --d1 DB=travel-db",
-    "db:schema:local": "wrangler d1 execute travel-db --local --file=migrations/0001_init.sql",
+    "db:schema:local": "wrangler d1 execute travel-db --local --file=migrations/0001_init.sql && wrangler d1 execute travel-db --local --file=migrations/0002_google_auth.sql",
     "db:schema:remote": "wrangler d1 execute travel-db --remote --file=migrations/0001_init.sql",
     "deploy": "wrangler pages deploy public",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "db:migrate:local": "wrangler d1 execute travel-db --local --file=migrations/0002_google_auth.sql",
+    "db:migrate:remote": "wrangler d1 execute travel-db --remote --file=migrations/0002_google_auth.sql"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

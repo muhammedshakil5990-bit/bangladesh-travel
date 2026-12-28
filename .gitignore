@@ -1,7 +1,22 @@
 node_modules/
 .wrangler/
+# Local secrets — never commit (audit Low). Production secrets live in the
+# Cloudflare dashboard (Pages -> Settings -> Variables and secrets).
 .dev.vars
+.dev.vars.*
 .env
 .env.*
+*.pem
+*.key
+# Database dumps/exports may contain user data. Migrations stay tracked.
+*.sql
+!migrations/*.sql
+*.dump
+*.sqlite
+*.sqlite3
+*.db
 *.log
 .DS_Store
+# NOTE: package-lock.json SHOULD be committed (reproducible wrangler
+# version). It is intentionally not ignored; generate it once with
+# `npm install` and commit the result.

@@ -9,7 +9,9 @@ binding = "DB"
 database_name = "travel-db"
 database_id = "8cd7f0f7-9f33-4c69-b8f1-b3c24c4e8821"
 
-# Optional later (Google login TODO):
-# [vars]
-# GOOGLE_CLIENT_ID = ""
-# Secrets go in Cloudflare dashboard / `wrangler pages secret put`, never in git.
+# Env vars are set in the Cloudflare dashboard (Pages project -> Settings ->
+# Variables and secrets -> Production), never in git. See README for setup:
+#   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET  (Google login)
+#   RESEND_API_KEY / EMAIL_FROM              (password-reset email)
+# Until they are set, those features show an honest Bangla "setup বাকি"
+# message and password login keeps working.

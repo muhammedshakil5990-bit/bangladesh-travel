@@ -548,24 +548,110 @@ function renderAuthArea() {
     }));
 }
 
+/* Password field with a show/hide eye toggle (44px touch target, Bangla
+   aria-label, type=button so it never submits the form). */
+const EYE_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+function passwordField(id, label, autocomplete, hint = '', maxLength = false) {
+  return `<div class="field"><label for="${id}">${label}</label>
+    <div class="pw-wrap">
+      <input id="${id}" type="password" required minlength="8" ${maxLength ? 'maxlength="128"' : ''}
+        autocomplete="${autocomplete}">
+      <button type="button" class="pw-toggle" data-pw-for="${id}"
+        aria-label="Password দেখুন" aria-pressed="false">${EYE_SVG}</button>
+    </div>${hint ? `<p class="muted small">${hint}</p>` : ''}</div>`;
+}
+function wirePasswordToggles() {
+  document.querySelectorAll('.pw-toggle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.pwFor);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? EYE_OFF_SVG : EYE_SVG;
+      btn.setAttribute('aria-label', show ? 'Password লুকান' : 'Password দেখুন');
+      btn.setAttribute('aria-pressed', String(show));
+      input.focus();
+    });
+  });
+}
+
+/* Messages the API redirects back with after Google login (?msg=...). */
+const AUTH_MSGS = {
+  'google-setup': ['Google login শীঘ্রই আসছে — setup এখনো বাকি। আপাতত email + password দিয়ে login করুন।', false],
+  'google-migration': ['Google login-এর database update এখনো বাকি (setup শেষ হয়নি)। আপাতত email + password দিয়ে login করুন।', false],
+  'google-link': ['এই email দিয়ে আগেই password account আছে। নিরাপত্তার জন্য আগে password দিয়ে login করুন, তারপর “আমার Trip” page থেকে Google account link করুন।', false],
+  'google-linked': ['Google account link হয়ে গেছে ✅ এরপর থেকে Google দিয়েই login করতে পারবেন।', true],
+  'google-cancelled': ['Google login বাতিল হয়েছে। আবার চেষ্টা করতে পারেন।', false],
+  'google-failed': ['Google login হয়নি। আবার চেষ্টা করুন, অথবা email + password দিয়ে login করুন।', false],
+  'google-email-unverified': ['আপনার Google email-টা verified নয়, তাই Google দিয়ে login করা যাচ্ছে না। Email + password দিয়ে login করুন।', false],
+  'google-mismatch': ['আপনি যে account-এ login আছেন, Google-এর email তার সঙ্গে মিলছে না। একই email-এর Google account বেছে নিন, অথবা আগে logout করুন।', false],
+  'google-conflict': ['এই Google account অন্য একটি account-এর সঙ্গে আগেই link করা আছে।', false],
+};
+function consumeAuthMsg() {
+  const msg = new URLSearchParams(location.search).get('msg');
+  if (!msg || !AUTH_MSGS[msg]) return null;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const [text, ok] = AUTH_MSGS[msg];
+  return { text, ok };
+}
+
+let authConfigPromise = null;
+function authConfig() {
+  if (!authConfigPromise)
+    authConfigPromise = api('/auth/config')
+      .catch(() => ({ google_configured: false, email_reset_configured: false }));
+  return authConfigPromise;
+}
+const GOOGLE_G_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.7C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>';
+function googleButtonHtml(id, label = 'Google দিয়ে login করুন') {
+  return `<button type="button" class="btn btn-big google-btn" id="${id}">${GOOGLE_G_SVG} ${label}</button>`;
+}
+function wireGoogleButton(id, showMsg) {
+  document.getElementById(id)?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const cfg = await authConfig();
+      if (!cfg.google_configured) {
+        showMsg(AUTH_MSGS['google-setup'][0]);
+        btn.disabled = false;
+        return;
+      }
+      location.href = '/api/auth/google';
+    } catch {
+      showMsg(AUTH_MSGS['google-failed'][0]);
+      btn.disabled = false;
+    }
+  });
+}
+
 function renderAuth(mode) {
   const isSignup = mode === 'signup';
+  const msg = consumeAuthMsg();
   $app.innerHTML = `<div class="auth-wrap"><section class="section">
     <h2>${isSignup ? 'Account খুলুন' : 'Login করুন'}</h2>
     <p class="muted">Account থাকলে নিজের Trip Tracker পাবেন — আপনার trip শুধু আপনিই দেখবেন।</p>
-    <div id="authErr"></div>
+    <div id="authErr">${msg ? `<div class="${msg.ok ? 'notice' : 'error'}">${esc(msg.text)}</div>` : ''}</div>
+    ${googleButtonHtml('googleBtn')}
+    <div class="divider"><span>অথবা email দিয়ে</span></div>
     <form id="authForm">
       ${isSignup ? '<div class="field"><label for="name">নাম</label><input id="name" type="text" required autocomplete="name"></div>' : ''}
       <div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"></div>
-      <div class="field"><label for="password">Password</label>
-        <input id="password" type="password" required minlength="8" autocomplete="${isSignup ? 'new-password' : 'current-password'}">
-        ${isSignup ? '<p class="muted small">কমপক্ষে ৮ অক্ষর।</p>' : ''}</div>
+      ${passwordField('password', 'Password', isSignup ? 'new-password' : 'current-password',
+        isSignup ? 'কমপক্ষে ৮ অক্ষর, শুধু সংখ্যা নয়।' : '', isSignup)}
       <button class="btn btn-primary btn-big" type="submit">${isSignup ? 'Account খুলুন' : 'Login'}</button>
     </form>
+    ${isSignup ? '' : '<p style="text-align:center"><a href="#/forgot">Password ভুলে গেছেন?</a></p>'}
     <p class="muted" style="text-align:center">${isSignup
       ? 'আগেই account আছে? <a href="#/login">Login করুন</a>'
       : 'Account নেই? <a href="#/signup">Account খুলুন</a>'}</p>
   </section></div>`;
+  wirePasswordToggles();
+  wireGoogleButton('googleBtn', (text) => {
+    document.getElementById('authErr').innerHTML = `<div class="error">${esc(text)}</div>`;
+  });
   document.getElementById('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const submitBtn = e.target.querySelector('[type=submit]');
@@ -582,6 +668,81 @@ function renderAuth(mode) {
     } catch (ex) {
       document.getElementById('authErr').innerHTML = `<div class="error">${esc(ex.message)}</div>`;
     } finally { if (submitBtn.isConnected) submitBtn.disabled = false; }
+  });
+}
+
+function renderForgot() {
+  $app.innerHTML = `<div class="auth-wrap"><section class="section">
+    <h2>Password ভুলে গেছেন?</h2>
+    <p class="muted">আপনার account-এর email দিন — password বদলানোর link পাঠানো হবে।</p>
+    <div id="authErr"></div>
+    <form id="forgotForm">
+      <div class="field"><label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="email"></div>
+      <button class="btn btn-primary btn-big" type="submit">Link পাঠান</button>
+    </form>
+    <p class="muted" style="text-align:center"><a href="#/login">Login page-এ ফিরুন</a></p>
+  </section></div>`;
+  const show = (text, ok) => {
+    document.getElementById('authErr').innerHTML =
+      `<div class="${ok ? 'notice' : 'error'}">${esc(text)}</div>`;
+  };
+  authConfig().then((cfg) => {
+    if (!cfg.email_reset_configured && document.getElementById('forgotForm'))
+      show('দুঃখিত, email দিয়ে password বদলানোর ব্যবস্থা এখনো চালু হয়নি (setup বাকি)। '
+        + 'Google দিয়ে login করা থাকলে সেভাবেই ঢুকুন।', false);
+  });
+  document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('[type=submit]');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const data = await api('/auth/forgot', {
+        method: 'POST', body: { email: document.getElementById('email').value },
+      });
+      show(data.message || 'Link পাঠানো হয়েছে।', true);
+    } catch (ex) { show(ex.message, false); }
+    finally { if (btn.isConnected) btn.disabled = false; }
+  });
+}
+
+function renderReset(token) {
+  if (!token) {
+    $app.innerHTML = `<div class="auth-wrap"><section class="section">
+      <h2>নতুন password দিন</h2>
+      <div class="error">Link-টা ঠিকমতো আসেনি। Email-এর link-টা আবার খুলুন, অথবা নতুন link চান।</div>
+      <p style="text-align:center"><a href="#/forgot">নতুন link চাই</a></p>
+    </section></div>`;
+    return;
+  }
+  $app.innerHTML = `<div class="auth-wrap"><section class="section">
+    <h2>নতুন password দিন</h2>
+    <div id="authErr"></div>
+    <form id="resetForm">
+      ${passwordField('password', 'নতুন password', 'new-password',
+        'কমপক্ষে ৮ অক্ষর, শুধু সংখ্যা নয়।', true)}
+      <button class="btn btn-primary btn-big" type="submit">Password বদলান</button>
+    </form>
+    <p class="muted" style="text-align:center"><a href="#/login">Login page-এ ফিরুন</a></p>
+  </section></div>`;
+  wirePasswordToggles();
+  document.getElementById('resetForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('[type=submit]');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const data = await api('/auth/reset', {
+        method: 'POST',
+        body: { token, password: document.getElementById('password').value },
+      });
+      toast(data.message || 'Password বদলে গেছে।');
+      location.hash = '#/login';
+    } catch (ex) {
+      document.getElementById('authErr').innerHTML = `<div class="error">${esc(ex.message)}</div>`;
+      if (btn.isConnected) btn.disabled = false;
+    }
   });
 }
 
@@ -614,9 +775,47 @@ async function renderTrips() {
       </div></button>`).join('')}</div>`
       : '<div class="empty">এখনো কোনো trip নেই।<br>নিচের button-এ প্রথম trip বানান, অথবা জায়গা খুঁজে সেখান থেকে বানান।</div>'}
     <p style="margin-top:20px"><a class="btn btn-primary btn-big" href="#/trips/new">➕ নতুন Trip বানাই</a></p>
-    <p style="text-align:center"><a href="#/">🧭 জায়গা খুঁজুন</a></p>`;
+    <p style="text-align:center"><a href="#/">🧭 জায়গা খুঁজুন</a></p>
+    <section class="section">
+      <h2>Account</h2>
+      <div id="accountMsg"></div>
+      ${me.has_google
+        ? '<p class="muted">✅ Google account link করা আছে — Google দিয়েও login করতে পারবেন।</p>'
+        : `<p class="muted">Google account link করলে password ছাড়াই login করতে পারবেন।</p>
+           ${googleButtonHtml('googleLinkBtn', 'Google account link করুন')}`}
+    </section>
+    <section class="section danger-zone">
+      <h2>Account মুছুন</h2>
+      <p class="muted">Account মুছলে সব trip, খরচ আর plan চিরদিনের জন্য মুছে যাবে — ফেরত আনা যাবে না।</p>
+      ${me.has_password === false
+        ? `<div class="field"><label for="deleteConfirm">নিশ্চিত করতে আপনার email লিখুন</label>
+             <input id="deleteConfirm" type="email" autocomplete="email" placeholder="${esc(me.email)}"></div>`
+        : passwordField('deletePassword', 'নিশ্চিত করতে password দিন', 'current-password')}
+      <button class="btn btn-danger" id="deleteAccountBtn">Account চিরদিনের জন্য মুছুন</button>
+    </section>`;
   document.querySelectorAll('[data-trip]').forEach((c) =>
     c.addEventListener('click', () => { location.hash = '#/trip/' + c.dataset.trip; }));
+  const msg = consumeAuthMsg();
+  if (msg) {
+    document.getElementById('accountMsg').innerHTML =
+      `<div class="${msg.ok ? 'notice' : 'error'}">${esc(msg.text)}</div>`;
+  }
+  wirePasswordToggles();
+  wireGoogleButton('googleLinkBtn', (text) => {
+    document.getElementById('accountMsg').innerHTML = `<div class="error">${esc(text)}</div>`;
+  });
+  document.getElementById('deleteAccountBtn').addEventListener('click', (e) => {
+    if (!confirm('সত্যিই account মুছে ফেলবেন? সব trip আর খরচ মুছে যাবে, ফেরত আনা যাবে না।')) return;
+    guard(e.currentTarget, async () => {
+      const body = me.has_password === false
+        ? { confirm_email: document.getElementById('deleteConfirm').value }
+        : { password: document.getElementById('deletePassword').value };
+      await api('/auth/account', { method: 'DELETE', body });
+      me = null; renderAuthArea();
+      toast('Account মুছে ফেলা হয়েছে।');
+      location.hash = '#/';
+    });
+  });
 }
 
 function renderNewTrip() {
@@ -1091,17 +1290,23 @@ function drawMoreTab(body) {
 
 /* ---------- router / boot ---------- */
 async function route() {
-  const hash = location.hash || '#/';
-  const [, page, arg] = hash.split('/');
-  try { await routeInner(page, arg); }
+  // Hash may carry a query, e.g. #/reset?token=... (kept in the hash so the
+  // token is never sent to the server or written to access logs).
+  const raw = (location.hash || '#/').replace(/^#\/?/, '');
+  const [pathPart, queryPart = ''] = raw.split('?');
+  const [page, arg] = pathPart.split('/');
+  const query = new URLSearchParams(queryPart);
+  try { await routeInner(page, arg, query); }
   catch (ex) {
     errorPage('পাতাটা আসেনি — ' + (ex?.message || 'কিছু একটা সমস্যা হয়েছে।'), route);
   }
 }
-async function routeInner(page, arg) {
+async function routeInner(page, arg, query) {
   if (page === 'spot') renderSpot(arg);
   else if (page === 'login') renderAuth('login');
   else if (page === 'signup') renderAuth('signup');
+  else if (page === 'forgot') renderForgot();
+  else if (page === 'reset') renderReset(query.get('token'));
   else if (page === 'trips' && arg === 'new') renderNewTrip();
   else if (page === 'trips') renderTrips();
   else if (page === 'trip') renderTrip(arg);

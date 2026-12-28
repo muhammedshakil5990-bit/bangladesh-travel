@@ -188,3 +188,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .mini-price-note{font-size:12px;white-space:nowrap}
 .chip-clear{border-color:var(--bad);color:var(--bad)}
 .btn[disabled]{cursor:wait}
+
+/* batch 3: password eye toggle, Google button, auth notices, danger zone */
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:56px}
+.pw-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  width:44px;height:44px;min-width:44px;border:none;background:none;
+  color:var(--muted);cursor:pointer;display:flex;align-items:center;
+  justify-content:center;border-radius:10px;padding:0}
+.pw-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.google-btn{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0 4px;color:var(--muted)}
+.divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+.notice{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 14px;margin:12px 0}
+.danger-zone{border-color:#E5B4B0}
