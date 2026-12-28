@@ -11,11 +11,55 @@ const CATEGORIES = [['টিকিট','🎫'],['হোটেল','🏨'],['খ�
 const DAY_NAMES = ['First Day','Second Day','Third Day','Fourth Day','Fifth Day','Sixth Day','Seventh Day'];
 
 let spots = [], me = null, usdRate = null;
-const state = { q:'', region:'সব', budget:'সব', season:'সব', openOnly:false, sort:'budget' };
+const PAGE_SIZE = 12;
+const state = { q:'', region:'সব', budget:'সব', season:'সব', openOnly:false, sort:'budget', shown:PAGE_SIZE };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-IN');
 const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone:'Asia/Dhaka' });
+
+/* ---------- images: right-size Wikimedia thumbs per context ----------
+   Only standard thumb widths work (250/330/500/960/1280); e.g. 400/800
+   return HTTP 400, which is what broke the Sixty Dome Mosque card.
+   Contexts: mini 250px, card 500px, gallery/detail 960px, hero srcset. */
+function imgUrl(url, width) {
+  if (!url) return '';
+  // thumb.wikimedia.org/.../thumb/a/ab/File.jpg/960px-File.jpg -> swap width
+  if (/^https:\/\/thumb\.wikimedia\.org\//.test(url))
+    return url.replace(/\/\d+px-([^/?#]+)(?=[?#]|$)/, `/${width}px-$1`);
+  // commons.wikimedia.org/wiki/Special:FilePath/File.jpg?width=960
+  if (/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(url))
+    return /[?&]width=\d+/.test(url)
+      ? url.replace(/([?&]width=)\d+/, `$1${width}`)
+      : url + (url.includes('?') ? '&' : '?') + 'width=' + width;
+  // upload.wikimedia.org/wikipedia/commons/a/ab/File.jpg (full-size original)
+  // -> build the equivalent thumb URL instead of shipping the original.
+  const up = url.match(/^https:\/\/upload\.wikimedia\.org\/(wikipedia\/[^/]+)\/([0-9a-f]\/[0-9a-f]{2})\/([^/?#]+)$/);
+  if (up && !/\.svg$/i.test(up[3]))
+    return `https://thumb.wikimedia.org/${up[1]}/thumb/${up[2]}/${up[3]}/${width}px-${up[3]}`;
+  return url; // non-Wikimedia photo: leave as-is
+}
+function imgSrcset(url, widths) {
+  const parts = widths.map((w) => `${imgUrl(url, w)} ${w}w`);
+  // Only useful if rewriting actually produced different URLs.
+  return new Set(widths.map((w) => imgUrl(url, w))).size > 1 ? parts.join(', ') : '';
+}
+/* Identity of a photo ignoring thumb width, for gallery de-duplication. */
+const photoKey = (url) => String(url || '')
+  .replace(/\/\d+px-/, '/').replace(/([?&])width=\d+&?/, '$1').replace(/[?&]$/, '');
+
+/* Broken image -> honest placeholder (never a fake/stock photo).
+   Capture phase: error events on <img> do not bubble. */
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.failed) return;
+  img.dataset.failed = '1';
+  const ph = document.createElement(img.classList.contains('mini-img') ? 'span' : 'div');
+  if (img.classList.contains('hero-img')) ph.className = 'hero-fallback';
+  else if (img.classList.contains('mini-img')) { ph.className = 'mini-no-photo'; ph.textContent = '🧭'; }
+  else { ph.className = 'no-photo'; ph.textContent = 'ছবি পাওয়া যায়নি'; }
+  img.replaceWith(ph);
+}, true);
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -93,35 +137,16 @@ async function loadWeather(spot, el) {
 
 async function loadGallery(spot, el) {
   const photos = [];
-  if (spot.photo_url) photos.push(spot.photo_url);
-  const key = 'gal-' + spot.id;
-  let extra = cacheGet(key, 7 * 86400e3);
-  if (!extra) {
-    extra = [];
-    try {
-      const q = encodeURIComponent(spot.name_en.replace(/\(.*?\)/g, '').trim() + ' Bangladesh');
-      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}` +
-        '&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json&origin=*';
-      const r = await fetch(url);
-      const d = await r.json();
-      const pages = Object.values(d.query?.pages || {});
-      extra = pages
-        .filter((p) => p.imageinfo?.[0]?.mime?.startsWith('image/') && !/map|logo|icon|diagram/i.test(p.title))
-        .map((p) => p.imageinfo[0].thumburl)
-        .filter(Boolean)
-        .slice(0, 4);
-      cacheSet(key, extra);
-    } catch { extra = []; }
-  }
-  for (const u of extra) if (!photos.includes(u) && photos.length < 4) photos.push(u);
-  if (!photos.length) {
-    el.innerHTML = '<div class="gallery"><div class="no-photo" style="aspect-ratio:16/10">ছবি এখনো নেই</div></div>';
-    return;
-  }
+  if (spot.photo_url) photos.push(imgUrl(spot.photo_url, 960));
   let idx = 0;
-  const render = () => {
+  const render = (loading = false) => {
+    if (!photos.length) {
+      el.innerHTML = `<div class="gallery"><div class="no-photo">${loading ? 'ছবি আসছে…' : 'ছবি এখনো নেই'}</div></div>`;
+      return;
+    }
     el.innerHTML = `<div class="gallery">
-      <img src="${esc(photos[idx])}" alt="${esc(spot.name_bn)}" loading="lazy">
+      <img src="${esc(photos[idx])}" alt="${esc(spot.name_bn)}" width="960" height="600"
+        decoding="async" ${idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
       ${photos.length > 1 ? `<button class="nav prev" aria-label="আগের ছবি">‹</button>
       <button class="nav next" aria-label="পরের ছবি">›</button>
       <span class="counter num">${idx + 1}/${photos.length}</span>` : ''}
@@ -141,7 +166,46 @@ async function loadGallery(spot, el) {
       startX = null;
     }, { passive:true });
   };
-  render();
+  /* Show the photo we already know right away; extras join when they arrive.
+     (Previously the gallery waited on the Wikimedia API before showing
+     anything, and an API error was cached as "no photos" for 7 days.) */
+  render(true);
+
+  const key = 'gal-' + spot.id;
+  let extra = cacheGet(key, 7 * 86400e3);
+  if (!Array.isArray(extra) || !extra.length) {
+    /* Missing, expired, or a poisoned empty entry from the old code: refetch.
+       Errors and empty results are never cached, so a busy Wikimedia API
+       only affects this one visit. */
+    try { localStorage.removeItem(key); } catch {}
+    extra = [];
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const q = encodeURIComponent(spot.name_en.replace(/\(.*?\)/g, '').trim() + ' Bangladesh');
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}` +
+        '&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json&origin=*';
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) throw new Error('gallery HTTP ' + r.status);
+      const d = await r.json();
+      if (d.error) throw new Error(d.error.code || 'gallery API error');
+      const pages = Object.values(d.query?.pages || {});
+      extra = pages
+        .filter((p) => p.imageinfo?.[0]?.mime?.startsWith('image/') && !/map|logo|icon|diagram/i.test(p.title))
+        .map((p) => imgUrl(p.imageinfo[0].thumburl, 960))
+        .filter(Boolean)
+        .slice(0, 4);
+      if (extra.length) cacheSet(key, extra);
+    } catch { extra = []; } finally { clearTimeout(timer); }
+  }
+  const seen = new Set(photos.map(photoKey));
+  let added = false;
+  for (const raw of extra) {
+    if (photos.length >= 4) break;
+    const u = imgUrl(raw, 960);
+    if (!seen.has(photoKey(u))) { photos.push(u); seen.add(photoKey(u)); added = true; }
+  }
+  if ((added || !photos.length) && el.isConnected) render();
 }
 
 /* ---------- guide ---------- */
@@ -162,7 +226,8 @@ function seasonBadge(spot) {
 function spotCard(spot) {
   return `<button class="card spot-card" data-spot="${esc(spot.id)}">
     <div class="ph">${spot.photo_url
-      ? `<img src="${esc(spot.photo_url)}" alt="${esc(spot.name_bn)}" loading="lazy">`
+      ? `<img src="${esc(imgUrl(spot.photo_url, 500))}" alt="${esc(spot.name_bn)}"
+           width="500" height="313" loading="lazy" decoding="async">`
       : '<div class="no-photo">ছবি এখনো নেই</div>'}</div>
     <div class="spot-body">
       <h3>${esc(spot.name_bn)}</h3>
@@ -204,7 +269,8 @@ function chipRow(label, options, current, attr) {
 const bnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 function miniSpot(spot) {
   return `<button class="mini-spot" data-spot="${esc(spot.id)}">
-    ${spot.photo_url ? `<img src="${esc(spot.photo_url)}" alt="" loading="lazy">` : '<span class="mini-no-photo">🧭</span>'}
+    ${spot.photo_url ? `<img class="mini-img" src="${esc(imgUrl(spot.photo_url, 250))}" alt=""
+      width="64" height="48" loading="lazy" decoding="async">` : '<span class="mini-no-photo">🧭</span>'}
     <span class="grow"><strong>${esc(spot.name_bn)}</strong>
     <span class="muted small">${esc(spot.district)}</span></span>
     <span class="num mini-budget">${spot.budget_min_bdt ? 'জনপ্রতি ' + taka(spot.budget_min_bdt) + ' থেকে' : ''}</span>
@@ -234,10 +300,16 @@ function renderHome() {
   const guidePreview = ['Saint Martin', "Cox's Bazar", 'Rangamati']
     .map((n) => spots.find((s) => s.name_en.startsWith(n))).filter(Boolean);
   const bandarbanCount = spots.filter((s) => (s.region_group || '').includes('বান্দরবান')).length;
+  const heroSrcset = heroSpot?.photo_url ? imgSrcset(heroSpot.photo_url, [500, 960, 1280]) : '';
 
   $app.innerHTML = `
   <section class="hero">
-    <img src="${esc(heroSpot?.photo_url || '')}" alt="বাংলাদেশের সুন্দর জায়গা">
+    ${heroSpot?.photo_url
+      ? `<img class="hero-img" src="${esc(imgUrl(heroSpot.photo_url, 960))}"
+           ${heroSrcset ? `srcset="${esc(heroSrcset)}" sizes="100vw"` : ''}
+           alt="বাংলাদেশের সুন্দর জায়গা" width="1280" height="800"
+           fetchpriority="high" decoding="async">`
+      : '<div class="hero-fallback"></div>'}
     <div class="hero-overlay">
       <h1>কম খরচে বাংলাদেশ ঘুরুন,<br>হিসাব থাকুক হাতে</h1>
       <p>কোথায় যাবেন, কত খরচ, কোন season-এ সেরা — সব এক জায়গায়।</p>
@@ -297,16 +369,31 @@ function renderHome() {
     </div>
     <p class="muted" id="count"></p>
     <div class="grid" id="grid"></div>
+    <div class="more-wrap" id="moreWrap"></div>
   </section>`;
 
+  /* Paginated grid: first 12 cards, then "আরো দেখুন" adds 12 at a time,
+     so the homepage no longer downloads every card photo up front.
+     Any filter/search/sort change resets state.shown to PAGE_SIZE. */
   const draw = () => {
     const list = filteredSpots();
+    const visible = list.slice(0, state.shown);
     document.getElementById('count').textContent = `${list.length}টি জায়গা পাওয়া গেছে`;
-    document.getElementById('grid').innerHTML = list.length
-      ? list.map(spotCard).join('')
+    document.getElementById('grid').innerHTML = visible.length
+      ? visible.map(spotCard).join('')
       : '<div class="empty">কোনো জায়গা পাওয়া যায়নি। Filter বদলে দেখুন।</div>';
     document.querySelectorAll('#grid [data-spot]').forEach((c) =>
       c.addEventListener('click', () => { location.hash = '#/spot/' + c.dataset.spot; }));
+    const remaining = list.length - visible.length;
+    const moreWrap = document.getElementById('moreWrap');
+    moreWrap.innerHTML = remaining > 0
+      ? `<button class="btn" id="moreBtn">আরো দেখুন — আরো ${bnNum(remaining)}টি জায়গা</button>` : '';
+    document.getElementById('moreBtn')?.addEventListener('click', () => {
+      state.shown += PAGE_SIZE; draw();
+      /* Keep keyboard/screen-reader users where they were. */
+      (document.getElementById('moreBtn') ||
+        document.querySelectorAll('#grid [data-spot]')[state.shown - PAGE_SIZE])?.focus({ preventScroll:true });
+    });
   };
   draw();
   const goGuide = () => document.getElementById('guide')?.scrollIntoView({ behavior:'smooth' });
@@ -317,21 +404,21 @@ function renderHome() {
     location.hash = me ? '#/trips' : '#/signup';
   });
   document.querySelector('[data-go-now]')?.addEventListener('click', () => {
-    state.season = 'এখন'; renderHome(); goGuide();
+    state.season = 'এখন'; state.shown = PAGE_SIZE; renderHome(); goGuide();
   });
   document.querySelector('[data-go-cheap]')?.addEventListener('click', () => {
-    state.budget = 'কম'; state.sort = 'budget'; renderHome(); goGuide();
+    state.budget = 'কম'; state.sort = 'budget'; state.shown = PAGE_SIZE; renderHome(); goGuide();
   });
-  document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value.trim(); draw(); });
+  document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value.trim(); state.shown = PAGE_SIZE; draw(); });
   document.getElementById('q').addEventListener('change', goGuide);
   document.querySelectorAll('[data-hero-budget]').forEach((c) => c.addEventListener('click', () => {
-    state.budget = c.dataset.heroBudget; renderHome(); goGuide();
+    state.budget = c.dataset.heroBudget; state.shown = PAGE_SIZE; renderHome(); goGuide();
   }));
-  document.querySelectorAll('[data-region]').forEach((c) => c.addEventListener('click', () => { state.region = c.dataset.region; renderHome(); goGuide(); }));
-  document.querySelectorAll('[data-season]').forEach((c) => c.addEventListener('click', () => { state.season = c.dataset.season; renderHome(); goGuide(); }));
-  document.getElementById('openOnly').addEventListener('click', () => { state.openOnly = !state.openOnly; renderHome(); goGuide(); });
+  document.querySelectorAll('[data-region]').forEach((c) => c.addEventListener('click', () => { state.region = c.dataset.region; state.shown = PAGE_SIZE; renderHome(); goGuide(); }));
+  document.querySelectorAll('[data-season]').forEach((c) => c.addEventListener('click', () => { state.season = c.dataset.season; state.shown = PAGE_SIZE; renderHome(); goGuide(); }));
+  document.getElementById('openOnly').addEventListener('click', () => { state.openOnly = !state.openOnly; state.shown = PAGE_SIZE; renderHome(); goGuide(); });
   document.getElementById('sortBudget').addEventListener('click', () => {
-    state.sort = state.sort === 'budget' ? 'name' : 'budget'; renderHome(); goGuide();
+    state.sort = state.sort === 'budget' ? 'name' : 'budget'; state.shown = PAGE_SIZE; renderHome(); goGuide();
   });
 }
 

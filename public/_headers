@@ -1,0 +1,26 @@
+# Cloudflare Pages headers.
+# Batch 1: cache rules for static assets only.
+# A later batch adds security headers under a /* block — keep them separate
+# from these per-path cache rules so neither overrides the other.
+#
+# Asset filenames are NOT fingerprinted (styles.css, app.js, spots.json),
+# so no long/immutable caching: a deploy must reach users quickly.
+# stale-while-revalidate lets repeat visits render instantly from cache
+# while the browser refreshes the file in the background.
+
+# HTML: always revalidate so new deploys (and new asset URLs) show at once.
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+# CSS / JS: 1 hour fresh, then serve stale up to a week while revalidating.
+/css/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/js/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+# Guide data: 1 hour fresh (spot open/closed status lives here),
+# stale-while-revalidate for a day so repeat visits stay fast offline-ish.
+/data/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

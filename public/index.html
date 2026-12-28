@@ -7,6 +7,15 @@
 <meta name="description" content="বাংলাদেশের ৮৪টি tourist spot: ছবি, বাজেট, সেরা season, live আবহাওয়া। নিজের account-এ Trip Tracker।">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Photos come from Wikimedia thumbs; warm that connection early. -->
+<link rel="preconnect" href="https://thumb.wikimedia.org">
+<!-- Hero photo (Saint Martin, chosen in app.js renderHome). Preloaded here
+     because the <img> is only created after JS + spots.json load.
+     If the hero spot/photo changes in spots.json, update these URLs too. -->
+<link rel="preload" as="image" fetchpriority="high"
+  href="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg"
+  imagesrcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/500px-Saint_Martin_%286%29.jpg 500w, https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg 960w, https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/1280px-Saint_Martin_%286%29.jpg 1280w"
+  imagesizes="100vw">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">

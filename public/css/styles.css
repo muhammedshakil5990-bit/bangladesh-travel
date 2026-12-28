@@ -168,3 +168,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   .feature{grid-template-columns:1fr 1fr;padding:28px;align-items:center}
   .feature:nth-of-type(even) .feature-preview{order:-1}
 }
+
+/* images (batch 1): placeholders keep layout, no CLS while photos load */
+.hero-fallback{width:100%;height:min(52vh,420px);
+  background:linear-gradient(160deg,var(--primary),var(--accent))}
+.gallery .no-photo{aspect-ratio:16/10}
+.more-wrap{text-align:center;margin:20px 0 4px}
+.more-wrap .btn{min-width:min(320px,100%)}
