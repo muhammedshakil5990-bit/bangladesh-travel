@@ -7,7 +7,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "travel-db"
-database_id = "PASTE-YOUR-D1-DATABASE-ID-HERE"
+database_id = "8cd7f0f7-9f33-4c69-b8f1-b3c24c4e8821"
 
 # Optional later (Google login TODO):
 # [vars]
