@@ -991,6 +991,6 @@ export async function onRequest(context) {
   } catch (e) {
     if (e instanceof ValidationError) return err(e.message, 400);
     console.error(e);
-    return err('Server-এ সমস্যা হয়েছে। আবার চেষ্টা করুন।', 500);
+    return json({ error: 'Server-এ সমস্যা হয়েছে। আবার চেষ্টা করুন।', debug: String(e && e.message || e).slice(0,200) }, 500); // TEMP debug signup 500
   }
 }
