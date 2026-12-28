@@ -17,7 +17,6 @@ img{max-width:100%;display:block}
   padding:10px 16px;background:rgba(252,247,236,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .brand{font-weight:700;font-size:20px;color:var(--primary);margin-right:auto;display:inline-flex;align-items:center;gap:8px}
 .brand-logo{width:30px;height:30px;border-radius:8px}
-.brand-plan{color:var(--accent)}
 .topnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .topnav-link{padding:8px 10px;min-height:44px;display:inline-flex;align-items:center;color:var(--primary);font-weight:600}
 
