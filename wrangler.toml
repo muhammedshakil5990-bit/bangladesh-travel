@@ -8,6 +8,12 @@ compatibility_date = "2026-12-01"
 binding = "DB"
 database_name = "travel-db"
 database_id = "8cd7f0f7-9f33-4c69-b8f1-b3c24c4e8821"
+# Batch B: migrations/*.sql are the only schema of record. Wrangler
+# applies pending ones and records them in the d1_migrations ledger:
+#   npm run db:migrate:remote   (before deploying code that needs them)
+# The pre-ledger live DB needs scripts/seed-migration-ledger.sql run
+# ONCE in the D1 Console first, so 0001-0006 are not re-run.
+migrations_dir = "migrations"
 
 # Env vars are set in the Cloudflare dashboard (Pages project -> Settings ->
 # Variables and secrets -> Production), never in git. See README for setup:

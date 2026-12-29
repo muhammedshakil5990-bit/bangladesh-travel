@@ -1,7 +1,7 @@
 'use strict';
 /* Audit-2 batch 1 (infrastructure/API/AI-endpoint) tests:
-   asset versioning + cache headers, schema probe (no runtime DDL on a
-   migrated DB, self-heal on a fresh one), POST idempotency, login
+   asset versioning + cache headers, schema gate (Batch B: no runtime
+   DDL ever, fail-fast when a migration is missing), POST idempotency, login
    per-account/per-IP buckets + x-forwarded-for spoofing, natural URLs,
    real-404, HSTS. D1 mocked on node:sqlite, real SQL. Run: npm test */
 const test = require('node:test');
@@ -13,10 +13,8 @@ const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const MIGRATIONS = ['0001_init.sql', '0002_google_auth.sql',
-  '0003_friends.sql', '0004_infra.sql',
-  '0005_tombstone_creator.sql',
-  '0006_profile_avatar.sql'].map((f) => read(`migrations/${f}`));
+const { applyMigrations, MIGRATION_FILES } = require('./db-helper.js');
+const MIGRATIONS = MIGRATION_FILES.map((f) => read(`migrations/${f}`));
 
 let onRequest;
 test.before(async () => {
@@ -26,10 +24,10 @@ test.before(async () => {
 
 /* D1 mock that also records every SQL statement, so tests can prove the
    hot path runs no DDL on a migrated database. */
-function makeDb({ migrations = 6 } = {}) {
+function makeDb({ migrations = MIGRATION_FILES.length, ledger = true } = {}) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (let i = 0; i < migrations; i++) sqlite.exec(MIGRATIONS[i]);
+  applyMigrations(sqlite, { count: migrations, ledger });
   const statements = [];
   const db = {
     _sqlite: sqlite,
@@ -131,11 +129,13 @@ test('old-cache scenario: fresh HTML cannot pair with stale JS', () => {
 
 /* ---------- 2. runtime DDL contention ---------- */
 
-test('migrated DB: hot path runs zero DDL (probe only)', async () => {
-  const db = makeDb({ migrations: 6 });
+test('migrated DB: hot path runs zero DDL (read-only probe only)', async () => {
+  const db = makeDb();
   const su = await signup(db, 'a@example.com');
   assert.equal(su.status, 201);
-  await call(db, 'GET', '/health');
+  const health = await call(db, 'GET', '/health');
+  assert.deepEqual(health.data,
+    { ok: true, schema: 'ok', migration: '0006_profile_avatar.sql' });
   await call(db, 'GET', '/auth/me', { cookie: su.cookie });
   const ddl = db.statements.filter((s) => /^\s*(CREATE|ALTER|DROP)\b/i.test(s));
   assert.deepEqual(ddl, [], `DDL on hot path: ${ddl.join(' | ')}`);
@@ -144,18 +144,48 @@ test('migrated DB: hot path runs zero DDL (probe only)', async () => {
   assert.equal(probes.length, 1);
 });
 
-test('fresh DB (0001 only): missing pieces self-heal once, then probe-only', async () => {
-  const db = makeDb({ migrations: 1 });
+test('fresh DB (0001 only): no self-heal DDL, honest 503 until migrated', async () => {
+  const db = makeDb({ migrations: 1, ledger: false });
   const su = await signup(db, 'fresh@example.com', { body: { username: 'fresh99' } });
+  assert.equal(su.status, 503);
+  assert.match(su.data.error, /database update/);
+  const ddl = db.statements.filter((s) => /^\s*(CREATE|ALTER|DROP)\b/i.test(s));
+  assert.deepEqual(ddl, [], `runtime DDL must be gone: ${ddl.join(' | ')}`);
+  assert.equal(
+    db._sqlite.prepare('SELECT COUNT(*) AS n FROM users').get().n, 0);
+});
+
+test('tombstone check failure blocks username claim (fail-closed)', async () => {
+  const db = makeDb();
+  const su = await signup(db, 'owner@example.com', { body: { username: 'owner99' } });
   assert.equal(su.status, 201);
-  assert.equal(su.data.user.username, 'fresh99');
-  const ddlAfterFirst = db.statements
-    .filter((s) => /^\s*(CREATE|ALTER)\b/i.test(s)).length;
-  assert.ok(ddlAfterFirst > 0, 'self-heal created the missing schema');
-  db.statements.length = 0;
-  assert.equal((await call(db, 'GET', '/auth/me', { cookie: su.cookie })).status, 200);
-  assert.deepEqual(
-    db.statements.filter((s) => /^\s*(CREATE|ALTER|DROP)\b/i.test(s)), []);
+  // Break the tombstone table AFTER the schema probe cached ok:
+  // claiming a username must now fail, never silently succeed.
+  db._sqlite.exec('DROP TABLE username_tombstones');
+  const claim = await signup(db, 'impostor@example.com',
+    { body: { username: 'someone99' } });
+  assert.equal(claim.status, 500);
+  assert.equal(db._sqlite.prepare(
+    "SELECT COUNT(*) AS n FROM users WHERE email = 'impostor@example.com'")
+    .get().n, 0);
+});
+
+test('purgeExpired: one broken table does not skip the rest', async () => {
+  const db = makeDb();
+  const su = await signup(db, 'purge@example.com');
+  assert.equal(su.status, 201);
+  // Old idempotency row (purgeable) + a broken earlier purge target.
+  db._sqlite.prepare(
+    `INSERT INTO idempotency_keys (user_id, scope, idem_key, status, created_at)
+     VALUES (?, 'POST /trips', 'old-key', 201, ?)`).run(su.data.user.id, 1);
+  db._sqlite.exec('DROP TABLE password_reset_tokens');
+  // Login creates a session -> purgeExpired. password_reset_tokens
+  // purge fails (logged), idempotency purge must still happen.
+  const login = await call(db, 'POST', '/auth/login',
+    { body: { email: 'purge@example.com', password: 'sajek-trip-2027' } });
+  assert.equal(login.status, 200);
+  assert.equal(db._sqlite.prepare(
+    'SELECT COUNT(*) AS n FROM idempotency_keys').get().n, 0);
 });
 
 test('0004 is re-runnable and preserves data', () => {

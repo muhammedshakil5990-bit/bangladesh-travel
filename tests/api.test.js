@@ -10,8 +10,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
-const MIGRATION_1 = fs.readFileSync(path.join(ROOT, 'migrations/0001_init.sql'), 'utf8');
-const MIGRATION_2 = fs.readFileSync(path.join(ROOT, 'migrations/0002_google_auth.sql'), 'utf8');
+const { applyMigrations } = require('./db-helper.js');
 
 let onRequest;
 test.before(async () => {
@@ -19,11 +18,13 @@ test.before(async () => {
     pathToFileURL(path.join(ROOT, 'functions/api/[[route]].js')).href));
 });
 
-function makeDb({ migrated = false } = {}) {
+function makeDb({ migrated = true, ledger = true } = {}) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  sqlite.exec(MIGRATION_1);
-  if (migrated) sqlite.exec(MIGRATION_2);
+  // Batch B: no runtime DDL — tests build the DB like production:
+  // all migrations applied + ledger. migrated=false = 0001 only
+  // (migration not applied: API must fail fast, see schema tests).
+  applyMigrations(sqlite, migrated ? { ledger } : { count: 1, ledger: false });
   const db = {
     _sqlite: sqlite,
     prepare(sql) {
@@ -93,27 +94,56 @@ const jsonResponse = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { 'content-type': 'application/json' },
 });
 
-/* ---------- pre-migration: existing users keep working ---------- */
+/* ---------- schema gate (Batch B: no runtime DDL) ---------- */
 
-test('before 0002: password signup/login work, Google gives honest setup message', async () => {
-  const db = makeDb(); // 0001 only
+test('migration not applied (0001 only): API fails fast 503, health says why', async () => {
+  const db = makeDb({ migrated: false });
+  const health = await call(db, {}, 'GET', '/health');
+  assert.equal(health.status, 503);
+  assert.equal(health.data.ok, false);
+  assert.equal(health.data.schema, 'missing');
+  assert.ok(health.data.missing.includes('table:friendships'));
+  assert.ok(health.data.missing.includes('column:users.google_id'));
+  // Nothing half-works: signup/login/Google all 503, no user created.
+  assert.equal((await signup(db)).status, 503);
+  assert.equal((await login(db)).status, 503);
+  const env = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' };
+  assert.equal((await call(db, env, 'GET', '/auth/google')).status, 503);
+  assert.equal(
+    db._sqlite.prepare('SELECT COUNT(*) AS n FROM users').get().n, 0);
+  // Applying the migrations afterwards recovers WITHOUT a redeploy
+  // (failed probe is not cached): same db object, now complete.
+  const { applyMigrations } = require('./db-helper.js');
+  // 0001 already applied; apply the rest + ledger like wrangler would.
+  const fs2 = require('node:fs'); const path2 = require('node:path');
+  for (const f of ['0002_google_auth.sql', '0003_friends.sql',
+    '0004_infra.sql', '0005_tombstone_creator.sql',
+    '0006_profile_avatar.sql'])
+    db._sqlite.exec(fs2.readFileSync(path2.join(ROOT, 'migrations', f), 'utf8'));
+  db._sqlite.exec(fs2.readFileSync(
+    path2.join(ROOT, 'scripts/seed-migration-ledger.sql'), 'utf8'));
   assert.equal((await signup(db)).status, 201);
   assert.equal((await login(db)).status, 200);
+  const health2 = await call(db, {}, 'GET', '/health');
+  assert.deepEqual(health2.data,
+    { ok: true, schema: 'ok', migration: '0006_profile_avatar.sql' });
+});
 
-  // No env vars: setup message, not a broken error.
-  let r = await call(db, {}, 'GET', '/auth/google');
+test('live-DB transition: complete schema, no ledger yet -> works, health honest', async () => {
+  const db = makeDb({ ledger: false }); // pre-Batch-B live state
+  assert.equal((await signup(db)).status, 201);
+  assert.equal((await login(db)).status, 200);
+  const health = await call(db, {}, 'GET', '/health');
+  assert.equal(health.status, 200);
+  assert.deepEqual(health.data,
+    { ok: true, schema: 'ledger-pending', migration: null });
+});
+
+test('Google without env vars: honest setup message (schema complete)', async () => {
+  const db = makeDb();
+  const r = await call(db, {}, 'GET', '/auth/google');
   assert.equal(r.status, 302);
   assert.match(r.location, /msg=google-setup/);
-
-  // Env vars set but migration not run: migration message.
-  const env = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' };
-  r = await call(db, env, 'GET', '/auth/google');
-  assert.match(r.location, /msg=google-migration/);
-  r = await call(db, env, 'GET', '/auth/google/callback?code=x&state=y');
-  assert.match(r.location, /msg=google-migration/);
-
-  // Password login still fine afterwards.
-  assert.equal((await login(db)).status, 200);
 });
 
 test('config endpoint reports what is configured', async () => {

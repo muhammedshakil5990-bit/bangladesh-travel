@@ -14,8 +14,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
-const MIGRATION_1 = fs.readFileSync(path.join(ROOT, 'migrations/0001_init.sql'), 'utf8');
-const MIGRATION_2 = fs.readFileSync(path.join(ROOT, 'migrations/0002_google_auth.sql'), 'utf8');
+const { applyMigrations } = require('./db-helper.js');
 const SPOTS = fs.readFileSync(path.join(ROOT, 'public/data/spots.json'), 'utf8');
 
 let onRequest;
@@ -27,8 +26,7 @@ test.before(async () => {
 function makeDb() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  sqlite.exec(MIGRATION_1);
-  sqlite.exec(MIGRATION_2);
+  applyMigrations(sqlite);
   return {
     _sqlite: sqlite,
     prepare(sql) {

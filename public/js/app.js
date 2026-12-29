@@ -1113,7 +1113,6 @@ function wirePasswordToggles() {
 /* Messages the API redirects back with after Google login (?msg=...). */
 const AUTH_MSGS = {
   'google-setup': ['Google লগইন শীঘ্রই আসছে — সেটআপ এখনো বাকি। আপাতত ইমেইল + পাসওয়ার্ড দিয়ে লগইন করুন।', false],
-  'google-migration': ['Google লগইন-এর ডাটাবেস হালনাগাদ এখনো বাকি (সেটআপ শেষ হয়নি)। আপাতত ইমেইল + পাসওয়ার্ড দিয়ে লগইন করুন।', false],
   'google-link': ['এই ইমেইল দিয়ে আগেই পাসওয়ার্ড অ্যাকাউন্ট আছে। নিরাপত্তার জন্য আগে পাসওয়ার্ড দিয়ে লগইন করুন, তারপর প্রোফাইলের সেটিংস থেকে Google অ্যাকাউন্ট যুক্ত করুন।', false],
   'google-linked': ['Google অ্যাকাউন্ট যুক্ত হয়ে গেছে ✅ এরপর থেকে Google দিয়েই লগইন করতে পারবেন।', true],
   'google-cancelled': ['Google লগইন বাতিল হয়েছে। আবার চেষ্টা করতে পারেন।', false],

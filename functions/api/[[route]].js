@@ -10,14 +10,16 @@
 // configured — never faked), account deletion, unified POST/PATCH validation,
 // PBKDF2 at Workers cap 100k with rehash-on-login for older hashes.
 //
-// Migration safety: migrations/0001–0004 are the schema of record (run them
-// in order on a fresh DB — see README). At runtime the API only PROBES the
-// schema once per isolate (one read-only sqlite_master query) and creates
-// just the pieces that are actually missing, so a healthy live DB never
-// takes DDL write locks on the hot path (audit-2: per-cold-isolate DDL
-// batches caused intermittent 500s + duplicate writes). Only Google login
-// needs 0002 (google_id column) and returns an honest Bangla setup message
-// until then.
+// Migration safety (Batch B root fix): migrations/*.sql are the ONLY
+// schema of record, applied by wrangler (`npm run db:migrate:remote`)
+// and recorded in wrangler's d1_migrations ledger. The API runs NO DDL
+// at runtime — it only probes (read-only, once per isolate) that the
+// schema it needs actually exists, and fails fast with an honest 503
+// if a migration has not been applied. The pre-ledger live database
+// (0001-0006 applied by hand, ledger not seeded yet) keeps working:
+// complete schema + missing ledger = working site, health reports
+// schema:'ledger-pending' until scripts/seed-migration-ledger.sql is
+// run once in the D1 Console. See README.
 
 import { statusKind, isClosed, isOpen } from '../_shared/logic.js';
 
@@ -184,193 +186,101 @@ async function currentUser(request, db) {
   return row;
 }
 // Opportunistic cleanup (audit Low: expired sessions were never purged).
+// Each table is isolated: one failing DELETE is logged and the rest
+// still run (Batch B — previously a single try/catch meant the first
+// failure silently skipped every later purge).
 async function purgeExpired(db) {
-  try {
-    await db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now()).run();
-    await db.prepare('DELETE FROM auth_attempts WHERE created_at < ?')
-      .bind(Date.now() - 2 * 864e5).run();
-    await db.prepare('DELETE FROM password_reset_tokens WHERE expires_at <= ?')
-      .bind(now()).run();
+  const jobs = [
+    ['sessions', 'DELETE FROM sessions WHERE expires_at <= ?', now()],
+    ['auth_attempts', 'DELETE FROM auth_attempts WHERE created_at < ?',
+      Date.now() - 2 * 864e5],
+    ['password_reset_tokens',
+      'DELETE FROM password_reset_tokens WHERE expires_at <= ?', now()],
     // Idempotency replays are only needed for safe retries (7 days);
     // AI cache entries are useless after their 6-hour TTL.
-    await db.prepare('DELETE FROM idempotency_keys WHERE created_at < ?')
-      .bind(Date.now() - 7 * 864e5).run();
-    await db.prepare('DELETE FROM username_tombstones WHERE expires_at <= ?')
-      .bind(Date.now()).run();
-    await db.prepare('DELETE FROM ai_cache WHERE created_at < ?')
-      .bind(Date.now() - 864e5).run();
-  } catch { /* aux tables may not exist yet on a pre-migration database */ }
+    ['idempotency_keys', 'DELETE FROM idempotency_keys WHERE created_at < ?',
+      Date.now() - 7 * 864e5],
+    ['username_tombstones',
+      'DELETE FROM username_tombstones WHERE expires_at <= ?', Date.now()],
+    ['ai_cache', 'DELETE FROM ai_cache WHERE created_at < ?',
+      Date.now() - 864e5],
+  ];
+  for (const [table, sql, cutoff] of jobs) {
+    try { await db.prepare(sql).bind(cutoff).run(); }
+    catch (e) { console.error(`purgeExpired: ${table} failed`, e); }
+  }
 }
 
-// --- schema: probe once per isolate, create ONLY what is missing ---
-// Audit-2 root cause: ensureSocialTables()/ensureAuxTables() ran a DDL
-// batch (ALTERs + CREATEs + backfill) on every cold isolate; concurrent
-// isolates contended on D1 writes and requests 500'd after long stalls,
-// and a 500'd POST had sometimes already written (retry = duplicate).
-// Now: one read-only sqlite_master probe per isolate. On a migrated DB
-// (live) nothing is missing, so the hot path runs ZERO DDL. On a fresh /
-// pre-migration DB only the missing pieces are created (idempotent), so
-// password login/signup/trips still work before migrations are run by
-// hand. migrations/0001–0004 remain the documented setup path.
-const SCHEMA_TABLES = {
-  auth_attempts: `CREATE TABLE IF NOT EXISTS auth_attempts (
-       id TEXT PRIMARY KEY, bucket TEXT NOT NULL, created_at INTEGER NOT NULL)`,
-  password_reset_tokens: `CREATE TABLE IF NOT EXISTS password_reset_tokens (
-       id TEXT PRIMARY KEY,
-       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       token_hash TEXT NOT NULL UNIQUE,
-       expires_at TEXT NOT NULL, used_at TEXT,
-       created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
-  friendships: `CREATE TABLE IF NOT EXISTS friendships (
-       id TEXT PRIMARY KEY,
-       requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       addressee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       status TEXT NOT NULL DEFAULT 'pending',
-       blocked_by TEXT,
-       created_at TEXT NOT NULL DEFAULT (datetime('now')),
-       responded_at TEXT)`,
-  trip_members: `CREATE TABLE IF NOT EXISTS trip_members (
-       trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       role TEXT NOT NULL DEFAULT 'member',
-       joined_at TEXT NOT NULL DEFAULT (datetime('now')),
-       PRIMARY KEY (trip_id, user_id))`,
-  trip_invites: `CREATE TABLE IF NOT EXISTS trip_invites (
-       id TEXT PRIMARY KEY,
-       trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-       inviter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       invitee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       status TEXT NOT NULL DEFAULT 'pending',
-       created_at TEXT NOT NULL DEFAULT (datetime('now')),
-       responded_at TEXT,
-       UNIQUE(trip_id, invitee_id))`,
-  trip_invite_links: `CREATE TABLE IF NOT EXISTS trip_invite_links (
-       id TEXT PRIMARY KEY,
-       trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-       token_hash TEXT NOT NULL UNIQUE,
-       created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       expires_at TEXT NOT NULL,
-       max_joins INTEGER NOT NULL DEFAULT 10,
-       join_count INTEGER NOT NULL DEFAULT 0,
-       revoked_at TEXT,
-       created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
-  notifications: `CREATE TABLE IF NOT EXISTS notifications (
-       id TEXT PRIMARY KEY,
-       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-       type TEXT NOT NULL,
-       actor_id TEXT REFERENCES users(id) ON DELETE SET NULL,
-       trip_id TEXT REFERENCES trips(id) ON DELETE CASCADE,
-       ref_id TEXT,
-       message TEXT NOT NULL,
-       is_read INTEGER NOT NULL DEFAULT 0,
-       created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
-  // Released usernames (changed/deleted) stay reserved for a cooldown so
-  // an impostor cannot immediately re-register a shared @link (audit-2).
-  username_tombstones: `CREATE TABLE IF NOT EXISTS username_tombstones (
-       username TEXT PRIMARY KEY,
-       former_user_id TEXT,
-       expires_at INTEGER NOT NULL)`,
-  // Profile picture: one small square image per user, stored in D1
-  // (no R2 bucket exists; client crops to 256px + compresses, server
-  // caps at 100KB and verifies magic bytes — see avatar section).
-  user_avatars: `CREATE TABLE IF NOT EXISTS user_avatars (
-       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-       mime TEXT NOT NULL, data BLOB NOT NULL,
-       updated_at INTEGER NOT NULL)`,
-  ai_cache: `CREATE TABLE IF NOT EXISTS ai_cache (
-       cache_key TEXT PRIMARY KEY, answer TEXT NOT NULL,
-       spots_json TEXT NOT NULL, created_at INTEGER NOT NULL)`,
-  // POST idempotency (audit-2): one row per (user, scope, client key).
-  // status 0 = claimed/in-progress; >0 = completed, response_json replays.
-  idempotency_keys: `CREATE TABLE IF NOT EXISTS idempotency_keys (
-       user_id TEXT NOT NULL, scope TEXT NOT NULL, idem_key TEXT NOT NULL,
-       status INTEGER NOT NULL DEFAULT 0, response_json TEXT,
-       created_at INTEGER NOT NULL,
-       PRIMARY KEY (user_id, scope, idem_key))`,
-};
-const SCHEMA_INDEXES = {
-  idx_auth_attempts_bucket:
-    'CREATE INDEX IF NOT EXISTS idx_auth_attempts_bucket ON auth_attempts(bucket, created_at)',
-  idx_reset_tokens_user:
-    'CREATE INDEX IF NOT EXISTS idx_reset_tokens_user ON password_reset_tokens(user_id)',
-  idx_users_username:
-    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username) WHERE username IS NOT NULL',
-  idx_friendships_pair:
-    `CREATE UNIQUE INDEX IF NOT EXISTS idx_friendships_pair
-       ON friendships(min(requester_id, addressee_id), max(requester_id, addressee_id))`,
-  idx_friendships_addressee:
-    'CREATE INDEX IF NOT EXISTS idx_friendships_addressee ON friendships(addressee_id, status)',
-  idx_friendships_requester:
-    'CREATE INDEX IF NOT EXISTS idx_friendships_requester ON friendships(requester_id, status)',
-  idx_trip_members_user:
-    'CREATE INDEX IF NOT EXISTS idx_trip_members_user ON trip_members(user_id)',
-  idx_trip_invites_invitee:
-    'CREATE INDEX IF NOT EXISTS idx_trip_invites_invitee ON trip_invites(invitee_id, status)',
-  idx_invite_links_trip:
-    'CREATE INDEX IF NOT EXISTS idx_invite_links_trip ON trip_invite_links(trip_id)',
-  idx_notifications_user:
-    'CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, created_at)',
-  idx_idempotency_created:
-    'CREATE INDEX IF NOT EXISTS idx_idempotency_created ON idempotency_keys(created_at)',
-};
-// Columns added by migration 0003 (ALTERs are not idempotent, so they run
-// only when the probe shows the column is actually absent).
-const SCHEMA_COLUMNS = [
-  ['users', 'username', 'ALTER TABLE users ADD COLUMN username TEXT'],
-  ['users', 'username_changed_at', 'ALTER TABLE users ADD COLUMN username_changed_at TEXT'],
-  ['expenses', 'paid_by_user_id', 'ALTER TABLE expenses ADD COLUMN paid_by_user_id TEXT'],
-  ['expenses', 'added_by_user_id', 'ALTER TABLE expenses ADD COLUMN added_by_user_id TEXT'],
-  ['settlements', 'created_by_user_id', 'ALTER TABLE settlements ADD COLUMN created_by_user_id TEXT'],
-  ['trip_people', 'user_id', 'ALTER TABLE trip_people ADD COLUMN user_id TEXT'],
-  ['trip_people', 'left_at', 'ALTER TABLE trip_people ADD COLUMN left_at TEXT'],
-  ['plan_items', 'created_by_user_id', 'ALTER TABLE plan_items ADD COLUMN created_by_user_id TEXT'],
-  ['trip_places', 'created_by_user_id', 'ALTER TABLE trip_places ADD COLUMN created_by_user_id TEXT'],
-  ['checklist_items', 'created_by_user_id', 'ALTER TABLE checklist_items ADD COLUMN created_by_user_id TEXT'],
+// --- schema check: read-only probe, NO runtime DDL (Batch B) ---
+// Root cause being removed: the schema used to live in two places —
+// migrations/*.sql AND ~160 lines of CREATE/ALTER duplicated here,
+// run whenever the probe found pieces missing. The copies drifted,
+// and fail-open shims hid the gaps. Now migrations are the single
+// source, applied by wrangler and recorded in d1_migrations; this
+// probe only verifies the objects the code actually uses exist.
+// Missing objects = fail fast (503, honest Bangla) instead of
+// half-working features. A complete schema without a ledger yet
+// (the pre-Batch-B live DB) works and reports 'ledger-pending'.
+const REQUIRED_MIGRATION = '0006_profile_avatar.sql';
+const REQUIRED_TABLES = [
+  'users', 'sessions', 'trips', 'trip_people', 'expenses', 'plan_items',
+  'trip_places', 'bookings', 'checklist_items', 'settlements',
+  'auth_attempts', 'password_reset_tokens', 'friendships', 'trip_members',
+  'trip_invites', 'trip_invite_links', 'notifications',
+  'username_tombstones', 'user_avatars', 'ai_cache', 'idempotency_keys',
 ];
-const schemaReadyFor = new WeakMap(); // db -> Promise (one probe per isolate)
-function ensureSchema(db) {
-  let pending = schemaReadyFor.get(db);
+const REQUIRED_COLUMNS = {
+  users: ['google_id', 'email_verified', 'username', 'username_changed_at'],
+  expenses: ['paid_by_user_id', 'added_by_user_id'],
+  settlements: ['created_by_user_id'],
+  trip_people: ['user_id', 'left_at'],
+  plan_items: ['created_by_user_id'],
+  trip_places: ['created_by_user_id'],
+  checklist_items: ['created_by_user_id'],
+};
+const schemaCheckFor = new WeakMap(); // db -> Promise<result> (once per isolate)
+function checkSchema(db) {
+  let pending = schemaCheckFor.get(db);
   if (!pending) {
     pending = (async () => {
-      const names = [...Object.keys(SCHEMA_TABLES), ...Object.keys(SCHEMA_INDEXES),
-        'users', 'expenses', 'settlements', 'trip_people',
-        'plan_items', 'trip_places', 'checklist_items'];
+      const names = [...REQUIRED_TABLES, 'd1_migrations'];
       const { results } = await db.prepare(
         `SELECT type, name, sql FROM sqlite_master
-         WHERE name IN (${names.map(() => '?').join(', ')})`).bind(...names).all();
-      const present = new Set(results.map((r) => r.name));
-      const tableSql = new Map(results.filter((r) => r.type === 'table')
-        .map((r) => [r.name, String(r.sql || '')]));
+         WHERE type = 'table' AND name IN (${names.map(() => '?').join(', ')})`)
+        .bind(...names).all();
+      const tables = new Map(results.map((r) => [r.name, String(r.sql || '')]));
       const missing = [];
-      // Columns first (idx_users_username needs users.username to exist).
-      for (const [table, column, sql] of SCHEMA_COLUMNS) {
-        const ddl = tableSql.get(table) || '';
-        if (!new RegExp(`\\b${column}\\b`).test(ddl)) missing.push(sql);
+      for (const t of REQUIRED_TABLES)
+        if (!tables.has(t)) missing.push(`table:${t}`);
+      for (const [table, columns] of Object.entries(REQUIRED_COLUMNS)) {
+        const ddl = tables.get(table);
+        if (!ddl) continue; // already reported as missing table
+        for (const column of columns)
+          if (!new RegExp(`\\b${column}\\b`).test(ddl))
+            missing.push(`column:${table}.${column}`);
       }
-      for (const [name, sql] of Object.entries(SCHEMA_TABLES))
-        if (!present.has(name)) missing.push(sql);
-      for (const [name, sql] of Object.entries(SCHEMA_INDEXES))
-        if (!present.has(name)) missing.push(sql);
-      // Backfill owner members only when trip_members was just created.
-      if (!present.has('trip_members'))
-        missing.push(`INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
-          SELECT id, user_id, 'owner' FROM trips`);
-      for (const sql of missing) {
-        try { await db.prepare(sql).run(); }
-        catch (e) {
-          // A racing isolate may have created it first — that is success.
-          if (!/duplicate column|already exists/i.test(String(e?.message || e))) throw e;
-        }
-      }
+      if (missing.length) return { ok: false, state: 'missing', missing };
+      if (!tables.has('d1_migrations'))
+        return { ok: true, state: 'ledger-pending', migration: null };
+      const row = await db.prepare(
+        'SELECT name FROM d1_migrations WHERE name = ?')
+        .bind(REQUIRED_MIGRATION).first();
+      return row
+        ? { ok: true, state: 'ok', migration: REQUIRED_MIGRATION }
+        : { ok: true, state: 'ledger-pending', migration: null };
     })();
-    schemaReadyFor.set(db, pending);
-    // A failed probe must not poison the isolate: retry on next request,
-    // but never fail THIS request over the probe itself (callers proceed;
-    // a genuinely missing table surfaces as its own error, and optional
-    // features like idempotency/AI-cache degrade gracefully).
-    pending.catch(() => { if (schemaReadyFor.get(db) === pending) schemaReadyFor.delete(db); });
+    schemaCheckFor.set(db, pending);
+    // Never cache a failure: if the migration is applied while this
+    // isolate lives, the next request re-probes and recovers without
+    // a redeploy. A probe error itself also propagates (honest 503
+    // from the caller), never silently proceeds.
+    pending.then((r) => {
+      if (!r.ok && schemaCheckFor.get(db) === pending) schemaCheckFor.delete(db);
+    }, () => {
+      if (schemaCheckFor.get(db) === pending) schemaCheckFor.delete(db);
+    });
   }
-  return pending.catch((e) => { console.error('schema probe failed', e); });
+  return pending;
 }
 
 // --- usernames (@friend code chosen by the user) ---
@@ -399,28 +309,31 @@ async function usernameTaken(db, username, exceptUserId = null) {
   if (row && row.id !== exceptUserId) return true;
   // Tombstone: a recently released username is not immediately reusable
   // by someone else (impostor @links). The former owner may reclaim it.
-  try {
-    const tomb = await db.prepare(
-      'SELECT former_user_id, expires_at FROM username_tombstones WHERE username = ?')
-      .bind(username).first();
-    if (tomb && tomb.expires_at > Date.now()
-        && (tomb.former_user_id === null
-          || tomb.former_user_id !== exceptUserId)) return true;
-  } catch { /* pre-0005 database: table not created yet */ }
+  // Fail-closed (Batch B): if the tombstone check itself errors, the
+  // error propagates and the username is NOT handed out. The old
+  // catch treated a broken check as "not taken" — exactly the
+  // impostor re-registration tombstones exist to stop.
+  const tomb = await db.prepare(
+    'SELECT former_user_id, expires_at FROM username_tombstones WHERE username = ?')
+    .bind(username).first();
+  if (tomb && tomb.expires_at > Date.now()
+      && (tomb.former_user_id === null
+        || tomb.former_user_id !== exceptUserId)) return true;
   return false;
 }
 async function tombstoneUsername(db, username, formerUserId) {
   if (!username) return;
-  try {
-    await db.prepare(
+  // No catch (Batch B): a failed tombstone must fail the operation
+  // that released the username, not report success while leaving the
+  // @link immediately re-registerable.
+  await db.prepare(
       `INSERT INTO username_tombstones (username, former_user_id, expires_at)
        VALUES (?, ?, ?)
        ON CONFLICT(username) DO UPDATE SET
          former_user_id = excluded.former_user_id,
          expires_at = excluded.expires_at`)
-      .bind(username, formerUserId || null,
-        Date.now() + USERNAME_TOMBSTONE_DAYS * 864e5).run();
-  } catch (e) { console.error('username tombstone failed', e); }
+    .bind(username, formerUserId || null,
+      Date.now() + USERNAME_TOMBSTONE_DAYS * 864e5).run();
 }
 
 // Notifications: ONLY friend request + trip invite (user decision), plus
@@ -637,35 +550,19 @@ async function ensureMemberPerson(db, tripId, user) {
   return { id, trip_id: tripId, name: user.name, user_id: user.id };
 }
 
-// google_id exists only after migrations/0002_google_auth.sql. Cache the check
-// briefly so Google login starts working soon after the migration is run,
-// without a redeploy.
-const googleColumnCache = new WeakMap();
-async function hasGoogleColumn(db) {
-  const cached = googleColumnCache.get(db);
-  if (cached && (cached.value || Date.now() - cached.at < 60000)) return cached.value;
-  let value = false;
-  try {
-    await db.prepare('SELECT google_id FROM users LIMIT 0').first();
-    value = true;
-  } catch { value = false; }
-  googleColumnCache.set(db, { value, at: Date.now() });
-  return value;
-}
-
+// has_password / has_google for the UI. Direct query, errors propagate
+// (Batch B): the old version probed for the google_id column and, on
+// ANY database error, silently reported has_password:true — a broken
+// DB looked like a healthy password account. The schema check at the
+// top of onRequest guarantees the columns exist.
 async function userFlags(db, userId) {
-  const flags = { has_password: true, has_google: false };
-  try {
-    const withGoogle = await hasGoogleColumn(db);
-    const row = await db.prepare(withGoogle
-      ? 'SELECT password_hash, google_id FROM users WHERE id = ?'
-      : 'SELECT password_hash FROM users WHERE id = ?').bind(userId).first();
-    if (row) {
-      flags.has_password = hasPassword(row);
-      flags.has_google = Boolean(row.google_id);
-    }
-  } catch { /* flags are advisory for the UI; never fail auth over them */ }
-  return flags;
+  const row = await db.prepare(
+    'SELECT password_hash, google_id FROM users WHERE id = ?')
+    .bind(userId).first();
+  return {
+    has_password: hasPassword(row),
+    has_google: Boolean(row?.google_id),
+  };
 }
 
 // --- rate limiting (D1, audit H1 + audit-2 hardening) ---
@@ -901,7 +798,6 @@ const authMsgRedirect = (msg, page = 'login') => redirect(`/?msg=${msg}#/${page}
 
 async function googleStart(request, env, db) {
   if (!googleConfigured(env)) return authMsgRedirect('google-setup');
-  if (!(await hasGoogleColumn(db))) return authMsgRedirect('google-migration');
   const state = randomToken();
   // PKCE (S256): verifier stays in an HttpOnly cookie, only its hash
   // goes to Google; the callback must present the verifier to exchange
@@ -930,7 +826,6 @@ async function googleCallback(request, env, db) {
   const clearPkce = 'oauth_pkce=; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
   const fail = (msg) => redirect(`/?msg=${msg}#/login`, {}, [clearState, clearPkce]);
   if (!googleConfigured(env)) return fail('google-setup');
-  if (!(await hasGoogleColumn(db))) return fail('google-migration');
 
   const googleClaim = await claimAttempt(db, `google:${clientIp(request)}`, 60, 3600e3);
   if (!googleClaim.ok) return fail('google-failed');
@@ -1468,12 +1363,30 @@ export async function onRequest(context) {
   }
 
   try {
-    await ensureSchema(db);
-    // ---------- public ----------
+    // Schema gate (Batch B): no runtime DDL, fail fast if a migration
+    // has not been applied. Health always answers so the state is
+    // visible; everything else 503s honestly instead of half-working.
+    let schema;
+    try {
+      schema = await checkSchema(db);
+    } catch (e) {
+      console.error('schema check failed', e);
+      if (route === '/health' && method === 'GET')
+        return json({ ok: false, schema: 'check-failed' }, 503);
+      return err('Database-এ সমস্যা হচ্ছে। একটু পরে আবার চেষ্টা করুন।', 503);
+    }
     if (route === '/health') {
       if (method !== 'GET') return methodNotAllowed('GET');
-      return json({ ok: true });
+      return schema.ok
+        ? json({ ok: true, schema: schema.state, migration: schema.migration })
+        : json({ ok: false, schema: schema.state, missing: schema.missing }, 503);
     }
+    if (!schema.ok) {
+      console.error('schema incomplete, migration not applied:', schema.missing);
+      return err('Website-এর database update এখনো বাকি (setup শেষ হয়নি)। '
+        + 'একটু পরে আবার চেষ্টা করুন।', 503);
+    }
+    // ---------- public ----------
     if (route === '/ai/chat') {
       if (method !== 'POST') return methodNotAllowed('POST');
       return await aiChat(request, env, db, body, ip);
@@ -1635,11 +1548,9 @@ export async function onRequest(context) {
         .bind(now(), row.user_id).run();
       await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
         .bind(await hashPassword(body.password), row.user_id).run();
-      // A reset proves email ownership; mark verified when 0002 has run.
-      try {
-        await db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?')
-          .bind(row.user_id).run();
-      } catch { /* pre-0002 database: column does not exist yet */ }
+      // A reset proves email ownership.
+      await db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?')
+        .bind(row.user_id).run();
       await releaseAttempt(db, resetClaim);
       // Force re-login everywhere after a password change.
       await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id).run();
@@ -1934,12 +1845,27 @@ export async function onRequest(context) {
       }
       if (await usernameTaken(db, username, user.id))
         return err('এই আইডি নাম আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);
+      // Update + tombstone of the old @link in ONE batch (Batch B):
+      // either both happen or neither, so a tombstone failure can no
+      // longer leave the old username released-but-unreserved while
+      // reporting success. Former owner may reclaim their old name.
+      const changeStmts = [
+        db.prepare('UPDATE users SET username = ?, username_changed_at = ? WHERE id = ?')
+          .bind(username, now(), user.id),
+      ];
+      if (row.username && row.username !== username) {
+        changeStmts.push(db.prepare(
+          `INSERT INTO username_tombstones (username, former_user_id, expires_at)
+           VALUES (?, ?, ?)
+           ON CONFLICT(username) DO UPDATE SET
+             former_user_id = excluded.former_user_id,
+             expires_at = excluded.expires_at`)
+          .bind(row.username, user.id,
+            Date.now() + USERNAME_TOMBSTONE_DAYS * 864e5));
+      }
       try {
-        await db.prepare('UPDATE users SET username = ?, username_changed_at = ? WHERE id = ?')
-          .bind(username, now(), user.id).run();
-        // Old @link stays reserved (former owner may reclaim it).
-        if (row.username && row.username !== username)
-          await tombstoneUsername(db, row.username, user.id);
+        if (typeof db.batch === 'function') await db.batch(changeStmts);
+        else for (const stmt of changeStmts) await stmt.run();
       } catch (e) {
         if (/unique/i.test(String(e?.message || e)))
           return err('এই আইডি নাম আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);

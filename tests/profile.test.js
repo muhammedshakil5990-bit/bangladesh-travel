@@ -17,8 +17,7 @@ test.before(async () => {
 function makeDb() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (const f of ['0001_init.sql', '0002_google_auth.sql'])
-    sqlite.exec(fs.readFileSync(path.join(ROOT, 'migrations', f), 'utf8'));
+  require('./db-helper.js').applyMigrations(sqlite);
   return {
     _sqlite: sqlite,
     prepare(sql) {

@@ -9,10 +9,9 @@
 -- 0003_friends.sql -> 0004_infra.sql (0002/0003 contain ALTER TABLE lines
 -- and are run-once; this file is not).
 --
--- Note: the API also self-heals missing tables at runtime (schema probe,
--- once per isolate — see ensureSchema in functions/api/[[route]].js), so
--- deploying before running this file does not break anything; running it
--- is still the documented, preferred path.
+-- Batch B: applied by wrangler (`npm run db:migrate:remote`) and
+-- recorded in the d1_migrations ledger. The API creates NO schema at
+-- runtime; apply migrations BEFORE deploying code that needs them.
 
 -- ছুটি AI shared answer cache (6-hour TTL enforced in code). Only
 -- standalone questions with no personal data are ever stored here.

@@ -5,10 +5,9 @@
 -- RUN ONCE: the ALTER TABLE lines fail with "duplicate column" on a
 -- second run (harmless; nothing is changed by the failed re-run).
 --
--- Note: the API also self-heals these at runtime (schema probe, once per
--- isolate — see ensureSchema in functions/api/[[route]].js), so deploying
--- before running this file does not break anything; running it is still
--- the documented, preferred path.
+-- Batch B: applied by wrangler (`npm run db:migrate:remote`) and
+-- recorded in the d1_migrations ledger. The API creates NO schema at
+-- runtime; apply migrations BEFORE deploying code that needs them.
 
 -- Released usernames (changed or account deleted) stay reserved for
 -- 180 days so an impostor cannot immediately re-register a shared

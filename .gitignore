@@ -11,6 +11,7 @@ node_modules/
 # Database dumps/exports may contain user data. Migrations stay tracked.
 *.sql
 !migrations/*.sql
+!scripts/seed-migration-ledger.sql
 *.dump
 *.sqlite
 *.sqlite3

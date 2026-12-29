@@ -14,7 +14,7 @@ Website-এর ঠিকানা হবে: `https://<আপনার-নাম
 |---|---|
 | Website | Vanilla HTML/CSS/JS (`public/`) — কোনো build step নেই |
 | Backend API | Cloudflare Pages Functions (`functions/api/`) |
-| Database | Cloudflare D1 (SQLite) — `migrations/0001_init.sql` |
+| Database | Cloudflare D1 (SQLite) — `migrations/*.sql`, wrangler ledger (`d1_migrations`) দিয়ে tracked |
 | Login | Email + password (PBKDF2 hash, HttpOnly session cookie) |
 | Live data | Open-Meteo আবহাওয়া · Frankfurter USD rate · Wikimedia ছবি (সব free, key লাগে না) |
 | Guide data | `public/data/spots.json` (research: ডিসেম্বর ২০২৬, দাম estimate) |
@@ -38,8 +38,19 @@ Website-এর ঠিকানা হবে: `https://<আপনার-নাম
 2. Dashboard → **Storage & Databases → D1** → **Create database** → নাম দিন `travel-db`।
 3. তৈরি হলে **database ID**-টা copy করে এই repo-র `wrangler.toml`-এ
    `PASTE-YOUR-D1-DATABASE-ID-HERE`-এর জায়গায় বসান, তারপর commit + push করুন।
-4. D1-এর **Console** tab-এ গিয়ে `migrations/0001_init.sql`-এর পুরো লেখাটা paste করে run করুন
-   (table গুলো তৈরি হয়ে যাবে)।
+4. নিজের computer থেকে সব migration চালান (table তৈরি + ledger-এ হিসাব):
+   ```bash
+   npm install
+   npx wrangler login
+   npm run db:migrate:remote
+   ```
+   ⚠️ **আগে থেকে চালু database থাকলে** (যেমন বর্তমান live `travel-db`, যেখানে
+   0001–0006 আগেই হাতে চালানো হয়েছে): আগে D1-এর **Console** tab-এ
+   `scripts/seed-migration-ledger.sql`-এর পুরো লেখাটা paste করে **একবার**
+   Execute করুন — এটা শুধু ledger-এ 0001–0006 "হয়ে গেছে" লিখে রাখে,
+   user/trip কিছুই ছোঁয় না। না করলে wrangler পুরনো migration আবার
+   চালাতে গিয়ে error দেবে। Seed না করা পর্যন্তও site চলবে
+   (`/api/health`-এ `schema: "ledger-pending"` দেখাবে)।
 
 ### ধাপ ৩: Cloudflare Pages-এ website চালু করুন
 1. Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**।
@@ -89,8 +100,8 @@ npm run dev
 | জিনিস | অবস্থা |
 |---|---|
 | Eye toggle, security header, CSRF, validation, rate limit, password policy, account মোছা | Deploy হলেই চালু ✅ |
-| Rate-limit + password-reset + AI cache + idempotency table | `migrations/0004_infra.sql` একবার চালান (নিচে); না চালালেও code নিজে শুধু missing table তৈরি করে নেয় ✅ |
-| Google login | নিচের ২টা কাজ লাগবে: 0002 migration + Google env var |
+| Database schema (সব table) | `npm run db:migrate:remote` — code নিজে কোনো table বানায় না; migration বাকি থাকলে API সৎ 503 দেয় |
+| Google login | Google env var লাগবে (নিচে); database migration সবার জন্যই লাগে |
 | Email দিয়ে password reset | Resend env var লাগবে (নিচে) |
 
 ### বন্ধু + Shared Trip
@@ -117,16 +128,21 @@ npm run dev
   সাথে auto-friend হয় — ব্লক/না-বলা/অপেক্ষমাণ অনুরোধ কখনো override হয় না।
   যোগ দেওয়ার আগে বাজেট দেখানো হয় না। চালু link ট্রিপপ্রতি সর্বোচ্চ ৫টা,
   link বানানো দিনে সর্বোচ্চ ২০টা।
-- Database: `migrations/0001`–`0006` হলো schema-র record। Code প্রতি isolate-এ
-  একবার শুধু schema **probe** করে (read-only) আর missing থাকলেই তৈরি করে —
-  চালু database-এ কোনো DDL চলে না (আগের প্রতি-cold-start DDL-এ মাঝে মাঝে
-  500 error হতো)। তবু নতুন migration এলে D1 Console-এ একবার চালিয়ে দেওয়াই নিয়ম।
+- Database: `migrations/*.sql`-ই schema-র একমাত্র record (Batch B)।
+  Wrangler pending migration চালিয়ে `d1_migrations` ledger-এ হিসাব রাখে
+  (`npm run db:migrate:remote`, কোনগুলো বাকি দেখতে
+  `npm run db:migrations:list:remote`)। **Code runtime-এ কোনো DDL চালায়
+  না** — শুধু read-only probe করে schema আছে কিনা; migration বাকি থাকলে
+  API সৎ 503 দেয়, অর্ধেক-চলা feature নয়। তাই নিয়ম: **আগে migration,
+  তারপর deploy।** নতুন migration যোগ করলে `functions/api/[[route]].js`-এর
+  `REQUIRED_MIGRATION` (+ নতুন table/column হলে `REQUIRED_TABLES`/
+  `REQUIRED_COLUMNS`)-ও হালনাগাদ করুন।
 - **প্রোফাইল পাতা**: বড় ছবি (নিজে বাছা বা Google ছবি, না থাকলে নামের
   প্রথম অক্ষর রঙিন গোলকে), নাম/@username/কবে থেকে আছেন, ট্রিপ-বন্ধু-খবরের
   সংখ্যা, নাম বদল, পাসওয়ার্ড বদল, Google যুক্ত অবস্থা, লগআউট, অ্যাকাউন্ট মোছা।
   ছবি browser-এ 256px বর্গ করে ছোট (WebP/JPEG) করে পাঠানো হয়; server
   magic-byte যাচাই + সর্বোচ্চ 100KB + SVG নিষেধ মেনে D1-তে রাখে
-  (`user_avatars` table, migration 0006, code নিজেও তৈরি করে) আর
+  (`user_avatars` table, migration 0006) আর
   `/api/avatar/<userId>?v=<সময়>` থেকে immutable cache-সহ দেয়। ছবি
   header, বন্ধু তালিকা, ট্রিপের সদস্য আর খবর-এ দেখা যায়।
 - Privacy policy: `/privacy` (Google OAuth consent screen-এ এই URL বসান)।
@@ -137,10 +153,10 @@ Password login তখনও পুরোপুরি চলবে।
 
 ### Google login চালু করা (একবারই)
 
-**ধাপ ১ — database update:** Cloudflare dashboard → **Storage & Databases → D1 →
-`travel-db` → Console** tab-এ `migrations/0002_google_auth.sql`-এর পুরো লেখা paste করে
-Execute করুন। এটা শুধু নতুন column/table **যোগ** করে — পুরনো user/trip কিছুই মুছবে না।
-**একবারই** চালাবেন; দ্বিতীয়বার “duplicate column name” error এলে বুঝবেন আগেই হয়ে গেছে।
+**ধাপ ১ — database update:** `npm run db:migrate:remote` চালান (আগে থেকে
+চালু database হলে তার আগে একবারের ledger seed — উপরে ধাপ ২ দেখুন)।
+Migration শুধু নতুন column/table **যোগ** করে — পুরনো user/trip কিছুই
+মুছবে না, আর ledger থাকায় একই migration দুইবার চলবে না।
 
 **ধাপ ২ — Google Cloud-এ OAuth client:**
 1. [console.cloud.google.com](https://console.cloud.google.com)-এ গিয়ে project বানান/বেছে নিন।
@@ -253,11 +269,11 @@ Home Screen)। ইনস্টল করা অ্যাপে বাটন ল
   lockfile-টা commit করুন, যাতে সবার কাছে একই wrangler version থাকে।
   (`.gitignore` lockfile আটকায় না; আটকায় `.dev.vars*`, `*.pem`, database dump `*.sql`
   — তবে `migrations/*.sql` tracked থাকে।)
-- Local-এ পুরো schema: `npm run db:schema:local` (0001 → 0002 → 0003 → 0004 → 0005 → 0006,
-  এই order-এ; 0002/0003/0005-এর ALTER লাইন run-once, 0004 বারবার চালানো নিরাপদ)।
-  Remote-এ শুধু নতুন migration (এখন 0004+0005+0006): `npm run db:migrate:remote` —
-  অথবা D1 Console-এ ফাইল দুটো paste করে Execute। Code নিজেও missing
-  table/column তৈরি করে নেয় (self-heal), তাই migration না চালালেও site ভাঙে না।
+- Local-এ পুরো schema: `npm run db:schema:local` (= `wrangler d1 migrations
+  apply travel-db --local`)। Remote-এ: `npm run db:migrate:remote` — শুধু
+  pending migration গুলোই চলবে, ledger-এ হিসাব থাকবে। **আগে migration,
+  তারপর deploy** — code নিজে missing table/column বানায় না, migration
+  বাকি থাকলে API 503 দেবে (`/api/health`-এ কোনটা missing দেখা যাবে)।
 - **JS/CSS বদলালে** `npm run version-assets` চালান: HTML-এ
   `app.js?v=<hash>` জাতীয় content-hash বসে, যাতে পুরনো cached JS-এর সাথে
   নতুন HTML মিশে পাতা ভাঙতে না পারে। একই script `public/sw.js`-এর

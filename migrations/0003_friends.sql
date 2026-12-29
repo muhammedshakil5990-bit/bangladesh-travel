@@ -1,12 +1,10 @@
 -- Friend + Shared Trip (username friend code, friendships, trip members,
 -- invites, invite links, notifications).
 --
--- NOTE: the API auto-creates all of this on first use (ensureSocialTables in
--- functions/api/[[route]].js), exactly like the rate-limit tables in 0002.
--- Running this file manually is NOT required; it is the schema of record.
--- If you do run it in the D1 Console, run it once — the ALTER TABLE lines
--- fail with "duplicate column name" if the API already applied them, which
--- simply means everything is already in place. All changes are additive.
+-- Batch B: applied by wrangler (`npm run db:migrate:remote`) and
+-- recorded in the d1_migrations ledger. The API creates NO schema at
+-- runtime; until migrations are applied it fails fast with 503.
+-- All changes are additive.
 
 ALTER TABLE users ADD COLUMN username TEXT;
 ALTER TABLE users ADD COLUMN username_changed_at TEXT;

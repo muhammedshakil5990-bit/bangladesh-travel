@@ -12,9 +12,9 @@
 -- A rebuild to make it nullable was rejected: DROP TABLE users with foreign
 -- keys enforced would cascade-delete sessions/trips in D1.
 --
--- The two new tables are ALSO auto-created by the API code
--- (CREATE TABLE IF NOT EXISTS), so rate limiting + password reset work even
--- before this file is run. Only Google login needs this migration.
+-- Batch B: applied by wrangler (`npm run db:migrate:remote`) and
+-- recorded in the d1_migrations ledger. The API creates NO schema at
+-- runtime; until this migration is applied it fails fast with 503.
 
 -- Google account link. NULL for password-only accounts.
 ALTER TABLE users ADD COLUMN google_id TEXT;

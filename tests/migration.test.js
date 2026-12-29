@@ -74,3 +74,43 @@ test('0002 is run-once: a second run fails on duplicate column (documented)', ()
   // Data is still intact after the failed re-run.
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 1);
 });
+
+/* ---------- Batch B: migration ledger ---------- */
+
+test('ledger seed: records 0001-0006, idempotent, touches no user data', () => {
+  const { applyMigrations, MIGRATION_FILES, LEDGER_SEED } = require('./db-helper.js');
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  applyMigrations(db, { ledger: false }); // live DB before the seed
+  db.prepare('INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, ?)')
+    .run('u1', 'Shakil', 'shakil@example.com', 'pbkdf2$100000$c2FsdA==$aGFzaA==');
+  db.exec(LEDGER_SEED);
+  db.exec(LEDGER_SEED); // re-run must be a no-op, not an error
+  const names = db.prepare('SELECT name FROM d1_migrations ORDER BY id')
+    .all().map((r) => r.name);
+  assert.deepEqual(names, MIGRATION_FILES);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 1);
+});
+
+test('fresh DB: all migrations in order + ledger, trip_members backfilled', () => {
+  const { applyMigrations } = require('./db-helper.js');
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  // Seed data between 0001 and the rest, like the real live history.
+  db.exec(sql('0001_init.sql'));
+  db.prepare('INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, ?)')
+    .run('u1', 'Shakil', 'shakil@example.com', 'pbkdf2$100000$c2FsdA==$aGFzaA==');
+  db.prepare('INSERT INTO trips (id, user_id, name, budget) VALUES (?, ?, ?, ?)')
+    .run('t1', 'u1', 'Saint Martin', 24000);
+  for (const f of ['0002_google_auth.sql', '0003_friends.sql',
+    '0004_infra.sql', '0005_tombstone_creator.sql',
+    '0006_profile_avatar.sql']) db.exec(sql(f));
+  db.exec(require('./db-helper.js').LEDGER_SEED);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM trips').get().n, 1);
+  const member = db.prepare(
+    'SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?')
+    .get('t1', 'u1');
+  assert.equal(member.role, 'owner');
+  assert.equal(
+    db.prepare('SELECT COUNT(*) AS n FROM d1_migrations').get().n, 6);
+});
