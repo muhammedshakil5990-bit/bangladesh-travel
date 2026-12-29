@@ -85,6 +85,10 @@ test('service worker: API never cached, offline fallback, update flow', () => {
   // Navigations network-first with shell + offline fallback.
   assert.match(sw, /request\.mode === 'navigate'/);
   assert.match(sw, /\/offline\.html/);
+  // Google Fonts pass through: worker fetch of font CSS hits CSP
+  // connect-src and fails in console; stylesheet load is style-src.
+  assert.match(sw, /fonts\.googleapis\.com'[\s\S]{0,120}return;/);
+  assert.doesNotMatch(sw, /fonts\.googleapis\.com[\s\S]{0,200}respondWith/);
   // Guide data stale-while-revalidate; versioned assets cache-first.
   assert.match(sw, /startsWith\('\/data\/'\)/);
   assert.match(sw, /searchParams\.has\('v'\)/);

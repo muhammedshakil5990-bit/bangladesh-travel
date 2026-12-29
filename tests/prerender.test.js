@@ -92,8 +92,8 @@ test('audit-2 batch 3: homepage static fallback + noscript links, 404/privacy SE
   for (const spot of spots)
     assert.ok(index.includes(`href="/spot/${spot.id}"`), spot.id + ' linked from home');
   assert.ok(!index.includes('wght@400;600'), 'home font 600 dropped');
-  assert.ok(index.includes('Saint_Martin_%286%29.jpg/960px-'), 'hero preload');
-  assert.ok(index.includes('1068px'), 'hero sizes capped at container');
+  assert.ok(!index.includes('rel="preload" as="image"'), 'no unused hero preload on hash routes');
+  assert.ok(fs.readFileSync(path.join(pub, 'js/app.js'), 'utf8').includes('1068px'), 'hero sizes capped at container');
   const notFound = fs.readFileSync(path.join(pub, '404.html'), 'utf8');
   assert.ok(!notFound.includes('rel="canonical"'), '404 has no canonical');
   assert.ok(notFound.includes('noindex'), '404 noindex');

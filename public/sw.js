@@ -14,12 +14,13 @@
  * - Navigations are network-first (fresh HTML online), falling back to
  *   the cached shell, then /offline.html.
  * - Guide data is network-first (status must never render stale);
- *   photos/fonts cache-first with a size cap.
+ *   photos cache-first with a size cap; Google Fonts pass through
+ *   untouched (worker fetch of font CSS is blocked by CSP connect-src).
  * - Install is atomic: any missing shell asset (incl. a maintenance
  *   503) fails the install, keeping one consistent old version.
  */
 /* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
-const CACHE_VERSION = '18172f8f03';
+const CACHE_VERSION = '6dd908910f';
 const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=7142a60d1e","/js/logic.js?v=3ed7db6340","/js/app.js?v=11555f6d83","/assets/chhuti-ai.svg?v=723941aa72","/data/spots-index.json"];
 /* version-assets:end */
 const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
@@ -165,12 +166,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* Fonts. */
+  /* Google Fonts: pass through, never intercept. Fetching the font CSS
+     from the worker turned it into a connect-src fetch, which CSP
+     blocks (console ERR_FAILED) even though style-src allows it as a
+     stylesheet. The browser HTTP cache handles fonts fine. */
   if (url.hostname === 'fonts.googleapis.com'
-      || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(staleWhileRevalidate(request, DATA_CACHE));
-    return;
-  }
+      || url.hostname === 'fonts.gstatic.com') return;
 
   /* Everything else same-origin: stale-while-revalidate. Cross-origin
      live data (weather, USD, gallery API) is left to the network. */

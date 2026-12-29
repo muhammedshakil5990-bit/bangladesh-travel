@@ -24,13 +24,9 @@
      commons.wikimedia.org serves the spot gallery API + some photos. -->
 <link rel="preconnect" href="https://thumb.wikimedia.org">
 <link rel="preconnect" href="https://commons.wikimedia.org">
-<!-- Hero photo (Saint Martin, chosen in app.js renderHome). Preloaded here
-     because the <img> is only created after JS + spots-index.json load.
-     If the hero spot/photo changes in spots.json, update these URLs too. -->
-<link rel="preload" as="image" fetchpriority="high"
-  href="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg"
-  imagesrcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/500px-Saint_Martin_%286%29.jpg 500w, https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/960px-Saint_Martin_%286%29.jpg 960w, https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Saint_Martin_%286%29.jpg/1280px-Saint_Martin_%286%29.jpg 1280w"
-  imagesizes="(max-width: 719px) 100vw, (max-width: 1132px) calc(100vw - 32px), 1068px">
+<!-- No hero image preload: index.html serves every hash route, so the
+     Saint Martin preload was unused (console warning + wasted bytes) on
+     non-home landings. Hero img keeps fetchpriority=high + preconnect. -->
 <!-- Only 400/700 (audit-2: 600 dropped, ~48KB less; labels use 700). -->
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/styles.css?v=7142a60d1e">
