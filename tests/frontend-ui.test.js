@@ -20,7 +20,7 @@ const L = require('../public/js/logic.js');
 const block = app.match(
   /\/\* pure-helpers:start[\s\S]*?\*\/([\s\S]*?)\/\* pure-helpers:end/)[1];
 const H = { ...L, isClosedSpot: L.isClosed,
-  ...new Function(block + `; return { sourceName, mapLinks, bookingUrl, bookingExampleDates, nearbySpots };`)() };
+  ...new Function(block + `; return { sourceName, mapLinks, bookingUrl, bookingExampleDates, nearbySpots, chatLinkifyHtml };`)() };
 
 test('search: Cox Bazar / aliases / Bangla variants match', () => {
   assert.ok(H.spotMatchesSearch(
@@ -330,4 +330,102 @@ test('mini-spot overlap fix: basis under name, price column price-only', () => {
   assert.match(css, /\.mini-spot strong\{overflow-wrap:break-word\}/);
   // Tablet half-width preview: price under name too.
   assert.match(css, /@media\(min-width:720px\) and \(max-width:899px\)\{\s*\.mini-spot\{grid-template-columns:64px minmax\(0,1fr\)\}/);
+});
+
+test('chat audit: sync polling, races, stable client_id, mark-read rules', () => {
+  // Sync endpoint with ids cap + after cursor; graceful fallback.
+  assert.match(app, /messages\/sync/);
+  assert.match(app, /ids: st\.messages\.slice\(-200\)\.map/);
+  assert.match(app, /after: last \? last\.id : null/);
+  assert.match(app, /fall back to the/);
+  // In-flight poll guard + per-state capture (no trip contamination).
+  assert.match(app, /if \(st\.polling \|\| !st\.loaded/);
+  assert.match(app, /const isCurrent = \(\) => chatState === st/);
+  assert.match(app, /chatCache = new Map/);
+  // Stable client_id per draft (lost response retry dedupes).
+  assert.match(app, /st\.pendingClient\.text !== text/);
+  assert.match(app, /client_id: st\.pendingClient\.id/);
+  // Composer disabled until initial load; error has retry.
+  assert.match(app, /\$\{st\.loaded \? '' : 'disabled'\}/);
+  assert.match(app, /id="chatRetry"/);
+  // Edit reset on redraw + cancel + draft preservation.
+  assert.match(app, /st\.editingId = null;\s*st\.unreadAtOpen/);
+  assert.match(app, /id="chatEditCancel"/);
+  assert.match(app, /st\.savedDraft = input\.value/);
+  assert.match(app, /if \(!st\.editingId\) st\.draft = input\.value/);
+  // Typed-during-send is not erased.
+  assert.match(app, /input\.value\.startsWith\(raw\)/);
+  // Scroll-to-bottom marks read; markRead guards + rollback.
+  assert.match(app, /if \(nearBottom\(\)\) \{ newBtn\.hidden = true; markRead\(\); \}/);
+  assert.match(app, /!st\.loaded \|\| !isCurrent\(\) \|\| document\.hidden \|\| !nearBottom\(\)/);
+  assert.match(app, /setTabBadge\(prevTripUnread\)/);
+  // Solo invite works fullscreen (hash to members tab).
+  assert.match(app, /location\.hash = `#\/trip\/\$\{tripId\}\?tab=more`/);
+  // Navigation + badge sequence tokens; logout invalidates.
+  assert.match(app, /const nav = \+\+navSeq/);
+  assert.match(app, /const seq = \+\+unreadSeq/);
+  assert.match(app, /unreadSeq\+\+; inboxSeq\+\+/);
+  // Inbox live refresh, guarded.
+  assert.match(app, /inboxTimer = setInterval\(\(\) => load\(false\), 8000\)/);
+  assert.match(app, /function stopInboxPolling/);
+  // visualViewport cleanup + pinch guard + no forced scroll.
+  assert.match(app, /removeEventListener\('resize', st\.vvHandler\)/);
+  assert.match(app, /\(vv\.scale \|\| 1\) <= 1\.01/);
+  assert.match(app, /if \(kb && wasBottom\) scrollBottom\(\)/);
+  // Whole composer area lifts via wrap padding.
+  assert.match(app, /wrap\.style\.paddingBottom = kb \? kb \+ 'px' : ''/);
+  assert.match(app, /class="chat-composer-area"/);
+  // Cached messages shown on re-entry.
+  assert.match(app, /if \(st\.messages\.length\)\s*renderMessages/);
+  // Grouping cap + invalid timestamp + Dhaka timezone everywhere.
+  assert.match(app, /groupRun < 9/);
+  assert.match(app, /chatValidMs/);
+  assert.match(app, /timeZone: 'Asia\/Dhaka'/);
+  assert.doesNotMatch(app, /toDateString\(\) === today/);
+  // Badge 99+ cap.
+  assert.match(app, /badgeLabel = \(n\) => Number\(n\) > 99 \? '৯৯\+'/);
+  // Broken avatar falls back to a same-size initial.
+  assert.match(app, /data-avatar-name/);
+  assert.match(app, /ava\.textContent = avatarInitial\(nm\)/);
+});
+
+test('chat audit: minimal UI — header/inbox/empty/tabs, flex layout CSS', () => {
+  const index = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  // Header icon-only SVG chat/bell, no emoji, no labels.
+  assert.match(app, /CHAT_SVG/); assert.match(app, /BELL_SVG/);
+  assert.doesNotMatch(app, /bell-label">চ্যাট|bell-label">খবর/);
+  assert.match(css, /\.bell-btn\{width:44px;height:44px/);
+  assert.match(css, /@media\(max-width:640px\)\{\.auth-area\{min-width:96px\}\}/);
+  assert.match(css, /\.mobile-menu \.bell-badge\{position:static;margin-left:auto\}/);
+  // Menu + footer trust plain text in index.html.
+  assert.doesNotMatch(index, /💬 চ্যাট|🔔 খবর|👤 প্রোফাইল/);
+  assert.doesNotMatch(index, /🧭 ৮৪টি|🌦️ সরাসরি|🧳 ফ্রি ট্রিপ/);
+  assert.match(css, /\.footer-trust li\{background:none;border:none/);
+  // Inbox title plain, full-bleed rows, no card chrome.
+  assert.match(app, /<h1 class="page-title">চ্যাট<\/h1>/);
+  assert.doesNotMatch(app, /💬 চ্যাট/);
+  assert.match(css, /\.chat-inbox\{[^}]*border:none;[^}]*margin:8px -16px 0\}/);
+  // Empty state one line, no 👋/chips.
+  assert.match(app, /এখনো কোনো কথা হয়নি। প্রথম message-টা লিখুন।/);
+  assert.doesNotMatch(app, /chat-chips|data-chip/);
+  // Flex layout, no magic chat heights, single safe-area.
+  assert.match(css, /body\.chat-open main\{display:flex;flex-direction:column;\s*height:calc\(100dvh - var\(--topbar-h\)\)/);
+  assert.doesNotMatch(css, /chat-wrap\{height:calc\(100dvh - (178|190|270|300)px\)/);
+  assert.match(css, /body\.chat-fullscreen \.chat-composer-area\{\s*padding-bottom:env\(safe-area-inset-bottom\)\}/);
+  // ভ্রমা clearance: inbox padding + lifted bubble on trip chat.
+  assert.match(css, /body\.no-footer main\{padding-bottom:calc\(96px/);
+  assert.match(css, /body\.chat-open \.ai-bubble\{bottom:calc\(148px/);
+  // dir=auto on message text.
+  assert.match(app, /class="chat-text" dir="auto"/);
+});
+
+test('chat linkify: safe URLs only, punctuation outside, XSS escaped', () => {
+  assert.equal(H.chatLinkifyHtml('দেখুন https://example.com/a?b=1, ঠিক আছে'),
+    'দেখুন <a href="https://example.com/a?b=1" target="_blank" rel="noopener noreferrer">https://example.com/a?b=1</a>, ঠিক আছে');
+  assert.equal(H.chatLinkifyHtml('<script>alert(1)</script>'),
+    '&lt;script&gt;alert(1)&lt;/script&gt;');
+  assert.doesNotMatch(H.chatLinkifyHtml('javascript:alert(1)'), /<a /);
+  assert.doesNotMatch(H.chatLinkifyHtml('https://x.com/"><svg>'), /<svg>/);
+  assert.match(H.chatLinkifyHtml('(https://example.com/x)'),
+    /href="https:\/\/example\.com\/x"/);
 });

@@ -2446,7 +2446,8 @@ export async function onRequest(context) {
                     AND msg.deleted_at IS NULL AND msg.sender_id != ?
                     AND msg.created_at > COALESCE((SELECT last_read_at FROM trip_message_reads r
                       WHERE r.trip_id = t.id AND r.user_id = ?), 0)) AS chat_unread,
-                  (SELECT CASE WHEN msg.deleted_at IS NOT NULL THEN 'মোছা message'
+                  (SELECT CASE WHEN msg.deleted_at IS NOT NULL
+                      THEN msg.sender_name || ': মোছা message'
                     ELSE msg.sender_name || ': ' || substr(msg.body, 1, 80) END
                     FROM trip_messages msg WHERE msg.trip_id = t.id
                     ORDER BY msg.created_at DESC, msg.id DESC LIMIT 1) AS last_message,
@@ -2815,6 +2816,64 @@ export async function onRequest(context) {
         }
         const row = await db.prepare(`${msgSelect} WHERE msg.id = ?`).bind(id).first();
         return json({ message: shapeMsg(row) }, 201);
+      }
+      if (seg.length === 4 && seg[3] === 'sync' && method === 'POST') {
+        // Polling refresh (audit High 3): GET ?after= only ever returns
+        // NEW messages, so edits/deletes/read ticks on already-loaded
+        // messages never reached other members. The client sends the
+        // ids it currently shows (max 200) plus its newest-message
+        // cursor; we return the current version of those ids (deleted
+        // ones as body:null tombstones, read_count current) merged
+        // with anything newer than the cursor, oldest first.
+        // Member-only via tripAccess above (outsider = 404). Ids that
+        // belong to another trip (or don't exist) are silently omitted
+        // — never leaked, and a stale id cannot break the poll.
+        const ids = body.ids === undefined ? [] : body.ids;
+        if (!Array.isArray(ids) || ids.length > 200
+            || ids.some((id) => typeof id !== 'string' || !id || id.length > 128))
+          return err('message-এর তালিকা ঠিক নয়।');
+        const afterId = body.after === undefined ? null : body.after;
+        if (afterId !== null
+            && (typeof afterId !== 'string' || !afterId || afterId.length > 128))
+          return err('message-এর তালিকা ঠিক নয়।');
+        const byId = new Map();
+        const wanted = [...new Set(ids)];
+        // Chunked IN lists: D1 caps bound parameters per query well
+        // below 200, so one placeholder per id would fail at the cap.
+        for (let i = 0; i < wanted.length; i += 50) {
+          const chunk = wanted.slice(i, i + 50);
+          const rows = (await db.prepare(
+            `${msgSelect} WHERE msg.trip_id = ?
+              AND msg.id IN (${chunk.map(() => '?').join(',')})`)
+            .bind(tripId, ...chunk).all()).results;
+          for (const r of rows) byId.set(r.id, r);
+        }
+        let hasMore = false;
+        if (afterId) {
+          const ref = await db.prepare(
+            'SELECT created_at FROM trip_messages WHERE id = ? AND trip_id = ?')
+            .bind(afterId, tripId).first();
+          if (!ref) return err('message পাওয়া যায়নি।', 404);
+          // Oldest-first page (unlike GET's newest page): if more than
+          // 200 arrived while away, has_more tells the client to poll
+          // again from the last returned id — no gap in the middle.
+          const rows = (await db.prepare(
+            `${msgSelect} WHERE msg.trip_id = ?
+              AND (msg.created_at > ? OR (msg.created_at = ? AND msg.id > ?))
+             ORDER BY msg.created_at ASC, msg.id ASC LIMIT 201`)
+            .bind(tripId, ref.created_at, ref.created_at, afterId).all()).results;
+          hasMore = rows.length > 200;
+          for (const r of rows.slice(0, 200)) byId.set(r.id, r);
+        }
+        const messages = [...byId.values()]
+          .sort((a, b) => (a.created_at - b.created_at)
+            || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+          .map(shapeMsg);
+        const myRead = await db.prepare(
+          'SELECT last_read_at FROM trip_message_reads WHERE trip_id = ? AND user_id = ?')
+          .bind(tripId, user.id).first();
+        return json({ messages, has_more: hasMore,
+          my_last_read_at: myRead?.last_read_at || 0 });
       }
       if (seg.length === 4 && seg[3] === 'read' && method === 'POST') {
         await db.prepare(

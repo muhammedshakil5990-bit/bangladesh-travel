@@ -16,7 +16,8 @@ const api = fs.readFileSync(
 const fn = (name, next) => app.split(`function ${name}`)[1].split(next)[0];
 
 test('trip tabs: সারাংশ·খরচ·প্ল্যান·চ্যাট·সদস্য order, values unchanged', () => {
-  assert.match(app, /const tabs = \[\['budget','📊','সারাংশ'\],\['expenses','🧾','খরচ'\],\['plan','🗓️','প্ল্যান'\],\['chat','💬','চ্যাট'\],\['more','👥','সদস্য'\]\]/);
+  assert.match(app, /const tabs = \[\['budget','সারাংশ'\],\['expenses','খরচ'\],\['plan','প্ল্যান'\],\['chat','চ্যাট'\],\['more','সদস্য'\]\]/);
+  assert.doesNotMatch(app, /\['chat','💬'/);
   assert.match(app, /role="tablist"/);
   assert.match(app, /role="tab" data-tab=/);
   assert.match(app, /aria-selected=/);
@@ -89,11 +90,29 @@ test('members tab: members+people+danger zone only', () => {
   assert.doesNotMatch(more, /id="addBooking"|id="addCheck"|id="tripNotes"/);
 });
 
-test('chat: date separators, 44px actions, solo hint, no duplicate head', () => {
+test('chat: minimal — date sep, solo hint, ⋯ menu, no emoji chrome', () => {
   assert.doesNotMatch(app, /chat-head/);
   assert.match(app, /chat-date-sep/);
   assert.match(app, /বন্ধু যোগ করলে এখানে কথা হবে/);
   assert.match(css, /\.chat-act\{min-width:44px;min-height:44px\}/);
+  // No emoji button/row, no per-message ✏️/🗑️ row: edit/delete in ⋯.
+  assert.doesNotMatch(app, /chatEmoji|chat-emoji|data-emoji/);
+  assert.doesNotMatch(css, /chat-emoji/);
+  assert.match(app, /class="chat-menu"/);
+  assert.match(app, /aria-label="নিজের message-এর অপশন">⋯</);
+  assert.doesNotMatch(app, /data-edit=.*✏️|data-del=.*🗑️/);
+  assert.match(app, /15 \* 60e3/); // edit window kept
+  // Plain bubbles, no wallpaper/shadow/tail/min-width hack.
+  assert.match(css, /\.chat-bubble\{background:var\(--surface\);border:1px solid var\(--line\);\s*border-radius:14px;padding:8px 12px;min-width:0;box-shadow:none\}/);
+  assert.doesNotMatch(css, /radial-gradient\(circle at 20% 10%/);
+  assert.doesNotMatch(css, /width:74px/);
+  // Composer textarea escapes the global 84px min-height leak.
+  assert.match(css, /\.chat-form textarea\{[^}]*min-height:46px/);
+  // Meta/ticks: 12px, AA-dark colours, honest read-by-N label.
+  assert.match(css, /\.chat-meta\{[^}]*font-size:12px[^}]*color:#3D5566/);
+  assert.match(css, /\.chat-ticks\.read\{color:#006B3F\}/);
+  assert.match(app, /জন পড়েছেন/);
+  assert.match(app, /সবাই পড়েছেন/);
 });
 
 test('friends order: username, incoming, add form, friends, outgoing, blocked', () => {

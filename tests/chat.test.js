@@ -241,6 +241,86 @@ test('trip chat: trip delete removes chat; account delete anonymises', async () 
     'SELECT COUNT(*) AS n FROM trip_messages').get().n, 0);
 });
 
+test('trip chat sync: edits/deletes/read ticks refresh, outsider 404, no cross-trip leak', async () => {
+  const db = makeDb();
+  const { owner, member, outsider, trip } = await sharedTrip(db);
+  const sync = (cookie, body) =>
+    call(db, 'POST', `/trips/${trip.id}/messages/sync`, { cookie, body });
+  // Outsider: same 404 as a missing trip, even with valid-looking ids.
+  assert.equal((await sync(outsider.cookie, { ids: [], after: null })).status, 404);
+  assert.equal((await call(db, 'POST', `/trips/${trip.id}/messages/sync`,
+    { body: { ids: [] } })).status, 401);
+  // Validation: ids must be an array of at most 200 strings; after a
+  // string id or null.
+  assert.equal((await sync(owner.cookie, { ids: 'x' })).status, 400);
+  assert.equal((await sync(owner.cookie, { ids: [123] })).status, 400);
+  assert.equal((await sync(owner.cookie,
+    { ids: Array.from({ length: 201 }, (_, i) => `id-${i}`) })).status, 400);
+  assert.equal((await sync(owner.cookie, { ids: [], after: 123 })).status, 400);
+  // Empty sync is a valid poll (nothing loaded yet).
+  const empty = await sync(owner.cookie, { ids: [], after: null });
+  assert.equal(empty.status, 200, JSON.stringify(empty.data));
+  assert.deepEqual(empty.data.messages, []);
+  assert.equal(empty.data.has_more, false);
+  assert.equal(empty.data.my_last_read_at, 0);
+
+  const m1 = (await call(db, 'POST', `/trips/${trip.id}/messages`,
+    { cookie: owner.cookie, body: { body: 'আগের লেখা' } })).data.message;
+  const m2 = (await call(db, 'POST', `/trips/${trip.id}/messages`,
+    { cookie: member.cookie, body: { body: 'এটা মুছবো' } })).data.message;
+  // Pin created_at so the after-cursor order is deterministic
+  // (same-millisecond sends tie-break on random uuid ids).
+  db._sqlite.prepare('UPDATE trip_messages SET created_at = ? WHERE id = ?')
+    .run(Date.now() - 2000, m1.id);
+  db._sqlite.prepare('UPDATE trip_messages SET created_at = ? WHERE id = ?')
+    .run(Date.now() - 1000, m2.id);
+  // A message in a different trip must never leak through ids/after.
+  const otherTrip = await makeTrip(db, owner, { name: 'অন্য ট্রিপ' });
+  const secret = (await call(db, 'POST', `/trips/${otherTrip.id}/messages`,
+    { cookie: owner.cookie, body: { body: 'অন্য ট্রিপের গোপন কথা' } })).data.message;
+
+  // Read tick: unread before member marks read, read_count 1 after.
+  let res = await sync(owner.cookie, { ids: [m1.id], after: null });
+  assert.equal(res.data.messages[0].read_count, 0);
+  await call(db, 'POST', `/trips/${trip.id}/messages/read`,
+    { cookie: member.cookie, body: {} });
+  // Edit + delete after the client loaded them; then a brand-new
+  // message arrives beyond the client's cursor (m2).
+  await call(db, 'PATCH', `/trips/${trip.id}/messages/${m1.id}`,
+    { cookie: owner.cookie, body: { body: 'বদলানো লেখা' } });
+  await call(db, 'DELETE', `/trips/${trip.id}/messages/${m2.id}`,
+    { cookie: member.cookie });
+  const m3 = (await call(db, 'POST', `/trips/${trip.id}/messages`,
+    { cookie: member.cookie, body: { body: 'নতুন message' } })).data.message;
+
+  res = await sync(owner.cookie,
+    { ids: [m1.id, m2.id, secret.id, 'no-such-id', m1.id], after: m2.id });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.deepEqual(res.data.messages.map((m) => m.id), [m1.id, m2.id, m3.id],
+    'edited + tombstone + after-cursor new, deduped, oldest first, no leak');
+  const [edited, tombstone, fresh] = res.data.messages;
+  assert.equal(edited.body, 'বদলানো লেখা');
+  assert.ok(edited.edited_at);
+  assert.equal(edited.read_count, 1, 'read tick refreshed by sync');
+  assert.equal(tombstone.deleted, true);
+  assert.equal(tombstone.body, null);
+  assert.equal(fresh.body, 'নতুন message');
+  assert.equal(typeof res.data.my_last_read_at, 'number');
+  // after cursor from another trip: 404, same as GET ?after=.
+  assert.equal((await sync(owner.cookie, { ids: [], after: secret.id })).status, 404);
+
+  // Inbox preview: latest message deleted -> sender + deleted context,
+  // never the deleted body.
+  const m4 = (await call(db, 'POST', `/trips/${trip.id}/messages`,
+    { cookie: member.cookie, body: { body: 'গোপন মুছে ফেলবো' } })).data.message;
+  await call(db, 'DELETE', `/trips/${trip.id}/messages/${m4.id}`,
+    { cookie: member.cookie });
+  const trips = await call(db, 'GET', '/trips', { cookie: owner.cookie });
+  const row = trips.data.trips.find((t) => t.id === trip.id);
+  assert.equal(row.last_message, 'Rakib: মোছা message');
+  assert.ok(!row.last_message.includes('গোপন'));
+});
+
 test('header chat entry + inbox + full-screen chat wiring', () => {
   const app = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'public/css/styles.css'), 'utf8');

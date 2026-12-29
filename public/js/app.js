@@ -26,6 +26,9 @@ const DAY_LABELS_BN = { 'First Day':'প্রথম দিন', 'Second Day':'�
 const dayLabelBn = (day) => DAY_LABELS_BN[day] || day;
 
 let spots = [], spotsMeta = {}, me = null, usdRate = null;
+/* Navigation + badge sequence tokens: a slow earlier request must
+   never overwrite a newer page or resurrect stale badge counts. */
+let navSeq = 0, unreadSeq = 0, inboxTimer = null, inboxSeq = 0;
 let authCheckFailed = false; // /auth/me failed: unknown, not logged-out
 let fullSpotsPromise = null, fullSpotsLoaded = false;
 const PAGE_SIZE = 12;
@@ -99,11 +102,33 @@ function nearbySpots(spot, allSpots) {
     .sort((a, b) => a.km - b.km)
     .slice(0, 6);
 }
+/* Chat body -> safe HTML: escape everything, linkify only
+   http(s) URLs (trailing sentence punctuation stays outside). */
+function chatLinkifyHtml(body) {
+  const e = (x) => String(x ?? '').replace(/[&<>"']/g,
+    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const text = String(body ?? '');
+  const re = /https?:\/\/[^\s<]+/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(text))) {
+    let url = m[0];
+    const trail = url.match(/[.,!?;:]+$/);
+    if (trail) url = url.slice(0, -trail[0].length);
+    while (url.endsWith(')') && !url.includes('(')) url = url.slice(0, -1);
+    if (!url) continue;
+    out += e(text.slice(last, m.index));
+    out += `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(url)}</a>`;
+    last = m.index + url.length;
+    re.lastIndex = last;
+  }
+  return out + e(text.slice(last));
+}
 /* pure-helpers:end */
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* User-facing numbers/dates in Bangla numerals (inputs keep Latin digits). */
 const bnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+const badgeLabel = (n) => Number(n) > 99 ? '৯৯+' : bnNum(Math.max(0, Number(n) || 0));
 const taka = (n) => '৳' + bnNum(Number(n || 0).toLocaleString('en-IN'));
 const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone:'Asia/Dhaka' });
 /* '2027-01-10' -> '১০ জানুয়ারি ২০২৭' (never show raw ISO dates). */
@@ -135,7 +160,7 @@ function avatarColor(name) {
 function avatarHtml(user, cls = '') {
   const name = user?.name || '?';
   if (user?.avatar_url)
-    return `<span class="avatar avatar-photo ${cls}" aria-hidden="true"><img src="${esc(user.avatar_url)}" alt="" loading="lazy" width="96" height="96"></span>`;
+    return `<span class="avatar avatar-photo ${cls}" aria-hidden="true" data-avatar-name="${esc(name)}"><img src="${esc(user.avatar_url)}" alt="" loading="lazy" width="96" height="96"></span>`;
   return `<span class="avatar ${cls}" aria-hidden="true" style="background:${avatarColor(name)}">${esc(avatarInitial(name))}</span>`;
 }
 const reducedMotion = () =>
@@ -163,6 +188,14 @@ document.addEventListener('error', (e) => {
     return;
   }
   img.dataset.failed = '1';
+  const ava = img.closest?.('.avatar');
+  if (ava) { /* broken profile photo: same-size initial, row intact */
+    const nm = ava.dataset.avatarName || '?';
+    ava.classList.remove('avatar-photo');
+    ava.style.background = avatarColor(nm);
+    ava.textContent = avatarInitial(nm);
+    return;
+  }
   const ph = document.createElement(img.classList.contains('mini-img') ? 'span' : 'div');
   if (img.classList.contains('hero-img')) ph.className = 'hero-fallback';
   else if (img.classList.contains('mini-img')) { ph.className = 'mini-no-photo'; ph.innerHTML = '<span aria-hidden="true">🧭</span>'; }
@@ -208,7 +241,7 @@ function onboardingCardHtml() {
      buttons say what will really happen — account first, then trips. */
   if (!me) return `<section class="onboarding" id="onboardingCard">
     <button class="dismiss-btn" id="onboardingDismiss" aria-label="এই বার্তা বন্ধ করুন">✕</button>
-    <h2>👋 ছুটি প্ল্যান-এ স্বাগতম</h2>
+    <h2>ছুটি প্ল্যান-এ স্বাগতম</h2>
     <p>জায়গা খুঁজুন, বাজেট আর সেরা সময় দেখুন। ট্রিপ বানিয়ে বন্ধুদের
     সঙ্গে খরচের হিসাব রাখতে ফ্রি অ্যাকাউন্ট খুলুন।</p>
     <a class="btn btn-small btn-primary" href="#/signup">ফ্রি অ্যাকাউন্ট খুলুন</a>
@@ -216,10 +249,10 @@ function onboardingCardHtml() {
   </section>`;
   return `<section class="onboarding" id="onboardingCard">
     <button class="dismiss-btn" id="onboardingDismiss" aria-label="এই বার্তা বন্ধ করুন">✕</button>
-    <h2>👋 ছুটি প্ল্যান-এ স্বাগতম</h2>
+    <h2>ছুটি প্ল্যান-এ স্বাগতম</h2>
     <p>জায়গা খুঁজুন, ট্রিপ বানান, তারপর বন্ধুদের যোগ করুন — একসাথে খরচের
     হিসাব রাখা যাবে। অ্যাকাউন্ট সম্পূর্ণ ফ্রি। বন্ধুর অনুরোধ বা ট্রিপে ডাক
-    এলে উপরে <strong>🔔 খবর</strong>-এ দেখা যাবে।</p>
+    এলে উপরে <strong>খবর</strong>-এ দেখা যাবে।</p>
     <a class="btn btn-small btn-primary" href="#/friends">বন্ধুরা দেখুন</a>
     <a class="btn btn-small" href="#/trips">আমার ট্রিপ</a>
   </section>`;
@@ -1094,14 +1127,16 @@ function freshPrefill() {
 }
 
 /* ---------- auth ---------- */
+const CHAT_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>';
+const BELL_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
 function renderAuthArea() {
   $auth.innerHTML = me
     ? `<a class="bell-btn hdr-chat-btn" href="#/chats" aria-label="চ্যাট দেখুন">
-         <span aria-hidden="true">💬</span><span class="bell-label">চ্যাট</span>
-         <span class="bell-badge" id="chatBadge" ${chatUnreadCount ? '' : 'hidden'}>${bnNum(chatUnreadCount)}</span></a>
+         ${CHAT_SVG}
+         <span class="bell-badge" id="chatBadge" ${chatUnreadCount ? '' : 'hidden'}>${badgeLabel(chatUnreadCount)}</span></a>
        <a class="bell-btn" href="#/notifications" aria-label="খবর দেখুন">
-         <span aria-hidden="true">🔔</span><span class="bell-label">খবর</span>
-         <span class="bell-badge" id="bellBadge" ${unreadCount ? '' : 'hidden'}>${bnNum(unreadCount)}</span></a>
+         ${BELL_SVG}
+         <span class="bell-badge" id="bellBadge" ${unreadCount ? '' : 'hidden'}>${badgeLabel(unreadCount)}</span></a>
        <a class="topnav-link auth-name" href="#/profile">${avatarHtml(me, 'avatar-sm')} ${esc(me.name.split(' ')[0])}</a>`
     : `<a class="btn btn-small" href="#/login">লগইন</a>
        <a class="btn btn-small btn-primary auth-signup" href="#/signup">অ্যাকাউন্ট খুলুন</a>`;
@@ -1116,26 +1151,43 @@ function renderAuthArea() {
   show('menuLogin', !me);
   show('menuSignup', !me);
   if (me) startUnreadPolling();
-  else { clearInterval(unreadTimer); unreadCount = 0; chatUnreadCount = 0;
+  else { /* logout: invalidate in-flight badge/chat/inbox work */
+    unreadSeq++; inboxSeq++; clearInterval(unreadTimer);
+    clearInterval(inboxTimer); inboxTimer = null;
+    stopChatPolling(); chatCache.clear(); chatState = null;
+    unreadCount = 0; chatUnreadCount = 0;
     updateBellBadge(); updateChatBadge(); }
+}
+function updateMenuBadge() {
+  const badge = document.getElementById('menuBadge');
+  if (!badge) return;
+  const total = (Number(unreadCount) || 0) + (Number(chatUnreadCount) || 0);
+  badge.textContent = badgeLabel(total);
+  badge.hidden = !total;
+  document.getElementById('menuBtn')?.setAttribute('aria-label',
+    total ? `মেনু, ${bnNum(total)}টা না-পড়া` : 'মেনু');
 }
 function updateChatBadge() {
   for (const id of ['chatBadge', 'menuChatBadge']) {
     const badge = document.getElementById(id);
     if (badge) {
-      badge.textContent = bnNum(chatUnreadCount);
+      badge.textContent = badgeLabel(chatUnreadCount);
       badge.hidden = !chatUnreadCount;
+      badge.closest('a')?.setAttribute('aria-label', chatUnreadCount
+        ? `চ্যাট দেখুন, ${bnNum(chatUnreadCount)}টা না-পড়া message` : 'চ্যাট দেখুন');
     }
   }
+  updateMenuBadge();
 }
 function updateBellBadge() {
-  for (const id of ['bellBadge', 'menuBadge']) {
-    const badge = document.getElementById(id);
-    if (badge) {
-      badge.textContent = bnNum(unreadCount);
-      badge.hidden = !unreadCount;
-    }
+  const badge = document.getElementById('bellBadge');
+  if (badge) {
+    badge.textContent = badgeLabel(unreadCount);
+    badge.hidden = !unreadCount;
+    badge.closest('a')?.setAttribute('aria-label', unreadCount
+      ? `খবর দেখুন, ${bnNum(unreadCount)}টা নতুন খবর` : 'খবর দেখুন');
   }
+  updateMenuBadge();
 }
 /* Mobile menu: toggle, close on navigation/Esc/outside tap, logout. */
 function wireMobileMenu() {
@@ -1267,10 +1319,10 @@ const LOGIN_BANNERS = {
   trips: 'নিজের ট্রিপের হিসাব দেখতে আগে লগইন করুন। অ্যাকাউন্ট ফ্রি — '
     + 'লগইন হলেই আমার ট্রিপ পাতায় নিয়ে যাব।',
   trip: 'এই ট্রিপটা দেখতে আগে লগইন করুন। লগইন হলেই এখানে ফিরে আসবেন।',
-  notifications: '🔔 খবর দেখতে আগে লগইন করুন। বন্ধুর অনুরোধ আর ট্রিপে '
+  notifications: 'খবর দেখতে আগে লগইন করুন। বন্ধুর অনুরোধ আর ট্রিপে '
     + 'ডাক এখানেই আসে। লগইন হলেই খবর পাতায় নিয়ে যাব।',
   profile: 'প্রোফাইল দেখতে আগে লগইন করুন। লগইন হলেই প্রোফাইলে নিয়ে যাব।',
-  chats: '💬 ট্রিপের চ্যাট দেখতে আগে লগইন করুন। লগইন হলেই চ্যাটে নিয়ে যাব।',
+  chats: 'ট্রিপের চ্যাট দেখতে আগে লগইন করুন। লগইন হলেই চ্যাটে নিয়ে যাব।',
 };
 function requireLogin(page, arg) {
   sessionStorage.setItem('pendingPath',
@@ -1483,7 +1535,7 @@ function avatarStackHtml(members, total) {
   const list = (members || []).filter(Boolean);
   if (list.length <= 1 && !(total > 1)) return '';
   if (!list.length)
-    return `<span class="role-chip">👥 ${bnNum(total)} জন</span>`;
+    return `<span class="role-chip">${bnNum(total)} জন</span>`;
   const shown = list.slice(0, 4);
   const extra = Math.max(0, (total || list.length) - shown.length);
   return `<span class="avatar-stack" aria-label="${bnNum(total || list.length)} জন সদস্য">${
@@ -1515,21 +1567,24 @@ function tripCardHtml(t, hero = false) {
       ${avatarStackHtml(t.members, t.member_count)}
       ${t.my_role === 'member'
         ? `<span class="role-chip">বন্ধুর ট্রিপ — মালিক: ${esc(t.owner_name || 'বন্ধু')}</span>` : ''}
-      ${t.last_message ? `<span class="trip-last-msg">💬 ${esc(t.last_message)}</span>` : ''}
-      ${t.chat_unread ? `<span class="chat-badge num" aria-label="${bnNum(t.chat_unread)}টা না-পড়া message">${bnNum(t.chat_unread)}</span>` : ''}
+      ${t.last_message ? `<span class="trip-last-msg" dir="auto">${esc(t.last_message)}</span>` : ''}
+      ${t.chat_unread ? `<span class="chat-badge num" aria-label="${bnNum(t.chat_unread)}টা না-পড়া message">${badgeLabel(t.chat_unread)}</span>` : ''}
     </div>
   </div></a>`;
 }
 
 async function renderTrips() {
   if (!me) { location.hash = '#/login'; return; }
+  const nav = navSeq;
   $app.innerHTML = `<h1 class="page-title">আমার ট্রিপ</h1>` + skeletonHtml('আপনার ট্রিপ আসছে…');
   let trips;
   try { ({ trips } = await api('/trips')); }
   catch (ex) {
-    errorPage('আপনার ট্রিপ আসেনি — ' + ex.message + ' ইন্টারনেট সংযোগ দেখুন।', renderTrips);
+    if (nav === navSeq)
+      errorPage('আপনার ট্রিপ আসেনি — ' + ex.message + ' ইন্টারনেট সংযোগ দেখুন।', renderTrips);
     return;
   }
+  if (nav !== navSeq) return;
   /* Upcoming first (ongoing, then nearest start; undated last),
      finished trips muted below. Promo cards sit under the trips. */
   const upcoming = trips.filter((t) => !tripFinished(t)).sort((a, b) => {
@@ -1634,18 +1689,24 @@ let tripData = null, tripTab = 'budget', currentTripId = null;
 
 async function renderTrip(id, tab) {
   if (!me) { location.hash = '#/login'; return; }
+  const nav = navSeq;
   /* Different trip -> summary tab; same-trip re-render keeps the tab.
      A ?tab= deep link (e.g. message খবর) wins when valid. */
   if (String(id) !== String(currentTripId)) { tripTab = 'budget'; currentTripId = id; }
   if (['budget', 'expenses', 'plan', 'chat', 'more'].includes(tab)) tripTab = tab;
   if (!tripData || String(tripData.trip.id) !== String(id))
     $app.innerHTML = skeletonHtml('ট্রিপের তথ্য আসছে…');
-  try { tripData = await api('/trips/' + id); }
+  let data;
+  try { data = await api('/trips/' + id); }
   catch (ex) {
+    if (nav !== navSeq) return; /* a newer page already won */
+    document.body.classList.remove('chat-open', 'chat-fullscreen');
     errorPage('ট্রিপের তথ্য আসেনি — ' + ex.message, () => renderTrip(id));
     $app.insertAdjacentHTML('beforeend', '<p><a class="back-link" href="#/trips">← আমার ট্রিপ</a></p>');
     return;
   }
+  if (nav !== navSeq) return;
+  tripData = data;
   drawTrip();
 }
 
@@ -1660,6 +1721,7 @@ function tripMath() {
 
 function drawTrip() {
   if (tripTab !== 'chat') stopChatPolling();
+  document.body.classList.remove('chat-fullscreen');
   document.body.classList.toggle('chat-open', tripTab === 'chat');
   const t = tripData.trip, m = tripMath();
   const pct = m.budget ? Math.min(100, Math.round(m.spent / m.budget * 100)) : 0;
@@ -1671,7 +1733,7 @@ function drawTrip() {
       daily = `<p class="muted">দিনে আর খরচ করা যাবে প্রায় <strong class="num">${taka(Math.floor(m.remaining / daysLeft))}</strong> (${bnNum(daysLeft)} দিন বাকি)</p>`;
   }
   /* Tab values are stable hooks; only labels/order changed (redesign). */
-  const tabs = [['budget','📊','সারাংশ'],['expenses','🧾','খরচ'],['plan','🗓️','প্ল্যান'],['chat','💬','চ্যাট'],['more','👥','সদস্য']];
+  const tabs = [['budget','সারাংশ'],['expenses','খরচ'],['plan','প্ল্যান'],['chat','চ্যাট'],['more','সদস্য']];
   const members = tripData.members || [];
   const destDates = [t.destination,
     t.start_date ? bnDate(t.start_date) + (t.return_date ? ' → ' + bnDate(t.return_date) : '') : '']
@@ -1684,10 +1746,11 @@ function drawTrip() {
     ${members.length > 1 ? `<button type="button" class="avatar-stack-btn" id="membersJump"
       aria-label="সদস্য দেখুন — ${bnNum(members.length)} জন">${avatarStackHtml(members, members.length)}</button>` : ''}
   </div>
-  <div id="tabBody" role="tabpanel" aria-label="${esc(tabs.find(([k]) => k === tripTab)[2])}"></div>
-  <nav class="tabs" role="tablist" aria-label="ট্রিপের অংশ">${tabs.map(([k, ic, label]) =>
+  <div id="tabBody" role="tabpanel" aria-label="${esc(tabs.find(([k]) => k === tripTab)[1])}"></div>
+  <nav class="tabs" role="tablist" aria-label="ট্রিপের অংশ">${tabs.map(([k, label]) =>
     `<button class="tab ${tripTab === k ? 'on' : ''}" role="tab" data-tab="${k}"
-      aria-selected="${tripTab === k}" aria-pressed="${tripTab === k}"><span class="ic" aria-hidden="true">${ic}</span>${label}${k === 'chat' && tripData.chat_unread ? `<span class="chat-badge num" aria-label="${bnNum(tripData.chat_unread)}টা না-পড়া message">${bnNum(tripData.chat_unread)}</span>` : ''}</button>`).join('')}</nav>`;
+      aria-selected="${tripTab === k}" aria-pressed="${tripTab === k}"
+      aria-label="${label}${k === 'chat' && tripData.chat_unread ? `, ${bnNum(tripData.chat_unread)}টা না-পড়া message` : ''}">${label}${k === 'chat' && tripData.chat_unread ? `<span class="chat-badge num" aria-hidden="true">${badgeLabel(tripData.chat_unread)}</span>` : ''}</button>`).join('')}</nav>`;
   const goTab = (tab, focusTab = true) => {
     tripTab = tab;
     const y = window.scrollY;
@@ -1702,8 +1765,9 @@ function drawTrip() {
   if (tripTab === 'budget') drawBudgetTab(body, m, pct, barClass, daily);
   else if (tripTab === 'plan') drawPlanTab(body);
   else if (tripTab === 'expenses') drawExpensesTab(body, m);
-  else if (tripTab === 'chat') drawChatTab(body);
+  else if (tripTab === 'chat') drawChatTab(body, { onInvite: () => goTab('more', false) });
   else drawMoreTab(body);
+  if (tripTab !== 'chat')
   document.getElementById('inviteJump')?.addEventListener('click', () => {
     goTab('more', false);
     const section = document.getElementById('membersSection');
@@ -1734,218 +1798,427 @@ const nameOf = (id, fallback) => {
 };
 
 
-/* ---------- trip group chat (phone-first) ----------
-   Full-height message list, composer pinned above the tab bar and
-   lifted above the phone keyboard via visualViewport. Polling every
-   4s while the tab is open and the page visible (slow-network
-   friendly: one small request, skipped when hidden/offline). */
+/* ---------- trip group chat (phone-first, minimal) ----------
+   Plain bubbles, composer in normal flex flow (keyboard lift pads
+   the whole composer area), polling via /messages/sync so edits,
+   deletes and read ticks update live. Every async op captures its
+   own state object + tripId and rechecks before touching the DOM,
+   so a slow request can never contaminate another trip/page. */
 let chatState = null;
+const chatCache = new Map(); /* tripId -> state (cached on re-entry) */
 function stopChatPolling() {
-  if (chatState) chatState.active = false;
-  if (chatState?.timer) { clearInterval(chatState.timer); chatState.timer = null; }
+  const st = chatState;
+  if (!st) return;
+  st.active = false;
+  if (st.timer) { clearInterval(st.timer); st.timer = null; }
+  if (st.vvHandler && window.visualViewport) {
+    window.visualViewport.removeEventListener('resize', st.vvHandler);
+    window.visualViewport.removeEventListener('scroll', st.vvHandler);
+    st.vvHandler = null;
+  }
 }
-const chatClock = (ms) => new Date(ms)
-  .toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
-const chatTime = (ms) => {
-  const d = new Date(ms), today = new Date();
-  const time = d.toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
-  return d.toDateString() === today.toDateString() ? time
-    : `${bnDate(d.toISOString().slice(0, 10))} · ${time}`;
-};
-function drawChatTab(body) {
+/* All chat times in Asia/Dhaka, whatever the device timezone is. */
+const chatValidMs = (ms) => Number.isFinite(Number(ms)) && Number(ms) > 0;
+const chatClock = (ms) => chatValidMs(ms) ? new Date(Number(ms))
+  .toLocaleTimeString('bn-BD', { timeZone: 'Asia/Dhaka',
+    hour: 'numeric', minute: '2-digit' }) : '';
+const dhakaDay = (ms) => chatValidMs(ms) ? new Date(Number(ms))
+  .toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }) : null;
+function chatDayLabel(day) {
+  if (!day) return '';
+  if (day === dhakaDay(Date.now())) return 'আজ';
+  if (day === dhakaDay(Date.now() - 864e5)) return 'গতকাল';
+  return bnDate(day);
+}
+function drawChatTab(body, opts = {}) {
   const tripId = tripData.trip.id;
-  if (!chatState || String(chatState.tripId) !== String(tripId))
-    chatState = { tripId, messages: [], hasMore: false, loaded: false,
-      timer: null, editingId: null, sending: false };
   const members = tripData.members || [];
+  const memberCount = members.length;
+  let st = chatCache.get(String(tripId));
+  if (!st) {
+    st = { tripId, messages: [], hasMore: false, loaded: false,
+      loading: false, loadError: null, timer: null, active: false,
+      editingId: null, sending: false, polling: false, draft: '',
+      savedDraft: '', pendingClient: null, dividerBeforeId: null,
+      lastMarkedId: null, markInFlight: false, signature: '',
+      vvHandler: null, unreadAtOpen: tripData.chat_unread || 0 };
+    chatCache.set(String(tripId), st);
+  }
+  /* Edit state never survives a redraw (a fresh message must not
+     PATCH an old one); the unsent draft does survive. */
+  st.editingId = null;
+  st.unreadAtOpen = tripData.chat_unread || 0;
+  if (chatState && chatState !== st) stopChatPolling();
+  chatState = st;
   body.innerHTML = `
   <section class="chat-wrap" aria-label="ট্রিপের চ্যাট">
-    ${members.length <= 1 ? `<div class="invite-row chat-solo">
+    ${memberCount <= 1 ? `<div class="invite-row chat-solo">
       <span>বন্ধু যোগ করলে এখানে কথা হবে।</span>
-      ${isTripOwner() ? '<button class="btn btn-small btn-primary" id="inviteJump">বন্ধুকে যোগ করুন</button>' : ''}
+      ${isTripOwner() ? '<button type="button" class="btn btn-small btn-primary" id="inviteJump">বন্ধুকে যোগ করুন</button>' : ''}
     </div>` : ''}
-    <div class="chat-list" id="chatList" role="log" aria-live="polite"
-      aria-label="message-এর তালিকা">
-      <p class="muted chat-loading">কথা আসছে…</p>
+    <div class="chat-list" id="chatList" role="log" aria-live="off"
+      aria-label="message-এর তালিকা"></div>
+    <p class="sr-only" id="chatLive" aria-live="polite"></p>
+    <div class="chat-composer-area" id="chatComposerArea">
+      <button type="button" class="btn btn-small chat-new-btn" id="chatNewBtn" hidden>↓ নতুন message</button>
+      <div class="chat-edit-bar" id="chatEditBar" hidden>
+        <span class="grow" id="chatHint">message বদলাচ্ছেন</span>
+        <button type="button" class="btn btn-small" id="chatEditCancel">বাতিল করুন</button>
+      </div>
+      <p class="chat-send-err" id="chatSendErr" role="alert" hidden></p>
+      <form class="chat-form" id="chatForm">
+        <label class="sr-only" for="chatInput">message লিখুন</label>
+        <textarea id="chatInput" rows="1" maxlength="2000" enterkeyhint="send"
+          placeholder="message লিখুন…" autocomplete="off" dir="auto"
+          ${st.loaded ? '' : 'disabled'}>${esc(st.draft)}</textarea>
+        <button type="submit" class="chat-send" id="chatSendBtn"
+          aria-label="message পাঠান" ${st.loaded ? '' : 'disabled'}>➤</button>
+      </form>
     </div>
-    <button type="button" class="btn btn-small chat-new-btn" id="chatNewBtn" hidden>↓ নতুন message</button>
-    <div class="chat-emoji-row" id="chatEmojiRow" hidden>${['😊','😂','❤️','👍','🙏','🎉','🏖️','🚆','🍽️','📸']
-      .map((e) => `<button type="button" class="chat-emoji" data-emoji="${e}" aria-label="emoji ${e}">${e}</button>`).join('')}</div>
-    <form class="chat-form" id="chatForm">
-      <button type="button" class="chat-emoji-btn" id="chatEmojiBtn"
-        aria-label="emoji যোগ করুন" aria-expanded="false">😊</button>
-      <label class="sr-only" for="chatInput">message লিখুন</label>
-      <textarea id="chatInput" rows="1" maxlength="2000" enterkeyhint="send"
-        placeholder="message লিখুন…" autocomplete="off"></textarea>
-      <button type="submit" class="chat-send" id="chatSendBtn"
-        aria-label="message পাঠান">➤</button>
-    </form>
-    <p class="muted small chat-hint" id="chatHint"></p>
   </section>`;
+  const wrap = body.querySelector('.chat-wrap');
   const list = document.getElementById('chatList');
   const input = document.getElementById('chatInput');
   const form = document.getElementById('chatForm');
+  const sendBtn = document.getElementById('chatSendBtn');
   const newBtn = document.getElementById('chatNewBtn');
-  const emojiRow = document.getElementById('chatEmojiRow');
-  document.getElementById('chatEmojiBtn')?.addEventListener('click', (e) => {
-    emojiRow.hidden = !emojiRow.hidden;
-    e.currentTarget.setAttribute('aria-expanded', String(!emojiRow.hidden));
-    input.focus();
+  const editBar = document.getElementById('chatEditBar');
+  const sendErr = document.getElementById('chatSendErr');
+  const live = document.getElementById('chatLive');
+  const isCurrent = () => chatState === st && st.active && list.isConnected;
+  document.getElementById('inviteJump')?.addEventListener('click', () => {
+    if (opts.onInvite) opts.onInvite();
+    else location.hash = `#/trip/${tripId}?tab=more`;
   });
-  emojiRow?.querySelectorAll('[data-emoji]').forEach((b) =>
-    b.addEventListener('click', () => {
-      input.value += b.dataset.emoji;
-      input.dispatchEvent(new Event('input'));
-      input.focus();
-    }));
-  /* Keyboard: lift composer above it (visualViewport shrink). */
-  const liftForKeyboard = () => {
-    const vv = window.visualViewport;
-    if (!vv || !form.isConnected) return;
-    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-    form.style.transform = kb > 60 ? `translateY(-${kb}px)` : '';
-    if (kb > 60) list.scrollTop = list.scrollHeight;
-  };
-  window.visualViewport?.addEventListener('resize', liftForKeyboard);
   const nearBottom = () =>
     list.scrollHeight - list.scrollTop - list.clientHeight < 120;
   const scrollBottom = () => { list.scrollTop = list.scrollHeight; };
+  const autoResize = () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(120, Math.max(46, input.scrollHeight)) + 'px';
+  };
+  autoResize();
+  /* Keyboard: pad the whole wrap (list shrinks, composer + hint +
+     new-message button all lift together). Pinch-zoom (scale > 1)
+     is not a keyboard. No forced scroll: only follow if the user
+     was already at the bottom. */
+  const liftForKeyboard = () => {
+    const vv = window.visualViewport;
+    if (!vv || !wrap.isConnected) return;
+    const wasBottom = nearBottom();
+    let kb = 0;
+    if (document.activeElement === input && (vv.scale || 1) <= 1.01)
+      kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    if (kb <= 60) kb = 0;
+    wrap.style.paddingBottom = kb ? kb + 'px' : '';
+    if (kb && wasBottom) scrollBottom();
+  };
+  if (st.vvHandler && window.visualViewport) {
+    window.visualViewport.removeEventListener('resize', st.vvHandler);
+    window.visualViewport.removeEventListener('scroll', st.vvHandler);
+  }
+  st.vvHandler = liftForKeyboard;
+  window.visualViewport?.addEventListener('resize', liftForKeyboard);
+  window.visualViewport?.addEventListener('scroll', liftForKeyboard);
+  input.addEventListener('focus', () => setTimeout(liftForKeyboard, 60));
+  input.addEventListener('blur', () => setTimeout(liftForKeyboard, 60));
+
+  function ticksHtml(m) {
+    if (!m.mine || m.deleted) return '';
+    const read = Number(m.read_count) || 0;
+    const others = Math.max(0, memberCount - 1);
+    const label = !read ? 'পাঠানো হয়েছে'
+      : others && read >= others ? 'সবাই পড়েছেন'
+      : `${bnNum(read)} জন পড়েছেন`;
+    const partial = read && others && read < others;
+    return `<span class="chat-ticks ${read ? 'read' : ''}" title="${esc(label)}"
+      aria-label="${esc(label)}">${read ? '✓✓' : '✓'}${partial ? `<span class="chat-read-n">${bnNum(read)}</span>` : ''}</span>`;
+  }
   function bubbleHtml(m, grouped) {
     const who = { name: m.sender_name, avatar_url: m.avatar_url };
-    const ticks = m.mine && !m.deleted
-      ? `<span class="chat-ticks ${m.read_count ? 'read' : ''}"
-           aria-label="${m.read_count ? 'পড়া হয়েছে' : 'পাঠানো হয়েছে'}">${m.read_count ? '✓✓' : '✓'}</span>`
-      : '';
+    const canEdit = m.mine && !m.deleted && chatValidMs(m.created_at)
+      && Date.now() - Number(m.created_at) < 15 * 60e3;
+    const menu = m.mine && !m.deleted ? `<details class="chat-menu">
+        <summary aria-label="নিজের message-এর অপশন">⋯</summary>
+        <div class="chat-menu-items">
+          ${canEdit ? `<button type="button" class="chat-act" data-edit="${esc(m.id)}">বদলান</button>` : ''}
+          <button type="button" class="chat-act chat-act-del" data-del="${esc(m.id)}">মুছুন</button>
+        </div></details>` : '';
     return `<div class="chat-row ${m.mine ? 'mine' : ''} ${grouped ? 'grouped' : ''}" data-msg="${esc(m.id)}">
-      ${m.mine ? '' : (grouped ? '<span class="avatar avatar-sm avatar-gap" aria-hidden="true"></span>'
+      ${m.mine ? menu : (grouped ? '<span class="avatar avatar-sm avatar-gap" aria-hidden="true"></span>'
         : avatarHtml(who, 'avatar-sm'))}
       <div class="chat-bubble ${m.deleted ? 'deleted' : ''}">
         ${m.mine || grouped ? '' : `<div class="chat-name">${esc(m.sender_name)}${m.sender_left ? ' <span class="muted">(ছেড়ে গেছে)</span>' : ''}</div>`}
-        <div class="chat-text">${m.deleted ? 'এই message-টা মোছা হয়েছে' : esc(m.body)}<span class="chat-meta num">${esc(chatClock(m.created_at))}${m.edited_at && !m.deleted ? ' · বদলানো' : ''} ${ticks}</span></div>
-        ${m.mine && !m.deleted ? `<div class="chat-acts"><button type="button" class="chat-act" data-edit="${esc(m.id)}" aria-label="message বদলান">✏️</button><button type="button" class="chat-act" data-del="${esc(m.id)}" aria-label="message মুছুন">🗑️</button></div>` : ''}
+        <div class="chat-text" dir="auto">${m.deleted ? 'এই message-টা মোছা হয়েছে' : chatLinkifyHtml(m.body)}</div>
+        <div class="chat-meta num">${esc(chatClock(m.created_at))}${m.edited_at && !m.deleted ? ' · বদলানো' : ''} ${ticksHtml(m)}</div>
       </div></div>`;
   }
-  function renderMessages(keepScroll) {
+  function messagesSignature() {
+    return st.hasMore + '|' + st.dividerBeforeId + '|' + memberCount + '|'
+      + st.messages.map((m) => [m.id, m.body, m.deleted, m.edited_at,
+        m.read_count].join(':')).join('|');
+  }
+  function renderMessages(mode) {
+    if (!list.isConnected) return;
+    const sig = messagesSignature();
+    if (mode === 'keep' && sig === st.signature
+        && list.children.length) return; /* nothing changed: keep DOM,
+        selection and focus exactly as they are */
+    st.signature = sig;
     const wasBottom = nearBottom();
     const prevH = list.scrollHeight, prevTop = list.scrollTop;
-    const today = new Date().toDateString();
-    const yesterday = new Date(Date.now() - 864e5).toDateString();
-    let unreadDividerDone = false;
-    list.innerHTML = (chatState.hasMore
+    let groupRun = 0;
+    list.innerHTML = (st.hasMore
       ? '<p class="chat-older"><button type="button" class="btn btn-small" id="chatOlder">↑ আগের কথা দেখুন</button></p>' : '')
-      + (chatState.messages.length
-        ? chatState.messages.map((m, i) => {
-            const prevMsg = i ? chatState.messages[i - 1] : null;
-            const day = new Date(m.created_at).toDateString();
-            const prevDay = prevMsg ? new Date(prevMsg.created_at).toDateString() : null;
+      + (st.messages.length
+        ? st.messages.map((m, i) => {
+            const prevMsg = i ? st.messages[i - 1] : null;
+            const day = dhakaDay(m.created_at);
+            const prevDay = prevMsg ? dhakaDay(prevMsg.created_at) : null;
             let out = '';
-            if (day !== prevDay)
-              out += `<div class="chat-date-sep"><span>${esc(day === today ? 'আজ'
-                : day === yesterday ? 'গতকাল'
-                : bnDate(new Date(m.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })))}</span></div>`;
-            /* WhatsApp-style unread divider: first message after the
-               point I had read up to when opening (not my own). */
-            if (!unreadDividerDone && chatState.myLastReadAt
-                && !m.mine && m.created_at > chatState.myLastReadAt) {
+            if (day && day !== prevDay)
+              out += `<div class="chat-date-sep"><span>${esc(chatDayLabel(day))}</span></div>`;
+            if (st.dividerBeforeId && String(m.id) === String(st.dividerBeforeId))
               out += '<div class="chat-unread-sep"><span>না-পড়া message</span></div>';
-              unreadDividerDone = true;
-            }
-            const grouped = Boolean(prevMsg) && day === prevDay
+            let grouped = Boolean(prevMsg) && day && day === prevDay
               && prevMsg.sender_id === m.sender_id
-              && m.created_at - prevMsg.created_at < 5 * 60e3;
+              && chatValidMs(m.created_at) && chatValidMs(prevMsg.created_at)
+              && Number(m.created_at) - Number(prevMsg.created_at) < 5 * 60e3
+              && groupRun < 9; /* break long runs: name/avatar again */
+            groupRun = grouped ? groupRun + 1 : 0;
+            if (day !== prevDay) { grouped = false; groupRun = 0; }
             return out + bubbleHtml(m, grouped);
           }).join('')
-        : `<div class="empty">এখনো কোনো কথা হয়নি। প্রথম message-টা আপনিই লিখুন 👋
-             <div class="chat-chips">${['ট্রেন কয়টায়?', 'কে কে যাচ্ছেন?', 'বাজেট কত রাখব?']
-               .map((q) => `<button type="button" class="chip" data-chip="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`);
-    list.querySelectorAll('[data-chip]').forEach((b) =>
-      b.addEventListener('click', () => { input.value = b.dataset.chip; input.focus(); }));
+        : '<p class="chat-empty">এখনো কোনো কথা হয়নি। প্রথম message-টা লিখুন।</p>');
     document.getElementById('chatOlder')?.addEventListener('click', loadOlder);
     list.querySelectorAll('[data-edit]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const m = chatState.messages.find((x) => x.id === b.dataset.edit);
-        if (!m) return;
-        chatState.editingId = m.id; input.value = m.body || '';
-        document.getElementById('chatHint').textContent =
-          'message বদলাচ্ছেন — পাঠালে বদলে যাবে। বাতিল করতে লেখা মুছে ফেলুন।';
-        input.focus();
-      }));
+      b.addEventListener('click', () => startEdit(b.dataset.edit)));
     list.querySelectorAll('[data-del]').forEach((b) =>
-      b.addEventListener('click', async () => {
-        if (!confirm('এই message-টা মুছবেন?')) return;
-        try {
-          const { message } = await api(
-            `/trips/${tripId}/messages/${b.dataset.del}`, { method: 'DELETE' });
-          mergeMessages([message]); renderMessages(true);
-        } catch (ex) { toast(ex.message); }
-      }));
-    if (keepScroll === 'older') list.scrollTop = list.scrollHeight - prevH + prevTop;
-    else if (wasBottom || keepScroll === 'bottom') scrollBottom();
-    else if (chatState.messages.length) newBtn.hidden = false;
+      b.addEventListener('click', () => deleteMessage(b.dataset.del, b)));
+    if (mode === 'older') list.scrollTop = list.scrollHeight - prevH + prevTop;
+    else if (mode === 'bottom' || wasBottom) { scrollBottom(); newBtn.hidden = true; }
+    else if (mode === 'divider') {
+      const sep = list.querySelector('.chat-unread-sep');
+      if (sep) { list.scrollTop = Math.max(0, sep.offsetTop - 8); newBtn.hidden = nearBottom(); }
+      else { scrollBottom(); newBtn.hidden = true; }
+    } else if (mode === 'keep') list.scrollTop = prevTop;
   }
   function mergeMessages(incoming) {
-    const byId = new Map(chatState.messages.map((m) => [m.id, m]));
-    for (const m of incoming) byId.set(m.id, m);
-    chatState.messages = [...byId.values()]
-      .sort((a, b) => a.created_at - b.created_at || String(a.id).localeCompare(String(b.id)));
+    const byId = new Map(st.messages.map((m) => [String(m.id), m]));
+    let changed = false;
+    for (const m of incoming || []) {
+      if (!m || m.id == null) continue;
+      const old = byId.get(String(m.id));
+      if (!old || JSON.stringify(old) !== JSON.stringify(m)) changed = true;
+      byId.set(String(m.id), m);
+    }
+    st.messages = [...byId.values()].sort((a, b) =>
+      (Number(a.created_at) || 0) - (Number(b.created_at) || 0)
+      || String(a.id).localeCompare(String(b.id)));
+    return changed;
+  }
+  function setTabBadge(n) {
+    if (!tripData || String(tripData.trip.id) !== String(tripId)) return;
+    tripData.chat_unread = n;
+    const tab = document.querySelector('[data-tab="chat"]');
+    if (!tab) return;
+    tab.querySelector('.chat-badge')?.remove();
+    tab.setAttribute('aria-label', n
+      ? `চ্যাট, ${bnNum(n)}টা না-পড়া message` : 'চ্যাট');
+    if (n) tab.insertAdjacentHTML('beforeend',
+      `<span class="chat-badge num" aria-hidden="true">${badgeLabel(n)}</span>`);
   }
   async function markRead() {
-    tripData.chat_unread = 0;
-    document.querySelector('[data-tab="chat"] .chat-badge')?.remove();
-    try { await api(`/trips/${tripId}/messages/read`, { method: 'POST', body: {} });
-      refreshUnread(); }
-    catch { /* badge returns next load if this failed */ }
+    /* Only when loaded, visible and actually at the bottom. */
+    if (!st.loaded || !isCurrent() || document.hidden || !nearBottom()
+        || st.markInFlight) return;
+    const latest = st.messages[st.messages.length - 1];
+    const latestId = latest ? String(latest.id) : '';
+    if (latestId && st.lastMarkedId === latestId
+        && !(tripData?.chat_unread)) return;
+    const prevTripUnread = (tripData
+      && String(tripData.trip.id) === String(tripId))
+      ? (tripData.chat_unread || 0) : 0;
+    const prevGlobal = chatUnreadCount;
+    st.markInFlight = true;
+    setTabBadge(0);
+    if (prevTripUnread) {
+      chatUnreadCount = Math.max(0, chatUnreadCount - prevTripUnread);
+      updateChatBadge();
+    }
+    try {
+      await api(`/trips/${tripId}/messages/read`, { method: 'POST', body: {} });
+      st.lastMarkedId = latestId;
+      st.unreadAtOpen = 0;
+      refreshUnread();
+    } catch {
+      /* Roll the optimistic badges back; next bottom-scroll retries. */
+      setTabBadge(prevTripUnread);
+      chatUnreadCount = prevGlobal; updateChatBadge();
+    } finally { st.markInFlight = false; }
   }
   async function loadOlder() {
-    const first = chatState.messages[0];
-    if (!first) return;
+    const first = st.messages[0];
+    if (!first || st.loadingOlder) return;
+    st.loadingOlder = true;
+    const btn = document.getElementById('chatOlder');
+    if (btn) { btn.disabled = true; btn.textContent = 'আগের কথা আসছে…'; }
     try {
       const data = await api(`/trips/${tripId}/messages?before=${encodeURIComponent(first.id)}`);
-      mergeMessages(data.messages); chatState.hasMore = data.has_more;
-      renderMessages('older');
-    } catch (ex) { toast(ex.message); }
+      mergeMessages(data.messages);
+      st.hasMore = Boolean(data.has_more);
+      if (isCurrent()) renderMessages('older');
+    } catch (ex) { if (isCurrent()) toast(ex.message); }
+    finally {
+      st.loadingOlder = false;
+      if (btn?.isConnected) { btn.disabled = false; btn.textContent = '↑ আগের কথা দেখুন'; }
+    }
   }
   async function poll() {
-    if (document.hidden || !navigator.onLine || !chatState.active
-        || !list.isConnected) return;
+    if (st.polling || !st.loaded || document.hidden || !navigator.onLine
+        || !isCurrent()) return;
+    st.polling = true;
+    const beforeIds = new Set(st.messages.map((m) => String(m.id)));
+    const wasBottom = nearBottom();
     try {
-      const last = chatState.messages[chatState.messages.length - 1];
-      const data = await api(`/trips/${tripId}/messages`
-        + (last ? `?after=${encodeURIComponent(last.id)}` : ''));
-      if (data.messages.length) {
-        mergeMessages(data.messages); renderMessages();
-        if (nearBottom()) markRead();
+      const last = st.messages[st.messages.length - 1];
+      let data;
+      try {
+        data = await api(`/trips/${tripId}/messages/sync`, {
+          method: 'POST',
+          body: { ids: st.messages.slice(-200).map((m) => m.id),
+            after: last ? last.id : null },
+        });
+      } catch {
+        /* Sync unavailable (older backend / blip): fall back to the
+           plain after-cursor fetch; if that fails too, keep what we
+           have and retry on the next poll. */
+        data = await api(`/trips/${tripId}/messages`
+          + (last ? `?after=${encodeURIComponent(last.id)}` : ''));
       }
+      if (!isCurrent()) { mergeMessages(data.messages); return; }
+      const changed = mergeMessages(data.messages);
+      const fresh = (data.messages || []).filter(
+        (m) => m && !beforeIds.has(String(m.id)) && !m.mine);
+      if (changed) {
+        renderMessages(wasBottom ? 'bottom' : 'keep');
+        if (!wasBottom && fresh.length) newBtn.hidden = false;
+        if (fresh.length && live)
+          live.textContent = `${bnNum(fresh.length)}টা নতুন message এসেছে`;
+      }
+      const readElsewhere = Number(data.my_last_read_at) || 0;
+      const latestOther = [...st.messages].reverse().find((m) => !m.mine);
+      if (readElsewhere && latestOther
+          && readElsewhere >= Number(latestOther.created_at)
+          && tripData?.chat_unread) { setTabBadge(0); refreshUnread(); }
+      if (wasBottom) markRead();
     } catch { /* slow network: next poll retries quietly */ }
+    finally { st.polling = false; }
   }
-  (async () => {
+  async function loadInitial() {
+    if (st.loading) return;
+    st.loading = true;
+    if (!st.loaded && !st.messages.length)
+      list.innerHTML = '<p class="muted chat-loading">কথা আসছে…</p>';
+    else if (st.messages.length) renderMessages('force');
     try {
       const data = await api(`/trips/${tripId}/messages`);
-      if (!list.isConnected) return;
-      chatState.messages = data.messages; chatState.hasMore = data.has_more;
-      if (!chatState.loaded) chatState.myLastReadAt = data.my_last_read_at || 0;
-      chatState.loaded = true;
-      renderMessages('bottom'); markRead();
+      const hadCache = st.messages.length > 0;
+      mergeMessages(data.messages);
+      if (!hadCache) st.hasMore = Boolean(data.has_more);
+      else st.hasMore = st.hasMore || Boolean(data.has_more);
+      /* Unread divider anchors to the first unread message at open
+         (first-ever readers: my_last_read_at 0 = everything unread). */
+      const lastReadAt = Number(data.my_last_read_at) || 0;
+      const firstUnread = st.messages.find(
+        (m) => !m.mine && Number(m.created_at) > lastReadAt);
+      st.dividerBeforeId = firstUnread ? firstUnread.id : null;
+      st.loaded = true;
+      st.loadError = null;
+      if (!isCurrent()) return;
+      input.disabled = false; sendBtn.disabled = false;
+      renderMessages(st.dividerBeforeId ? 'divider' : 'bottom');
+      if (!st.dividerBeforeId) markRead();
+      else if (nearBottom()) markRead();
     } catch (ex) {
-      if (list.isConnected)
-        list.innerHTML = `<div class="error" role="alert">কথা আসেনি — ${esc(ex.message)}</div>`;
-    }
-  })();
-  stopChatPolling();
-  chatState.active = true;
-  chatState.timer = setInterval(poll, 4000);
-  newBtn.addEventListener('click', () => { newBtn.hidden = true; scrollBottom(); markRead(); });
-  list.addEventListener('scroll', () => { if (nearBottom()) newBtn.hidden = true; });
-  input.addEventListener('input', () => {
-    input.style.height = 'auto';
-    input.style.height = Math.min(120, input.scrollHeight) + 'px';
-    if (!input.value && chatState.editingId) {
-      chatState.editingId = null;
-      document.getElementById('chatHint').textContent = '';
-    }
+      st.loadError = ex.message;
+      if (isCurrent() && !st.loaded) {
+        list.innerHTML = `<div class="error" role="alert">কথা আসেনি — ${esc(ex.message)}</div>
+          <p class="chat-retry"><button type="button" class="btn btn-primary" id="chatRetry">আবার চেষ্টা করুন</button></p>`;
+        document.getElementById('chatRetry')
+          ?.addEventListener('click', loadInitial);
+      } else if (isCurrent()) toast('নতুন কথা আসেনি — আগের কথাই দেখাচ্ছে।');
+    } finally { st.loading = false; }
+  }
+  function startEdit(id) {
+    const m = st.messages.find((x) => String(x.id) === String(id));
+    if (!m || m.deleted) return;
+    if (!st.editingId) st.savedDraft = input.value;
+    st.editingId = m.id;
+    input.value = m.body || '';
+    editBar.hidden = false;
+    sendErr.hidden = true;
+    list.querySelectorAll('.chat-menu[open]')
+      .forEach((d) => d.removeAttribute('open'));
+    autoResize(); input.focus();
+  }
+  function cancelEdit() {
+    st.editingId = null;
+    input.value = st.savedDraft || '';
+    st.draft = input.value;
+    editBar.hidden = true;
+    autoResize(); input.focus();
+  }
+  document.getElementById('chatEditCancel')
+    ?.addEventListener('click', cancelEdit);
+  async function deleteMessage(id, btn) {
+    if (!confirm('এই message-টা মুছবেন?')) return;
+    if (btn) btn.disabled = true;
+    try {
+      const { message } = await api(
+        `/trips/${tripId}/messages/${encodeURIComponent(id)}`,
+        { method: 'DELETE' });
+      mergeMessages([message]);
+      if (String(st.editingId) === String(id)) cancelEdit();
+      if (isCurrent()) renderMessages('keep');
+    } catch (ex) { if (isCurrent()) toast(ex.message); }
+    finally { if (btn?.isConnected) btn.disabled = false; }
+  }
+  /* Close ⋯ menus on outside tap / Esc; only one open at a time. */
+  list.addEventListener('click', (e) => {
+    if (!e.target.closest('.chat-menu'))
+      list.querySelectorAll('.chat-menu[open]')
+        .forEach((d) => d.removeAttribute('open'));
   });
-  /* Phone: Enter sends (enterkeyhint=send); Shift+Enter = new line
-     on keyboards that have it. */
+  list.addEventListener('toggle', (e) => {
+    if (e.target.open) list.querySelectorAll('.chat-menu[open]')
+      .forEach((d) => { if (d !== e.target) d.removeAttribute('open'); });
+  }, true);
+  list.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape')
+      list.querySelectorAll('.chat-menu[open]')
+        .forEach((d) => d.removeAttribute('open'));
+  });
+
+  if (st.timer) { clearInterval(st.timer); st.timer = null; }
+  st.active = true;
+  chatState = st;
+  if (st.messages.length)
+    renderMessages(st.dividerBeforeId ? 'divider' : 'bottom');
+  loadInitial();
+  st.timer = setInterval(poll, 4000);
+  newBtn.addEventListener('click', () => {
+    newBtn.hidden = true; scrollBottom(); markRead();
+  });
+  list.addEventListener('scroll', () => {
+    if (nearBottom()) { newBtn.hidden = true; markRead(); }
+  }, { passive: true });
+  input.addEventListener('input', () => {
+    autoResize();
+    if (!st.editingId) st.draft = input.value;
+    sendErr.hidden = true;
+  });
+  /* Phone: Enter sends (enterkeyhint=send); Shift+Enter = new line. */
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault(); form.requestSubmit();
@@ -1953,95 +2226,171 @@ function drawChatTab(body) {
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const text = input.value.trim();
-    if (!text || chatState.sending) return;
-    chatState.sending = true;
-    const sendBtn = document.getElementById('chatSendBtn');
+    const raw = input.value;
+    const text = raw.trim();
+    if (!text || st.sending || !st.loaded) return;
+    st.sending = true;
     sendBtn.disabled = true;
+    sendErr.hidden = true;
+    const editingId = st.editingId;
     try {
-      if (chatState.editingId) {
-        const { message } = await api(
-          `/trips/${tripId}/messages/${chatState.editingId}`,
-          { method: 'PATCH', body: { body: text } });
-        mergeMessages([message]); chatState.editingId = null;
-        document.getElementById('chatHint').textContent = '';
+      let message;
+      if (editingId) {
+        ({ message } = await api(
+          `/trips/${tripId}/messages/${encodeURIComponent(editingId)}`,
+          { method: 'PATCH', body: { body: text } }));
       } else {
-        const clientId = 'c' + Date.now().toString(36)
-          + Math.random().toString(36).slice(2, 10);
-        const { message } = await api(`/trips/${tripId}/messages`,
-          { method: 'POST', body: { body: text, client_id: clientId } });
-        mergeMessages([message]);
+        /* Stable client_id per draft: a lost response + retry sends
+           the SAME id, so the server dedupes instead of duplicating. */
+        if (!st.pendingClient || st.pendingClient.text !== text)
+          st.pendingClient = { text, id: 'c' + Date.now().toString(36)
+            + Math.random().toString(36).slice(2, 10) };
+        ({ message } = await api(`/trips/${tripId}/messages`,
+          { method: 'POST',
+            body: { body: text, client_id: st.pendingClient.id } }));
+        st.pendingClient = null;
       }
-      input.value = ''; input.style.height = 'auto';
-      renderMessages('bottom'); markRead();
-      input.focus();
-    } catch (ex) { toast(ex.message); }
-    finally { chatState.sending = false; if (sendBtn.isConnected) sendBtn.disabled = false; }
+      mergeMessages([message]);
+      if (editingId && String(st.editingId) === String(editingId)) {
+        st.editingId = null; editBar.hidden = true;
+      }
+      /* Clear only what was sent; text typed during the slow send
+         stays as the next draft. */
+      if (input.isConnected) {
+        if (input.value === raw) input.value = editingId ? (st.savedDraft || '') : '';
+        else if (input.value.startsWith(raw))
+          input.value = input.value.slice(raw.length).replace(/^\s+/, '');
+        st.draft = st.editingId ? st.draft : input.value;
+        autoResize();
+      }
+      if (isCurrent()) { renderMessages('bottom'); markRead(); input.focus(); }
+    } catch (ex) {
+      if (isCurrent()) {
+        sendErr.textContent = editingId
+          ? 'বদলানো যায়নি — ' + ex.message
+          : 'পাঠানো যায়নি — ' + ex.message
+            + ' আবার পাঠান চাপুন, একই message দুবার যাবে না।';
+        sendErr.hidden = false;
+      }
+    } finally {
+      st.sending = false;
+      if (sendBtn.isConnected) sendBtn.disabled = !st.loaded;
+    }
   });
 }
 
 
-/* ---------- chat inbox + full-screen chat (header 💬) ----------
-   WhatsApp-style inbox: one row per trip, newest conversation
-   first, unread pill; tapping opens that trip's chat full-screen
-   (no footer — body.chat-fullscreen hides it). The trip-detail
-   চ্যাট tab keeps working with the same drawChatTab. */
+/* ---------- chat inbox + full-screen chat ----------
+   One full-bleed row per trip, newest conversation first; the
+   inbox refreshes itself while open. Full-screen chat reuses
+   drawChatTab (no footer / ভ্রমা bubble there). */
+function stopInboxPolling() {
+  inboxSeq++;
+  if (inboxTimer) { clearInterval(inboxTimer); inboxTimer = null; }
+}
+const inboxRowTime = (ms) => {
+  if (!chatValidMs(ms)) return '';
+  const day = dhakaDay(ms);
+  if (day === dhakaDay(Date.now())) return chatClock(ms);
+  if (day === dhakaDay(Date.now() - 864e5)) return 'গতকাল';
+  return bnDate(day);
+};
 async function renderChats() {
   if (!me) { location.hash = '#/login'; return; }
-  $app.innerHTML = '<h1 class="page-title">💬 চ্যাট</h1>' + skeletonHtml('চ্যাট আসছে…');
-  let trips;
-  try { trips = (await api('/trips')).trips || []; }
-  catch (ex) { errorPage('চ্যাট আসেনি — ' + ex.message, renderChats); return; }
-  trips.sort((a, b) => (b.last_message_at || 0) - (a.last_message_at || 0)
-    || String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')));
-  const rowTime = (ms) => {
-    if (!ms) return '';
-    const d = new Date(ms), today = new Date();
-    if (d.toDateString() === today.toDateString()) return chatClock(ms);
-    if (d.toDateString() === new Date(Date.now() - 864e5).toDateString()) return 'গতকাল';
-    return bnDate(d.toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }));
-  };
-  $app.innerHTML = `<h1 class="page-title">💬 চ্যাট</h1>
-    <p class="muted">ট্রিপে join করা বন্ধুদের সঙ্গে চ্যাট করুন।</p>
-    ${trips.length ? `<div class="chat-inbox">${trips.map((t) => `
+  const nav = navSeq;
+  document.body.classList.remove('chat-open', 'chat-fullscreen');
+  stopChatPolling();
+  $app.innerHTML = '<h1 class="page-title">চ্যাট</h1>'
+    + skeletonHtml('চ্যাট আসছে…');
+  let signature = '';
+  let inFlight = false;
+  const draw = (trips) => {
+    trips.sort((a, b) => (Number(b.last_message_at) || 0)
+        - (Number(a.last_message_at) || 0)
+      || String(a.start_date || '9999').localeCompare(String(b.start_date || '9999')));
+    const sig = JSON.stringify(trips.map((t) => [t.id, t.name,
+      t.last_message, t.last_message_at, t.chat_unread, t.member_count,
+      t.destination, (t.members || []).map((m) => m.name + m.avatar_url)]));
+    chatUnreadCount = trips.reduce(
+      (sum, t) => sum + (Number(t.chat_unread) || 0), 0);
+    updateChatBadge();
+    if (sig === signature && document.getElementById('chatInbox')) return;
+    signature = sig;
+    const y = window.scrollY;
+    const focusedHref = document.activeElement?.closest?.('.chat-inbox-row')
+      ?.getAttribute('href');
+    $app.innerHTML = `<h1 class="page-title">চ্যাট</h1>
+    ${trips.length ? `<div class="chat-inbox" id="chatInbox">${trips.map((t) => `
       <a class="chat-inbox-row ${t.chat_unread ? 'unread' : ''}" href="#/chats/${esc(t.id)}"
-         aria-label="${esc(t.name)} ট্রিপের চ্যাট${t.chat_unread ? `, ${bnNum(t.chat_unread)}টা না-পড়া message` : ''}">
-        <span class="chat-inbox-ava">${avatarStackHtml(t.members || [], t.member_count || 0)}</span>
+         aria-label="${esc(t.name)} ট্রিপের চ্যাট, ${bnNum(t.member_count || 0)} জন সদস্য${t.chat_unread ? `, ${bnNum(t.chat_unread)}টা না-পড়া message` : ''}">
+        <span class="chat-inbox-ava">${(t.members || []).length > 1
+          ? avatarStackHtml(t.members, t.member_count)
+          : avatarHtml((t.members || [])[0] || { name: t.name })}</span>
         <span class="chat-inbox-main">
           <span class="chat-inbox-top"><strong>${esc(t.name)}</strong>
-            <span class="chat-inbox-time num">${esc(rowTime(t.last_message_at))}</span></span>
+            <span class="chat-inbox-time num">${esc(inboxRowTime(t.last_message_at))}</span></span>
           <span class="chat-inbox-sub">
-            <span class="chat-inbox-last">${t.last_message ? esc(t.last_message)
+            <span class="chat-inbox-last" dir="auto">${t.last_message ? esc(t.last_message)
               : (t.member_count > 1 ? 'এখনো কথা হয়নি — প্রথম message লিখুন'
                  : 'বন্ধু যোগ করলে এখানে কথা হবে')}</span>
-            ${t.chat_unread ? `<span class="chat-badge num">${bnNum(t.chat_unread)}</span>` : ''}
+            ${t.chat_unread ? `<span class="chat-badge num" aria-hidden="true">${badgeLabel(t.chat_unread)}</span>` : ''}
           </span>
-          <span class="muted small">${bnNum(t.member_count || 0)} জন সদস্য${t.destination ? ' · ' + esc(t.destination) : ''}</span>
         </span>
       </a>`).join('')}</div>`
     : `<div class="empty">এখনো কোনো ট্রিপ নেই। ট্রিপ বানিয়ে বন্ধুকে যোগ করলেই
          এখানে চ্যাট আসবে।<br>
-         <a class="btn btn-primary" style="margin-top:12px" href="#/trips/new">➕ নতুন ট্রিপ বানান</a></div>`}`;
+         <a class="btn btn-primary" style="margin-top:12px" href="#/trips/new">নতুন ট্রিপ বানান</a></div>`}`;
+    window.scrollTo(0, y);
+    if (focusedHref)
+      $app.querySelector(`a[href="${focusedHref}"]`)
+        ?.focus({ preventScroll: true });
+  };
+  const load = async (first) => {
+    if (inFlight || document.hidden || !navigator.onLine) return;
+    inFlight = true;
+    const seq = inboxSeq;
+    try {
+      const trips = (await api('/trips')).trips || [];
+      if (nav !== navSeq || seq !== inboxSeq) return;
+      draw(trips);
+    } catch (ex) {
+      if (first && nav === navSeq && seq === inboxSeq)
+        errorPage('চ্যাট আসেনি — ' + ex.message, renderChats);
+      /* later polls fail quietly; rows stay, next poll retries */
+    } finally { inFlight = false; }
+  };
+  stopInboxPolling();
+  await load(true);
+  if (nav !== navSeq) return;
+  inboxTimer = setInterval(() => load(false), 8000);
 }
 
 async function renderChatFull(id) {
   if (!me) { location.hash = '#/login'; return; }
-  document.body.classList.add('chat-open');
+  const nav = navSeq;
+  stopInboxPolling();
+  document.body.classList.add('chat-open', 'chat-fullscreen');
   $app.innerHTML = skeletonHtml('চ্যাট আসছে…');
-  try { tripData = await api('/trips/' + id); }
+  let data;
+  try { data = await api('/trips/' + id); }
   catch (ex) {
-    document.body.classList.remove('chat-fullscreen');
+    if (nav !== navSeq) return;
+    document.body.classList.remove('chat-open', 'chat-fullscreen');
+    stopChatPolling();
     errorPage('চ্যাট আসেনি — ' + ex.message, () => renderChatFull(id));
     $app.insertAdjacentHTML('beforeend',
       '<p><a class="back-link" href="#/chats">← সব চ্যাট</a></p>');
     return;
   }
+  if (nav !== navSeq) return;
+  tripData = data;
   currentTripId = id;
   const t = tripData.trip, members = tripData.members || [];
   $app.innerHTML = `
   <div class="chat-full-head">
     <a class="chat-back" href="#/chats" aria-label="সব চ্যাটে ফিরুন">←</a>
-    ${avatarStackHtml(members, members.length)}
+    ${members.length > 1 ? avatarStackHtml(members, members.length)
+      : avatarHtml(members[0] || { name: t.name })}
     <div class="grow chat-full-title"><h1>${esc(t.name)}</h1>
       <p class="muted small">${bnNum(members.length)} জন সদস্য${members.length
         ? ' · ' + esc(members.map((m) => m.name.split(' ')[0]).join(', ')) : ''}</p></div>
@@ -2050,6 +2399,7 @@ async function renderChatFull(id) {
   <div id="tabBody"></div>`;
   drawChatTab(document.getElementById('tabBody'));
 }
+
 
 function drawBudgetTab(body, m, pct, barClass, daily) {
   const byCat = {};
@@ -2724,15 +3074,42 @@ function drawMoreTab(body) {
 let unreadCount = 0, chatUnreadCount = 0, unreadTimer = null;
 /* Badge poll hits the count-only endpoint (audit-2); the full খবর list
    is fetched only when the খবর page opens. */
+let tripBadgeCheckedAt = 0;
 async function refreshUnread() {
-  if (!me) { unreadCount = 0; chatUnreadCount = 0;
+  if (!me) { unreadSeq++; unreadCount = 0; chatUnreadCount = 0;
     updateBellBadge(); updateChatBadge(); return; }
+  const seq = ++unreadSeq;
+  const meId = me.id;
   try {
     const data = await api('/notifications/unread-count');
+    if (seq !== unreadSeq || !me || me.id !== meId) return;
     unreadCount = data.unread || 0;
     chatUnreadCount = data.chat_unread || 0;
   } catch { /* polling is best-effort; bell still works on click */ }
+  if (seq !== unreadSeq || !me || me.id !== meId) return;
   updateBellBadge(); updateChatBadge();
+  /* Trip চ্যাট tab badge must not go stale while on another tab:
+     refresh just that count (throttled, identity-checked). */
+  const onTrip = location.hash.startsWith('#/trip/')
+    && tripData?.trip?.id && tripTab !== 'chat';
+  if (onTrip && Date.now() - tripBadgeCheckedAt > 30000) {
+    tripBadgeCheckedAt = Date.now();
+    const tid = tripData.trip.id, nav = navSeq;
+    try {
+      const detail = await api('/trips/' + tid);
+      if (nav !== navSeq || !tripData
+          || String(tripData.trip.id) !== String(tid)) return;
+      tripData.chat_unread = detail.chat_unread || 0;
+      const tab = document.querySelector('[data-tab="chat"]');
+      if (tab) {
+        tab.querySelector('.chat-badge')?.remove();
+        tab.setAttribute('aria-label', tripData.chat_unread
+          ? `চ্যাট, ${bnNum(tripData.chat_unread)}টা না-পড়া message` : 'চ্যাট');
+        if (tripData.chat_unread) tab.insertAdjacentHTML('beforeend',
+          `<span class="chat-badge num" aria-hidden="true">${badgeLabel(tripData.chat_unread)}</span>`);
+      }
+    } catch { /* badge refreshes on next poll / tab open */ }
+  }
 }
 function startUnreadPolling() {
   clearInterval(unreadTimer);
@@ -3050,9 +3427,9 @@ async function renderProfile() {
     </section>`}
 
     <section class="section">
-      <h2>💬 message-এর খবর</h2>
+      <h2>message-এর খবর</h2>
       <label class="switch-row">
-        <span>ট্রিপে নতুন message এলে 🔔 খবরে জানান
+        <span>ট্রিপে নতুন message এলে খবরে জানান
           <span class="muted small" style="display:block">বন্ধ থাকলে শুধু ট্রিপের ভিতরে লাল সংখ্যা দেখাবে। চালু থাকলেও ঘণ্টায় সর্বোচ্চ একটা খবর আসবে।</span></span>
         <input type="checkbox" id="msgNotifySwitch" ${me.message_notify ? 'checked' : ''}
           aria-label="message-এর খবর পেতে চাই">
@@ -3103,7 +3480,7 @@ async function renderProfile() {
     try {
       await api('/profile/message-notify', { method: 'PATCH', body: { enabled } });
       me.message_notify = enabled;
-      toast(enabled ? 'message-এর খবর চালু হয়েছে 🔔' : 'message-এর খবর বন্ধ হয়েছে');
+      toast(enabled ? 'message-এর খবর চালু হয়েছে' : 'message-এর খবর বন্ধ হয়েছে');
     } catch (ex) { e.target.checked = !enabled; toast(ex.message); }
     finally { e.target.disabled = false; }
   });
@@ -3278,11 +3655,12 @@ function timeAgoBn(iso) {
 
 async function renderNotifications() {
   if (!me) { location.hash = '#/login'; return; }
-  $app.innerHTML = `<h1 class="page-title">🔔 খবর</h1>` + skeletonHtml('খবর আসছে…');
+  const nav = navSeq;
+  $app.innerHTML = `<h1 class="page-title">খবর</h1>` + skeletonHtml('খবর আসছে…');
   let data;
   try { data = await api('/notifications'); }
-  catch (ex) { errorPage('খবর আসেনি — ' + ex.message, renderNotifications); return; }
-  const icon = (t) => t === 'friend_request' ? '👥' : t === 'trip_invite' ? '🧳' : t === 'message' ? '💬' : '🗑️';
+  catch (ex) { if (nav === navSeq) errorPage('খবর আসেনি — ' + ex.message, renderNotifications); return; }
+  if (nav !== navSeq) return;
   /* Acted-on items show their settled state with disabled buttons —
      re-tapping never errors (audit-2). */
   const actionsHtml = (n) => {
@@ -3317,13 +3695,14 @@ async function renderNotifications() {
         <a class="btn btn-small btn-primary" href="#/trip/${esc(n.trip_id)}?tab=chat">চ্যাট খুলুন</a></div>`;
     return '';
   };
-  $app.innerHTML = `<h1 class="page-title">🔔 খবর</h1>
+  $app.innerHTML = `<h1 class="page-title">খবর</h1>
     <p class="muted">বন্ধুর অনুরোধ আর ট্রিপে ডাক এখানে আসে।</p>
     <section class="section">
     ${data.notifications.length ? data.notifications.map((n) => `
       <div class="row notif-row ${n.is_read ? '' : 'notif-unread'}">
-        ${n.actor_name ? avatarHtml({ name: n.actor_name, avatar_url: n.actor_avatar_url })
-          : `<div class="cat-ic" aria-hidden="true">${icon(n.type)}</div>`}
+        ${avatarHtml(n.actor_name
+          ? { name: n.actor_name, avatar_url: n.actor_avatar_url }
+          : { name: 'ছুটি প্ল্যান' })}
         <div class="grow"><div class="notif-text">${n.is_read ? '' : '<span class="notif-dot" aria-label="না-পড়া"></span>'}${esc(n.message)}</div>
           <div class="muted small">${esc(timeAgoBn(n.created_at))}</div>
           ${actionsHtml(n)}
@@ -3332,7 +3711,8 @@ async function renderNotifications() {
     </section>`;
   // Opening the page marks everything read; action buttons stay usable.
   api('/notifications/read', { method: 'POST', body: {} })
-    .then(() => { unreadCount = 0; updateBellBadge(); }).catch(() => {});
+    .then(() => { unreadSeq++; unreadCount = 0; updateBellBadge();
+      refreshUnread(); }).catch(() => {});
   const wire = (attr, fn) => document.querySelectorAll(`[data-${attr}]`).forEach((b) =>
     b.addEventListener('click', () => guard(b, async () => {
       await fn(b.dataset[attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]);
@@ -3504,6 +3884,7 @@ async function renderJoin(token) {
 let firstRoute = true, lastPage = null, homeScrollY = 0;
 
 async function route() {
+  const nav = ++navSeq;
   // Hash may carry a query, e.g. #/reset?token=... (kept in the hash so the
   // token is never sent to the server or written to access logs).
   const raw = (location.hash || '#/').replace(/^#\/?/, '');
@@ -3516,14 +3897,21 @@ async function route() {
      (fixed bottom tab bar instead) and chat inbox/chat. */
   document.body.classList.toggle('no-footer',
     ['trips', 'trip', 'chats'].includes(page));
+  if (!(page === 'chats' && !arg)) stopInboxPolling();
   if (!(page === 'chats' && arg) && !(page === 'trip'))
     { stopChatPolling(); document.body.classList.remove('chat-open'); }
+  if (!(page === 'chats' && arg))
+    document.body.classList.remove('chat-fullscreen');
   /* Remember where the user was in the grid so Back returns them there. */
   if (lastPage === '' || lastPage === undefined) homeScrollY = window.scrollY;
   try { await routeInner(page, arg, query); }
   catch (ex) {
+    if (nav !== navSeq) return;
+    stopChatPolling(); stopInboxPolling();
+    document.body.classList.remove('chat-open', 'chat-fullscreen', 'no-footer');
     errorPage('পাতাটা আসেনি — ' + (ex?.message || 'কিছু একটা সমস্যা হয়েছে।'), route);
   }
+  if (nav !== navSeq) return; /* newer navigation owns the page */
   lastPage = page;
   /* Focus/scroll management on route change (audit H7): move focus to the
      new page heading so screen-reader and keyboard users land at the top
@@ -3545,6 +3933,8 @@ async function route() {
 }
 
 function renderNotFound() {
+  stopChatPolling(); stopInboxPolling();
+  document.body.classList.remove('chat-open', 'chat-fullscreen', 'no-footer');
   $app.innerHTML = `<h1 class="page-title">পাতাটা পাওয়া যায়নি</h1>
     <div class="empty">আপনি যে ঠিকানাটা খুলেছেন, সেই পাতাটা এখানে নেই।<br>
       <a class="btn btn-primary" style="margin-top:12px" href="#/">🧭 জায়গা খুঁজুন</a>
