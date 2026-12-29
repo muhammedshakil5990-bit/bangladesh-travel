@@ -13,11 +13,13 @@
  *   go to the network. Offline they get an honest Bangla JSON error.
  * - Navigations are network-first (fresh HTML online), falling back to
  *   the cached shell, then /offline.html.
- * - Guide data is stale-while-revalidate; photos/fonts cache-first
- *   with a size cap.
+ * - Guide data is network-first (status must never render stale);
+ *   photos/fonts cache-first with a size cap.
+ * - Install is atomic: any missing shell asset (incl. a maintenance
+ *   503) fails the install, keeping one consistent old version.
  */
 /* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
-const CACHE_VERSION = 'e6800a6c09';
+const CACHE_VERSION = '9cd7716885';
 const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=a4de80eca7","/js/logic.js?v=3ed7db6340","/js/app.js?v=8aa09f813a","/data/spots-index.json"];
 /* version-assets:end */
 const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
@@ -28,14 +30,19 @@ const IMG_LIMIT = 120;
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    /* addAll is atomic: one 404 would fail the whole install, so add
-       individually and tolerate a missing optional asset. */
-    await Promise.all(SHELL_ASSETS.map(async (url) => {
-      try {
-        const res = await fetch(url, { cache: 'reload' });
-        if (res.ok) await cache.put(url, res);
-      } catch { /* offline during install: shell fills in later */ }
+    /* Atomic shell (maintenance/cache hardening): fetch everything
+       first, and fail the install if ANY shell asset is missing.
+       Tolerating holes let a half-new shell activate and serve mixed
+       old/new code during updates. A failed install keeps the old
+       worker (one consistent version) or no worker — never a mix.
+       Maintenance 503s are not ok, so installing during maintenance
+       also fails cleanly instead of caching the maintenance page. */
+    const fetched = await Promise.all(SHELL_ASSETS.map(async (url) => {
+      const res = await fetch(url, { cache: 'reload' });
+      if (!res.ok) throw new Error(`shell asset ${url}: HTTP ${res.status}`);
+      return [url, res];
     }));
+    for (const [url, res] of fetched) await cache.put(url, res);
     /* No skipWaiting here: an update waits until the user taps
        "Refresh করুন" in the update bar, so a half-filled form is
        never lost to a forced reload. First install activates at once
@@ -130,9 +137,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* Guide data: fast from cache, refreshed in the background. */
+  /* Guide data: network-first. Open/closed status lives here, and
+     stale-while-revalidate rendered yesterday's status once before
+     refreshing ("জায়গা বন্ধ দেখাচ্ছে" after a fix). Cache is only the
+     offline fallback now. */
   if (url.origin === self.location.origin && url.pathname.startsWith('/data/')) {
-    event.respondWith(staleWhileRevalidate(request, DATA_CACHE));
+    event.respondWith((async () => {
+      const cache = await caches.open(DATA_CACHE);
+      try {
+        const res = await fetch(request);
+        if (res.ok) cache.put(request, res.clone()).catch(() => {});
+        return res;
+      } catch {
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
     return;
   }
 

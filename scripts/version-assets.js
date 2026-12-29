@@ -46,9 +46,15 @@ const hashOf = (file) => crypto.createHash('sha256')
  * (which then offers the Bangla update bar). Without this the worker
  * file would never change and installed apps could pin stale JS. */
 const SW_FILE = 'sw.js';
-function swVersion(hashes) {
+const SW_BLOCK_RE = /\/\* version-assets:start[\s\S]*?\/\* version-assets:end \*\//;
+function swVersion(hashes, swSource = '') {
+  /* Include the worker's own logic (outside the stamped block): a
+     sw.js-only fix must also roll CACHE_VERSION, or old caches with
+     the same name survive activate and can serve a mixed shell. */
+  const body = String(swSource).replace(SW_BLOCK_RE, '');
   return crypto.createHash('sha256')
     .update(Object.entries(hashes).sort().map(([u, h]) => `${u}?v=${h}`).join('\n'))
+    .update('\n--sw-body--\n').update(body)
     .digest('hex').slice(0, 10);
 }
 function shellAssets(hashes) {
@@ -61,12 +67,11 @@ function shellAssets(hashes) {
 }
 function stampSw(sw, hashes) {
   const block = '/* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */\n'
-    + `const CACHE_VERSION = '${swVersion(hashes)}';\n`
+    + `const CACHE_VERSION = '${swVersion(hashes, sw)}';\n`
     + `const SHELL_ASSETS = ${JSON.stringify(shellAssets(hashes))};\n`
     + '/* version-assets:end */';
-  const re = /\/\* version-assets:start[\s\S]*?\/\* version-assets:end \*\//;
-  if (!re.test(sw)) throw new Error('sw.js: version-assets markers missing — stamp would no-op');
-  return sw.replace(re, block);
+  if (!SW_BLOCK_RE.test(sw)) throw new Error('sw.js: version-assets markers missing — stamp would no-op');
+  return sw.replace(SW_BLOCK_RE, block);
 }
 
 function versionHtml(html, hashes) {
@@ -105,7 +110,7 @@ function main() {
     const after = stampSw(before, hashes);
     if (after !== before) fs.writeFileSync(swPath, after);
     console.log(`version-assets: ${SW_FILE} ${after === before ? 'unchanged' : 'updated'}`
-      + ` (cache ${swVersion(hashes)})`);
+      + ` (cache ${swVersion(hashes, after)})`);
   }
 }
 

@@ -23,5 +23,9 @@ migrations_dir = "migrations"
 # Variables and secrets -> Production), never in git. See README for setup:
 #   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET  (Google login)
 #   RESEND_API_KEY / EMAIL_FROM              (password-reset email)
+#   MAINTENANCE_BYPASS                       (maintenance toggle/bypass token)
+#   MAINTENANCE_MODE=1                       (emergency force-on; needs redeploy)
+# Maintenance normally toggles via the D1 site_flags row (migration 0008,
+# POST /api/admin/maintenance) with no redeploy — see README runbook.
 # Until they are set, those features show an honest Bangla "setup বাকি"
 # message and password login keeps working.

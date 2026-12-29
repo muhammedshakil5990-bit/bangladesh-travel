@@ -265,6 +265,59 @@ Home Screen)। ইনস্টল করা অ্যাপে বাটন ল
 বার্তা আসে, জোর করে reload হয় না। পরের ধাপ (Play Store/TWA) নিয়ে
 `MOBILE-APP-PLAN.md` দেখুন।
 
+## 🛠️ Maintenance mode (বড় update-এর সময়)
+
+বড় update চলাকালে visitor যেন অর্ধেক-ভাঙা পাতা (জায়গা ভুল করে বন্ধ,
+পাতা নেই) না দেখে, তার জন্য maintenance mode: সব পাতায় সুন্দর Bangla
+"কাজ চলছে, একটু পরেই ফিরছি" পাতা (HTTP 503 + `Retry-After`, তাই
+Google-ও বুঝবে এটা সাময়িক), API-তে Bangla 503 JSON (`/api/health`
+সবসময় চলবে)। ছোট update-এ লাগে না — HTML/data সবসময় revalidate হয়,
+JS/CSS content-hash versioned, service worker অর্ধেক shell নিয়ে install
+হয় না।
+
+**একবারের setup (প্রথম ব্যবহারের আগে):**
+
+1. Migration চালান: `npm run db:migrate:remote` (অথবা D1 Console-এ
+   `migrations/0008_site_flags.sql` paste করে ledger-এ লিখুন:
+   `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0008_site_flags.sql');`)।
+   এটা না চললেও site চলবে, শুধু toggle কাজ করবে না।
+2. Cloudflare Pages → Settings → Variables and secrets → Production-এ
+   secret যোগ করুন: **`MAINTENANCE_BYPASS`** = লম্বা গোপন token
+   (নিজে বানান, git/chat-এ রাখবেন না)। Env বদলালে Pages নতুন deploy
+   চাইবে — সেটা হতে দিন।
+
+**চালু করা (বড় update শুরুর আগে):**
+
+```bash
+curl -X POST https://bangladesh-travel.pages.dev/api/admin/maintenance \
+  -H "x-maintenance-bypass: <token>" -H 'content-type: application/json' \
+  -d '{"on": true}'
+```
+
+Redeploy লাগে না, প্রায় সাথে সাথে চালু (সব জায়গায় ছড়াতে সর্বোচ্চ
+~১০ সেকেন্ড)। তারপর migration/deploy যা করার করুন।
+
+**নিজে যাচাই (maintenance চলাকালেও আসল site দেখা):** browser-এ একবার
+খুলুন `https://bangladesh-travel.pages.dev/?maintenance_bypass=<token>` —
+cookie বসে পরিষ্কার URL-এ ফিরে যাবে, ২৪ ঘণ্টা bypass থাকবে। API/curl-এ
+`x-maintenance-bypass: <token>` header দিন। Token ফাঁস হলে dashboard-এ
+বদলে redeploy করুন (পুরনো cookie তখন আর চলবে না)।
+
+**বন্ধ করা (update শেষে, যাচাইয়ের পর):**
+
+```bash
+curl -X POST https://bangladesh-travel.pages.dev/api/admin/maintenance \
+  -H "x-maintenance-bypass: <token>" -H 'content-type: application/json' \
+  -d '{"on": false}'
+```
+
+অবস্থা দেখতে: একই URL-এ `GET` (token header সহ)।
+
+**জরুরি force:** dashboard-এ env **`MAINTENANCE_MODE=1`** বসালে
+maintenance জোর করে চালু থাকবে (D1-তেই সমস্যা হলে কাজে লাগে), কিন্তু
+env বদল মানেই redeploy, আর বন্ধ করতেও env সরিয়ে আবার redeploy লাগবে
+— endpoint দিয়ে বন্ধ হবে না। স্বাভাবিক কাজে D1 flag-টাই ব্যবহার করুন।
+
 ## 🛠️ Developer note
 
 - **Build step (Batch C):** Cloudflare Pages প্রতিটা deploy-এ

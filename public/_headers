@@ -48,6 +48,16 @@
   Cache-Control: public, max-age=0, must-revalidate
 /privacy
   Cache-Control: public, max-age=0, must-revalidate
+/about.html
+  Cache-Control: public, max-age=0, must-revalidate
+/about
+  Cache-Control: public, max-age=0, must-revalidate
+/terms.html
+  Cache-Control: public, max-age=0, must-revalidate
+/terms
+  Cache-Control: public, max-age=0, must-revalidate
+/offline
+  Cache-Control: public, max-age=0, must-revalidate
 /404.html
   Cache-Control: public, max-age=0, must-revalidate
 /spot/*
@@ -73,10 +83,12 @@
 /icons/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
-# Guide data: 1 hour fresh (spot open/closed status lives here),
-# stale-while-revalidate for a day so repeat visits stay fast offline-ish.
+# Guide data: always revalidate. Spot open/closed status lives here,
+# and a 1h+SWR window let visitors see pre-update status ("জায়গা বন্ধ
+# দেখাচ্ছে") long after a fix deployed. Revalidation is a cheap 304
+# when unchanged; the service worker still keeps an offline copy.
 /data/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=0, must-revalidate
 
 # SEO files: 1 hour fresh, then serve stale while revalidating.
 /robots.txt

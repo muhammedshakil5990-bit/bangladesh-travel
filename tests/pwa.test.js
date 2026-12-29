@@ -102,7 +102,7 @@ test('sw.js precache stamp matches current asset hashes', () => {
   for (const [url, rel] of Object.entries(ASSETS))
     hashes[url] = hashOf(path.join(ROOT, 'public', rel));
   const sw = read('public/sw.js');
-  assert.ok(sw.includes(`const CACHE_VERSION = '${swVersion(hashes)}';`),
+  assert.ok(sw.includes(`const CACHE_VERSION = '${swVersion(hashes, sw)}';`),
     'CACHE_VERSION is current (run: npm run version-assets)');
   for (const asset of shellAssets(hashes))
     assert.ok(sw.includes(`"${asset}"`), `SHELL_ASSETS contains ${asset}`);
