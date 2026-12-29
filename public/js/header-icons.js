@@ -1,6 +1,6 @@
 'use strict';
 /* Static pages (about/privacy/terms + prerendered spot/404) have no
-   app.js, so the header 💬 চ্যাট + 🔔 খবর buttons would be missing
+   app.js, so the header chat + bell buttons would be missing
    there. This tiny script checks login and, only when logged in,
    adds both buttons (with unread badges) to the page header nav.
    Logged out: nothing is added. Best-effort: any failure leaves the
@@ -41,8 +41,8 @@
         .then(function (r) { return r.ok ? r.json() : {}; })
         .catch(function () { return {}; })
         .then(function (counts) {
-          nav.appendChild(btn('/#/chats', '💬', 'চ্যাট', counts.chat_unread || 0));
-          nav.appendChild(btn('/#/notifications', '🔔', 'খবর', counts.unread || 0));
+          nav.appendChild(btn('/#/chats', '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>', 'চ্যাট', counts.chat_unread || 0));
+          nav.appendChild(btn('/#/notifications', '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>', 'খবর', counts.unread || 0));
         });
     })
     .catch(function () { /* header stays as-is */ });

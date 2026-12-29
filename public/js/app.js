@@ -1144,8 +1144,8 @@ function renderAuthArea() {
          ${BELL_SVG}
          <span class="bell-badge" id="bellBadge" ${unreadCount ? '' : 'hidden'}>${badgeLabel(unreadCount)}</span></a>
        <a class="topnav-link auth-name" href="#/profile">${avatarHtml(me, 'avatar-sm')} ${esc(me.name.split(' ')[0])}</a>`
-    : `<a class="btn btn-small" href="#/login">লগইন</a>
-       <a class="btn btn-small btn-primary auth-signup" href="#/signup">অ্যাকাউন্ট খুলুন</a>`;
+    : `<a class="btn btn-small" href="#/login"><svg class="nav-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>লগইন</span></a>
+       <a class="btn btn-small btn-primary auth-signup" href="#/signup"><svg class="nav-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg><span>অ্যাকাউন্ট খুলুন</span></a>`;
   /* Mobile menu mirrors login state: profile/logout reachable on mobile. */
   const show = (id, on) => {
     const el = document.getElementById(id);
@@ -3858,6 +3858,18 @@ async function renderJoin(token) {
 /* ---------- router / boot ---------- */
 let firstRoute = true, lastPage = null, homeScrollY = 0;
 
+/* Menu active state: same stroke-icon nav everywhere; current
+   section gets .on + aria-current (topnav + mobile menu). */
+function updateNavActive(page) {
+  const key = (!page || page === 'spot') ? 'places'
+    : (page === 'trips' || page === 'trip') ? 'trips' : page;
+  document.querySelectorAll('[data-nav]').forEach((a) => {
+    const on = a.dataset.nav === key;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
 async function route() {
   const nav = ++navSeq;
   // Hash may carry a query, e.g. #/reset?token=... (kept in the hash so the
@@ -3865,6 +3877,7 @@ async function route() {
   const raw = (location.hash || '#/').replace(/^#\/?/, '');
   const [pathPart, queryPart = ''] = raw.split('?');
   const [page, arg] = pathPart.split('/');
+  updateNavActive(page);
   const query = new URLSearchParams(queryPart);
   document.body.classList.toggle('chat-fullscreen',
     page === 'chats' && Boolean(arg));

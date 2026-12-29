@@ -120,7 +120,10 @@ footer{max-width:760px;margin:0 auto;padding:16px 16px max(16px,env(safe-area-in
 .topnav{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;max-width:760px;
 margin:0 auto;padding:8px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 .topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
-.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.topnav a{min-height:44px;display:inline-flex;align-items:center;gap:6px;color:var(--primary);font-weight:700}
+.nav-ico{flex:0 0 auto}
+.print-btn{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:640px){.static-nav-label{display:none}.topnav a,.print-btn{padding:8px 6px}}
 .print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
 border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
 .no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
@@ -317,9 +320,9 @@ ${head({ title, desc: description(spot), canonical, image: photo,
 <body id="top">
 <header><nav class="topnav" aria-label="প্রধান">
 <a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="118" height="54" style="display:block;object-fit:cover"></a>
-<a href="/">🧭 সব জায়গা (গাইড)</a>
-<a href="/about">আমাদের সম্পর্কে</a>
-<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+<a href="/" aria-label="সব জায়গা (গাইড)" title="সব জায়গা (গাইড)"><svg class="nav-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="static-nav-label">সব জায়গা (গাইড)</span></a>
+<a href="/about" aria-label="আমাদের সম্পর্কে" title="আমাদের সম্পর্কে"><svg class="nav-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span class="static-nav-label">আমাদের সম্পর্কে</span></a>
+<button class="print-btn" type="button" onclick="window.print()"><svg class="nav-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span class="static-nav-label">ছাপুন / PDF</span></button>
 </nav></header>
 <main>
 ${photo ? `<img class="photo" src="${esc(photo)}" alt="${esc(spot.name_bn)} — ${esc(spot.type_bn || spot.district_bn)}" width="960" height="600" fetchpriority="high" decoding="async">`
@@ -439,8 +442,8 @@ ${head({
 <body id="top">
 <header><nav class="topnav" aria-label="প্রধান">
 <a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="118" height="54" style="display:block;object-fit:cover"></a>
-<a href="/">🧭 সব জায়গা (গাইড)</a>
-<a href="/about">আমাদের সম্পর্কে</a>
+<a href="/" aria-label="সব জায়গা (গাইড)" title="সব জায়গা (গাইড)"><svg class="nav-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="static-nav-label">সব জায়গা (গাইড)</span></a>
+<a href="/about" aria-label="আমাদের সম্পর্কে" title="আমাদের সম্পর্কে"><svg class="nav-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span class="static-nav-label">আমাদের সম্পর্কে</span></a>
 </nav></header>
 <main>
 <h1>পাতাটা পাওয়া যায়নি</h1>

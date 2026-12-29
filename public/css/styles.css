@@ -1525,3 +1525,24 @@ body.chat-fullscreen main{padding-bottom:0}
 .tabs .tab{display:flex;align-items:center;justify-content:center;min-height:56px;color:var(--muted)}
 .tabs .tab.on{color:var(--accent)}
 .tabs .tab.on svg{stroke-width:2.4}
+
+/* ===== Menu icons (2026-12-29): same stroke set as header bell/chat
+   + trip bottom bar (24 viewBox, stroke 2, round caps). Icon+label
+   in main menu / mobile menu / static nav; active = green pill. */
+.nav-ico{flex:0 0 auto}
+.topnav-link,.static-nav a{gap:6px;border-radius:999px}
+.topnav-link.on,.static-nav a.on{background:var(--ok-bg);color:var(--primary)}
+.topnav-link.on .nav-ico{stroke-width:2.6}
+.mobile-menu a,.mobile-menu button{gap:12px}
+.mobile-menu a .nav-ico,.mobile-menu button .nav-ico{color:var(--accent)}
+.mobile-menu a.on{background:var(--ok-bg)}
+.mobile-menu a.on .nav-ico{stroke-width:2.6}
+.menu-btn .nav-ico{flex:0 0 auto}
+.auth-area .btn{gap:6px}
+@media(max-width:640px){
+  /* Static pages: icon-only nav so logo + 3 icons fit 320px
+     (labels stay in aria-label/title). */
+  .static-nav-label{display:none}
+  .static-nav a{padding:8px 10px;min-width:44px;justify-content:center}
+  .static-nav .static-nav-extra{display:inline-flex}
+}

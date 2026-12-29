@@ -429,3 +429,21 @@ test('chat linkify: safe URLs only, punctuation outside, XSS escaped', () => {
   assert.match(H.chatLinkifyHtml('(https://example.com/x)'),
     /href="https:\/\/example\.com\/x"/);
 });
+
+test('menu icons: same stroke set in topnav, mobile menu, static nav', () => {
+  const index = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  // Every menu destination carries a stroke SVG icon + label.
+  for (const key of ['places', 'trips', 'friends', 'chats',
+    'notifications', 'profile', 'login', 'signup']) {
+    assert.match(index, new RegExp(`data-nav="${key}"[^>]*><svg class="nav-ico"`), key);
+  }
+  assert.doesNotMatch(index, /☰ মেনু/);
+  assert.match(app, /function updateNavActive\(page\)/);
+  assert.match(app, /aria-current/);
+  const about = fs.readFileSync(path.join(ROOT, 'public/about.html'), 'utf8');
+  assert.match(about, /static-nav[\s\S]*nav-ico/);
+  const hdr = fs.readFileSync(path.join(ROOT, 'public/js/header-icons.js'), 'utf8');
+  assert.doesNotMatch(hdr, /💬|🔔/);
+  assert.match(hdr, /stroke="currentColor" stroke-width="2"/);
+  assert.match(css, /\.topnav-link\.on[^{]*\{background:var\(--ok-bg\)/);
+});
