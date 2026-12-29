@@ -239,7 +239,7 @@ ${head({ title, desc: description(spot), canonical, image: photo,
 </head>
 <body>
 <header><nav class="topnav" aria-label="প্রধান">
-<a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="76" height="40" style="display:block"></a>
+<a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="118" height="54" style="display:block;object-fit:cover"></a>
 <a href="/">🧭 সব জায়গা (গাইড)</a>
 <a href="/about">আমাদের সম্পর্কে</a>
 <button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
