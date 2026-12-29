@@ -306,9 +306,9 @@ Home Screen)। ইনস্টল করা অ্যাপে বাটন ল
     কিন্তু GitHub snapshot connector শুধু UTF-8 file পাঠাতে পারে, binary
     নয় — তাই hero এখনো Wikimedia থেকে আসে, শুধু `sizes` ঠিক করা হয়েছে
     (1100px container অনুযায়ী)। সরাসরি git push-এর ব্যবস্থা হলে self-host করা যাবে।
-  - *JS minify:* build step নেই (Pages সরাসরি `public/` serve করে) আর
-    minifier dependency যোগ করলে deploy pipeline বদলাতে হয়। Edge-এ
-    gzip/brotli-তে app.js ~45KB, তাই এখন minify বাদ; build step এলে তখন।
+  - *JS minify:* build step এখন আছে (Batch C), কিন্তু minifier dependency
+    যোগ করা হয়নি। Edge-এ gzip/brotli-তে app.js ~45KB, তাই এখনো minify
+    বাদ; দরকার হলে build-এ যোগ করা যাবে।
   - *smartroutebd.com source link (২৪টা):* site-টা bot-কে 403 দেয়, মানুষের
     browser-এ খোলে। যাচাই করা বিকল্প source ছাড়া link বদলানো হয়নি —
     ভুয়া/অযাচাই source বসানোর চেয়ে আসলটা রাখা ভালো। http link দুটো
