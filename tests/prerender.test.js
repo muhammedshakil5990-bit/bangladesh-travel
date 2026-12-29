@@ -136,11 +136,15 @@ test('worker B: aliases on every spot + in index; Bangla district/region; status
     assert.match(spot.status_checked_at, /^\d{4}-\d{2}$/, spot.id + ' status_checked_at');
     assert.ok(!('status_dec_2026' in spot) && !('status_display_bn' in spot),
       spot.id + ' legacy status fields removed');
-    assert.ok(spot.budget_basis_bn && spot.budget_basis_bn.includes('জনপ্রতি'),
-      spot.id + ' budget_basis_bn');
-    assert.ok(!/[A-Za-z]{3,}/.test(spot.district), spot.id + ' district Bangla: ' + spot.district);
-    assert.ok(!/[A-Za-z]{3,}/.test(spot.region), spot.id + ' region Bangla: ' + spot.region);
-    assert.ok(!spot.district.includes('রাঙ্গামাটি') && !spot.name_bn.includes('রাঙ্গামাটি'),
+    assert.ok(!('budget_basis_bn' in spot) && !('district' in spot)
+      && !('region_group' in spot) && !('prices_checked' in spot),
+      spot.id + ' legacy prose fields removed (Batch D)');
+    assert.ok('from_city_bn' in spot && 'duration_kind' in spot
+      && 'dhaka_estimate' in spot && 'popularity_rank' in spot,
+      spot.id + ' structured budget fields present');
+    assert.ok(!/[A-Za-z]{3,}/.test(spot.district_bn), spot.id + ' district_bn Bangla: ' + spot.district_bn);
+    assert.ok(!/[A-Za-z]{3,}/.test(spot.area_bn), spot.id + ' area_bn Bangla: ' + spot.area_bn);
+    assert.ok(!spot.district_bn.includes('রাঙ্গামাটি') && !spot.name_bn.includes('রাঙ্গামাটি'),
       spot.id + ' রাঙামাটি spelling');
     assert.ok(!spot.name_bn.includes('সেন্ট মার্টিন'), spot.id + ' সেন্টমার্টিন spelling');
   }
@@ -151,7 +155,7 @@ test('worker B: aliases on every spot + in index; Bangla district/region; status
   assert.ok(aliasText('kuakata').includes('Kuakata'), 'Kuakata alias');
   assert.ok(aliasText('nilgiri').includes('Bandarban'), 'Bandarban district alias');
   assert.ok(aliasText('jaflong').includes('Sylhet'), 'Sylhet district alias');
-  assert.strictEqual(spots.find((s) => s.id.startsWith('jaflong')).district,
+  assert.strictEqual(spots.find((s) => s.id.startsWith('jaflong')).district_bn,
     'সিলেট (গোয়াইনঘাট)');
 });
 

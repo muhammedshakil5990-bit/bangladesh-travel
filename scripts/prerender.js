@@ -25,7 +25,6 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
 const SITE = (process.env.SITE_URL || 'https://bangladesh-travel.pages.dev').replace(/\/$/, '');
-const CHECKED = 'শেষ যাচাই: ডিসেম্বর ২০২৬';
 
 const L = require('../public/js/logic.js');
 const data = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'data', 'spots.json'), 'utf8'));
@@ -33,6 +32,9 @@ const data = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'data', 'spots.json'),
  * broken budget, unknown status, missing fields) fails the build and
  * the previous deploy keeps serving. */
 const spots = require('./validate-data.js').assertValidSpots(data);
+/* Budget check date lives once in data (budget_checked_at). */
+const CHECKED = 'শেষ যাচাই: '
+  + (L.checkedLabelBn(data.budget_checked_at) || 'জানা নেই');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +53,7 @@ function description(spot) {
   const parts = [];
   if (statusKind(spot) === 'closed') parts.push('⛔ এখন বন্ধ/নিষেধাজ্ঞা আছে।');
   else if (statusKind(spot) === 'caution') parts.push('⚠️ সতর্ক — যাওয়ার আগে যাচাই করুন।');
-  parts.push((spot.why_famous || `${spot.name_bn} — ${spot.district}`).split('।')[0] + '।');
+  parts.push((spot.why_famous || `${spot.name_bn} — ${spot.district_bn}`).split('।')[0] + '।');
   // Closed places get no budget promotion in search snippets either.
   if (statusKind(spot) !== 'closed' && spot.budget_min_bdt != null)
     parts.push(`বাজেট ${budgetRange(spot)} (আনুমানিক)।`);
@@ -215,13 +217,13 @@ function spotPage(spot) {
 <html lang="bn">
 <head>
 ${head({ title, desc: description(spot), canonical, image: photo,
-  imageAlt: `${spot.name_bn} (${spot.district})` })}
+  imageAlt: `${spot.name_bn} (${spot.district_bn})` })}
 <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'TouristAttraction',
     name: spot.name_bn, alternateName: spot.name_en,
     description: description(spot), url: canonical,
     ...(photo ? { image: photo } : {}),
-    address: { '@type': 'PostalAddress', addressLocality: spot.district, addressCountry: 'BD' },
+    address: { '@type': 'PostalAddress', addressLocality: spot.district_bn, addressCountry: 'BD' },
     // Geo only for verified coordinates — approx/district-level coords
     // must not be published as exact structured data (audit-2).
     ...(!spot.coord_approx && spot.lat != null
@@ -236,10 +238,10 @@ ${head({ title, desc: description(spot), canonical, image: photo,
 <button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
 </nav></header>
 <main>
-${photo ? `<img class="photo" src="${esc(photo)}" alt="${esc(spot.name_bn)} — ${esc(spot.type || spot.district)}" width="960" height="600" fetchpriority="high" decoding="async">`
+${photo ? `<img class="photo" src="${esc(photo)}" alt="${esc(spot.name_bn)} — ${esc(spot.type_bn || spot.district_bn)}" width="960" height="600" fetchpriority="high" decoding="async">`
   : `<div class="no-photo" role="img" aria-label="${esc(spot.name_bn)} — ছবি এখনো নেই">🧭 ছবি এখনো নেই</div>`}
 <h1>${esc(spot.name_bn)}</h1>
-<p class="muted" style="margin:0">${esc(spot.name_en)} · ${esc(spot.district)}${spot.type ? ' · ' + esc(spot.type) : ''}</p>
+<p class="muted" style="margin:0">${esc(spot.name_en)} · ${esc(spot.district_bn)}${spot.type_bn ? ' · ' + esc(spot.type_bn) : ''}</p>
 <p>${badge}</p>
 ${spot.coord_approx ? '<p class="muted small">📍 অবস্থান আনুমানিক (জেলা/এলাকা পর্যায়ে) — সঠিক অবস্থান যাচাই করা নয়; আবহাওয়া ও দূরত্ব আনুমানিক ধরে নিন।</p>' : ''}
 ${spot.photo_credit ? `<p class="muted small">ছবি: ${esc(spot.photo_credit)}${spot.photo_license ? ' · ' + esc(spot.photo_license) : ''} (Wikimedia Commons)</p>` : ''}
@@ -252,7 +254,8 @@ ${spot.condition ? `<div class="warnbox"><strong>এখনকার অবস্
 ${kind === 'closed' ? '' : section('🗓️ কখন যাবেন (সেরা সময়)', p(spot.best_season))}
 ${section(kind === 'closed' ? '💰 বাজেট (নিষেধাজ্ঞা ওঠার পরের হিসাব)' : '💰 বাজেট',
   `<p class="budget">${esc(budgetRange(spot))}</p>
-${spot.budget_basis_bn ? `<p class="muted small">হিসাবের ভিত্তি: ${esc(spot.budget_basis_bn)}।</p>` : ''}
+<p class="muted small">হিসাবের ভিত্তি: ${esc(L.budgetBasisSentence(spot))}।</p>
+${L.dhakaEstimate(spot) ? `<p class="muted small">ঢাকা থেকে হিসাব: জনপ্রতি ${esc(L.dhakaEstimate(spot))}।</p>` : ''}
 ${spot.budget_min_bdt != null ? `<p class="muted small">আনুমানিক · ${CHECKED}।</p>` : ''}
 ${p(spot.est_budget_per_person_bdt)}
 <p><strong>প্রবেশ ফি:</strong> ${spot.entry_fee ? esc(spot.entry_fee)
@@ -266,7 +269,7 @@ ${(spot.sources || []).length ? section('তথ্যের সূত্র',
     `<li class="small"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(sourceLabel(u))}</a></li>`).join('') + '</ul>') : ''}
 ${nearbySpots(spot).length ? section('আশেপাশের জায়গা (দূরত্ব অনুযায়ী)',
   '<ul>' + nearbySpots(spot).map(({ spot: r, km, approx }) =>
-    `<li><a href="/spot/${esc(r.id)}">${esc(r.name_bn)}</a> <span class="muted small">(${esc(r.district)} · ${approx ? 'আনুমানিক ' : ''}${bnNum(km < 10 ? km.toFixed(1) : String(Math.round(km)))} কিমি${statusKind(r) === 'closed' ? ' · ⛔ বন্ধ' : statusKind(r) === 'caution' ? ' · ⚠️ সতর্ক' : ''})</span></li>`).join('') + '</ul>'
+    `<li><a href="/spot/${esc(r.id)}">${esc(r.name_bn)}</a> <span class="muted small">(${esc(r.district_bn)} · ${approx ? 'আনুমানিক ' : ''}${bnNum(km < 10 ? km.toFixed(1) : String(Math.round(km)))} কিমি${statusKind(r) === 'closed' ? ' · ⛔ বন্ধ' : statusKind(r) === 'caution' ? ' · ⚠️ সতর্ক' : ''})</span></li>`).join('') + '</ul>'
   + '<p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p>') : ''}
 <p><a class="btn" href="${esc(appUrl)}">${kind === 'closed'
     ? 'অ্যাপে খুলুন — অবস্থা ও আবহাওয়া দেখুন'
@@ -297,13 +300,19 @@ for (const { id, html } of renderedPages) {
 }
 
 /* ---- card-only index for the home grid (H13) ---- */
-const INDEX_FIELDS = ['id', 'name_bn', 'name_en', 'district', 'type', 'region_group',
-  'budget_min_bdt', 'budget_max_bdt', 'status', 'status_checked_at',
-  'restriction_note_bn',
-  'best_months', 'best_season', 'aliases', 'budget_basis_bn',
+const INDEX_FIELDS = ['id', 'name_bn', 'name_en', 'district_bn', 'area_bn',
+  'region_id', 'type_bn', 'popularity_rank',
+  'budget_min_bdt', 'budget_max_bdt', 'from_city_bn', 'duration_kind',
+  'duration_days_min', 'duration_days_max', 'duration_nights_min',
+  'duration_nights_max', 'group_size_min', 'group_size_max',
+  'budget_note_bn', 'dhaka_estimate',
+  'status', 'status_checked_at', 'restriction_note_bn',
+  'best_months', 'best_season', 'aliases',
   'photo_url', 'photo_credit', 'photo_license', 'photo_note_bn'];
 const index = {
   prepared: data.prepared || null,
+  budget_checked_at: data.budget_checked_at || null,
+  regions: data.regions || [],
   note: 'Card fields only; full detail in spots.json (loaded on a spot page). ' +
     'Generated by scripts/prerender.js — do not edit by hand.',
   count: spots.length,
@@ -370,12 +379,12 @@ ${head({
 {
   const indexFile = path.join(PUBLIC, 'index.html');
   let indexHtml = fs.readFileSync(indexFile, 'utf8');
-  const popularNames = ['Saint Martin', "Cox's Bazar", 'Sajek', 'Jaflong',
-    'Sundarbans', 'Kuakata', 'Nilgiri', 'Rangamati', 'Srimangal', 'Tanguar'];
-  const popular = popularNames
-    .map((n) => spots.find((sp) => sp.name_en.startsWith(n))).filter(Boolean);
+  /* Popularity is data (popularity_rank) — one source, shared with the
+     app's default order. Closed spots are never promoted here. */
+  const popular = [...spots].filter((sp) => !L.isClosed(sp))
+    .sort((a, b) => L.popularRank(a) - L.popularRank(b)).slice(0, 10);
   const linkList = (list) => '<ul>' + list.map((sp) =>
-    `<li><a href="/spot/${esc(sp.id)}">${esc(sp.name_bn)}</a> (${esc(sp.district)})</li>`).join('') + '</ul>';
+    `<li><a href="/spot/${esc(sp.id)}">${esc(sp.name_bn)}</a> (${esc(sp.district_bn)})</li>`).join('') + '</ul>';
   const intro = `<section class="section"><h1>ছুটি প্ল্যান — কম খরচে বাংলাদেশ ঘুরুন</h1>`
     + `<p>বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড: ছবি, জনপ্রতি বাজেট, সেরা সময়, `
     + `এখন খোলা আছে কিনা আর সরাসরি আবহাওয়া। বন্ধুদের নিয়ে ট্রিপ বানিয়ে খরচের হিসাবও রাখা যায় — ফ্রি।</p>`

@@ -268,6 +268,14 @@ Home Screen)। ইনস্টল করা অ্যাপে বাটন ল
   output directory `public`, root directory খালি/`/`**। `spots.json`
   বদলে push করলেই হবে — generated file হাতে বানিয়ে commit করতে হয় না।
   Local-এ একই কাজ: `npm run build`; `npm test` নিজে আগে build চালায়।
+- **Structured spot data (Batch D):** `spots.json`-এ বাজেটের ভিত্তি prose
+  নয়, field: `from_city_bn`, `duration_kind` + `duration_days/nights_min/max`,
+  `group_size_min/max`, `budget_note_bn`, `dhaka_estimate` (না থাকলে `null`),
+  `district_bn`/`area_bn`/`type_bn`, `region_id` (তালিকা top-level `regions`-এ),
+  `popularity_rank`, `opening_hours_bn`/`emergency_info_bn`। দাম যাচাইয়ের তারিখ
+  একবারই top-level `budget_checked_at`-এ। জানা না থাকলে `null` — UI "জানা নেই"
+  দেখায়, শহর/রাত আন্দাজ করে না। পুরনো prose field (`budget_basis_bn` ইত্যাদি)
+  ফিরিয়ে আনলে build fail করবে।
 - Test: `npm test` (Node-এর built-in test runner; API test-এ D1 mock হিসেবে
   `node:sqlite` চলে, কোনো dependency লাগে না)।
 - `package-lock.json` এখনো repo-তে নেই — একবার `npm install` চালিয়ে তৈরি হওয়া

@@ -20,8 +20,7 @@ const L = require('../public/js/logic.js');
 const block = app.match(
   /\/\* pure-helpers:start[\s\S]*?\*\/([\s\S]*?)\/\* pure-helpers:end/)[1];
 const H = { ...L, isClosedSpot: L.isClosed,
-  ...new Function(block + `; return { districtBn, typeBn, sourceName,
-  mapLinks, bookingUrl, lastVerifiedLabel, fieldText };`)() };
+  ...new Function(block + `; return { sourceName, mapLinks, bookingUrl };`)() };
 
 test('search: Cox Bazar / aliases / Bangla variants match', () => {
   assert.ok(H.spotMatchesSearch(
@@ -30,11 +29,12 @@ test('search: Cox Bazar / aliases / Bangla variants match', () => {
   assert.ok(H.spotMatchesSearch(byId('saint-martin-island-27'), 'সেন্ট মার্টিন'));
   assert.ok(H.spotMatchesSearch(byId('rangamati-hanging-bridge-36'), 'রাঙ্গামাটি'));
   assert.ok(H.spotMatchesSearch(
-    { name_bn: 'x', name_en: 'y', district: 'z', aliases: ['Foo Bar'] },
+    { name_bn: 'x', name_en: 'y', district_bn: 'z', aliases: ['Foo Bar'] },
     'foo bar'));
-  assert.ok(H.spotMatchesSearch(
-    { name_bn: 'x', name_en: 'y', district: 'z', search_aliases: ['Baz'] },
-    'baz'));
+  // Legacy speculative alias field must NOT be read (Batch D).
+  assert.equal(H.spotMatchesSearch(
+    { name_bn: 'x', name_en: 'y', district_bn: 'z', search_aliases: ['Baz'] },
+    'baz'), false);
   assert.equal(H.normalizeSearchText("Cox's  Bazar"), 'coxsbazar');
 });
 
@@ -80,12 +80,24 @@ test('closed/restricted: detected, never promoted, no go-now season', () => {
   assert.match(app, /হোটেল দেখা যাচ্ছে না — জায়গাটা এখন বন্ধ/);
 });
 
-test('budget basis/duration derived from data, missing labelled', () => {
+test('budget basis/duration from structured fields, missing labelled', () => {
   assert.equal(H.durationLabel(byId('sajek-valley-39')), '১ রাত');
+  assert.equal(H.durationLabel(byId('cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20')), '২ রাত');
   assert.equal(H.budgetBasis(byId('saint-martin-island-27')).city, 'চট্টগ্রাম');
+  assert.equal(H.budgetBasis(byId('padma-bridge-and-mawa-ghat-63')).city, 'ঢাকা');
+  assert.equal(H.durationLabel(byId('padma-bridge-and-mawa-ghat-63')), 'একদিনের ট্রিপ');
+  assert.equal(H.budgetBasis(byId('puthia-temple-complex-76')).city, null);
+  assert.match(H.budgetBasisSentence(byId('sajek-valley-39')),
+    /১ রাত ধরে · গ্রুপ ৩–৪ জন.*চট্টগ্রাম থেকে.*ঢাকা থেকে হিসাব এখনো যোগ হয়নি/);
+  assert.match(H.budgetBasisSentence(byId('patenga-sea-beach-29')),
+    /সময়কাল জানা নেই/);
   assert.equal(H.durationLabel({}), null);
   assert.equal(H.budgetBasis({}).city, null);
   assert.equal(H.dhakaEstimate(byId('sajek-valley-39')), null);
+  assert.match(H.dhakaEstimate(byId('sonargaon-and-panam-city-58')), /৳৫০০–৳৮০০/);
+  // Prose must never be parsed again: legacy fields are ignored.
+  assert.equal(H.durationLabel({ budget_basis_bn: '২ দিন ১ রাত ধরে' }), null);
+  assert.equal(H.budgetBasis({ budget_basis_bn: 'চট্টগ্রাম থেকে' }).city, null);
   assert.match(app, /শুরুর শহর জানা নেই/);
   assert.match(app, /সময়কাল জানা নেই/);
   assert.match(app, /ঢাকা থেকে হিসাব এখনো যোগ হয়নি/);
@@ -106,14 +118,13 @@ test('booking/map/source helpers: honest, no affiliate, named sources', () => {
   assert.match(maps.google, /google\.com\/maps/);
   assert.equal(H.mapLinks({}), null);
   assert.equal(H.sourceName('https://en.wikipedia.org/wiki/Sajek'), 'উইকিপিডিয়া');
-  assert.equal(H.fieldText('jana nei'), null);
-  assert.equal(H.lastVerifiedLabel(byId('sajek-valley-39')), 'ডিসেম্বর ২০২৬');
+  assert.equal(H.checkedLabelBn('2026-12'), 'ডিসেম্বর ২০২৬');
+  assert.equal(H.checkedLabelBn(''), null);
 });
 
-test('district/type display in Bangla', () => {
-  assert.equal(H.districtBn('Sylhet (Gowainghat)'), 'সিলেট (গোয়াইনঘাট)');
-  assert.equal(H.districtBn('বান্দরবান (Bandarban)'), 'বান্দরবান');
-  assert.equal(H.typeBn('পাহাড় / viewpoint'), 'পাহাড় / ভিউপয়েন্ট');
+test('district/type are canonical Bangla in data (no translation dict)', () => {
+  assert.ok(spots.every((x) => !/[A-Za-z]{3,}/.test(x.district_bn + x.type_bn + x.area_bn)));
+  assert.doesNotMatch(app, /PLACE_BN|districtBn|typeBn/);
 });
 
 test('login return: intended trip destination stored for email+Google', () => {

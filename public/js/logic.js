@@ -47,11 +47,12 @@ const MONTHS_BN = ['জানুয়ারি','ফেব্রুয়ার
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 const bnDigits = (s) => String(s).replace(/\d/g, (d) => BN_DIGITS[d]);
 /* '2026-12' -> 'ডিসেম্বর ২০২৬'; anything else -> null (label জানা নেই). */
-function statusCheckedLabelBn(spot) {
-  const m = String((spot && spot.status_checked_at) || '').match(/^(\d{4})-(\d{2})$/);
+function checkedLabelBn(ym) {
+  const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
   if (!m || +m[2] < 1 || +m[2] > 12) return null;
   return MONTHS_BN[+m[2] - 1] + ' ' + bnDigits(m[1]);
 }
+const statusCheckedLabelBn = (spot) => checkedLabelBn(spot && spot.status_checked_at);
 
 /* ---------- search / filter / sort (the real implementation) ---------- */
 const BUDGET_OPTIONS = [['সব','সব বাজেট'],['2000','৳২ হাজারের মধ্যে'],
@@ -68,17 +69,16 @@ function normalizeSearchText(s) {
     .replace(/[\s\-_·,()\/'’‘`."“”]+/g, '');
 }
 function spotAliases(spot) {
-  const raw = spot?.aliases || spot?.search_aliases || [];
-  if (Array.isArray(raw)) return raw.filter(Boolean).map(String);
-  return String(raw).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+  return Array.isArray(spot?.aliases)
+    ? spot.aliases.filter(Boolean).map(String) : [];
 }
 function spotSearchFields(spot) {
-  return [spot?.name_bn, spot?.name_en, spot?.district, spot?.type,
-    ...spotAliases(spot)].filter(Boolean);
+  return [spot?.name_bn, spot?.name_en, spot?.district_bn, spot?.area_bn,
+    spot?.type_bn, ...spotAliases(spot)].filter(Boolean);
 }
 /* Token match: every typed word must appear in the spot's fields, so
    "Cox Bazar" matches "Cox's Bazar" and "saint martin" matches too.
-   region_group is deliberately NOT searched (its mega-string made one
+   region label is deliberately NOT searched (its mega-string made one
    query return 24 spots). */
 function spotMatchesSearch(spot, q) {
   const tokens = String(q || '').trim().split(/\s+/)
@@ -106,7 +106,7 @@ function searchSuggestions(spots, q, limit = 3) {
   if (needle.length < 2) return [];
   return (spots || []).map((spot) => {
     let best = 0;
-    for (const field of [spot?.name_bn, spot?.name_en, spot?.district,
+    for (const field of [spot?.name_bn, spot?.name_en, spot?.district_bn,
       ...spotAliases(spot)]) {
       const f = normalizeSearchText(field);
       if (!f) continue;
@@ -131,96 +131,62 @@ function budgetWithin(spot, amount) {
   if (!Number.isFinite(n)) return true;
   return spot?.budget_min_bdt != null && spot.budget_min_bdt <= n;
 }
-/* Trip length, only from data: a dedicated field if the data worker adds
-   one (duration_label/duration/nights/days), else parsed from the
-   existing budget text ("২ দিন ১ রাত", "১ রাত", "হাফ-ডে"…). Null = the
-   card/detail must say জানা নেই instead of inventing a length. */
-function durationLabel(spot) {
-  const direct = spot?.duration_label || spot?.trip_duration
-    || spot?.duration || spot?.stay_duration;
-  if (direct) return String(direct);
-  const nights = spot?.nights ?? spot?.night_count;
-  const days = spot?.days ?? spot?.day_count;
-  if (nights != null || days != null) {
-    const parts = [];
-    if (days) parts.push(bnDigits(days) + ' দিন');
-    if (nights) parts.push(bnDigits(nights) + ' রাত');
-    return parts.length ? parts.join(' ') : 'একদিনের ট্রিপ';
-  }
-  const text = String(spot?.budget_basis_bn || spot?.est_budget_per_person_bdt || spot?.budget_note || '');
-  let m = text.match(/([০-৯\d]+)\s*দিন\s*([০-৯\d]+)\s*রাত/);
-  if (m) return `${m[1]} দিন ${m[2]} রাত`;
-  /* "ঢাকা থেকে দিনের ট্রিপ … (ঢাকায় ১ রাতসহ আলাদা হিসাব)": the day
-     trip is the headline budget when it is mentioned first. */
-  const dayTripAt = text.search(/হাফ[- ]?ডে|একদিন|দিনের ট্রিপ/);
-  const nightAt = text.search(/রাত/);
-  if (dayTripAt !== -1 && (nightAt === -1 || dayTripAt < nightAt))
-    return /হাফ[- ]?ডে/.test(text.slice(dayTripAt, dayTripAt + 8))
-      ? 'হাফ-ডে' : 'একদিনের ট্রিপ';
-  m = text.match(/([০-৯\d]+)\s*[–-]\s*([০-৯\d]+)\s*রাত/);
-  if (m) return `${m[1]}–${m[2]} রাত`;
-  m = text.match(/([০-৯\d]+)\s*রাত/);
-  if (m) return `${m[1]} রাত`;
-  m = text.match(/([০-৯\d]+)\s*[–-]\s*([০-৯\d]+)\s*দিন/);
-  if (m) return `${m[1]}–${m[2]} দিন`;
-  if (/হাফ[- ]?ডে/.test(text)) return 'হাফ-ডে';
-  if (/একদিন|দিনের ট্রিপ|একই দিন/.test(text)) return 'একদিনের ট্রিপ';
-  return null;
+/* ---------- structured budget basis (Batch D) ----------
+   Data carries the basis as fields, never prose to parse:
+   from_city_bn, duration_kind (half_day|day_trip|multi_day|overnight),
+   duration_days_min/max, duration_nights_min/max, group_size_min/max,
+   budget_note_bn, dhaka_estimate {min_bdt,max_bdt,note_bn} | null.
+   Null = unknown: UI labels it জানা নেই, never guesses a city/length. */
+const DURATION_KINDS = ['half_day', 'day_trip', 'multi_day', 'overnight'];
+function rangeLabel(min, max, unit) {
+  if (min == null) return null;
+  return (max != null && max !== min
+    ? bnDigits(min) + '–' + bnDigits(max) : bnDigits(min)) + ' ' + unit;
 }
-/* What the per-person budget is based on. City comes from a dedicated
-   field if present, else from the existing budget/how-to-go text
-   (detail pages are explicitly "চট্টগ্রাম থেকে"); add-on budgets
-   ("রাজশাহী ট্রিপের সাথে যোগ করলে বাড়তি…") say so. When neither is in
-   the data the card shows জানা নেই — no invented starting city. */
+function durationLabel(spot) {
+  if (!spot || !DURATION_KINDS.includes(spot.duration_kind)) return null;
+  if (spot.duration_kind === 'half_day') return 'হাফ-ডে';
+  if (spot.duration_kind === 'day_trip') return 'একদিনের ট্রিপ';
+  const parts = [rangeLabel(spot.duration_days_min, spot.duration_days_max, 'দিন'),
+    rangeLabel(spot.duration_nights_min, spot.duration_nights_max, 'রাত')]
+    .filter(Boolean);
+  return parts.length ? parts.join(' ') : null;
+}
+function groupSizeLabel(spot) {
+  const r = rangeLabel(spot?.group_size_min, spot?.group_size_max, 'জন');
+  return r ? 'গ্রুপ ' + r : null;
+}
 function budgetBasis(spot) {
-  const fromField = spot?.budget_from_city || spot?.from_city
-    || spot?.start_city || spot?.base_city;
-  const text = String(spot?.est_budget_per_person_bdt || '');
-  let city = null, note = null;
-  if (fromField)
-    city = /chattogram|চট্টগ্রাম/i.test(fromField) ? 'চট্টগ্রাম'
-      : /dhaka|ঢাকা/i.test(fromField) ? 'ঢাকা' : String(fromField);
-  else if (/ট্রিপের সাথে যোগ|যোগ করলে বাড়তি/.test(text)
-    && !/^ঢাকা থেকে/.test(text.trim()))
-    note = 'অন্য ট্রিপের সাথে যোগ করলে বাড়তি খরচ';
-  else if (/^ঢাকা থেকে/.test(text.trim())) city = 'ঢাকা';
-  else if (spot?.budget_basis_bn?.includes('চট্টগ্রাম থেকে')) city = 'চট্টগ্রাম';
-  else if (spot?.how_to_go_from_chattogram || text) city = 'চট্টগ্রাম';
-  return { city, note, duration: durationLabel(spot) };
+  return { city: spot?.from_city_bn || null,
+    note: spot?.budget_note_bn || null,
+    duration: durationLabel(spot), group: groupSizeLabel(spot) };
+}
+/* The basis sentence, rendered from fields (single source for card,
+   detail, prerender and AI record). */
+function budgetBasisSentence(spot) {
+  const b = budgetBasis(spot);
+  const parts = ['জনপ্রতি আনুমানিক'];
+  parts.push(b.duration ? b.duration + ' ধরে' : 'সময়কাল জানা নেই');
+  if (b.group) parts.push(b.group + ' ধরে খরচ ভাগ করা');
+  parts.push(b.city ? 'মূল হিসাব ' + b.city + ' থেকে যাত্রা ধরে'
+    : 'শুরুর শহর জানা নেই');
+  if (b.note) parts.push(b.note);
+  if (!spot?.dhaka_estimate && b.city !== 'ঢাকা')
+    parts.push('ঢাকা থেকে হিসাব এখনো যোগ হয়নি');
+  return parts.join(' · ');
 }
 function dhakaEstimate(spot) {
-  const v = spot?.budget_from_dhaka || spot?.dhaka_estimate
-    || spot?.from_dhaka || spot?.dhaka_budget;
-  return v ? String(v) : null;
+  const d = spot?.dhaka_estimate;
+  if (!d || d.min_bdt == null) return null;
+  const taka = (n) => '৳' + bnDigits(Number(n).toLocaleString('en-IN'));
+  return taka(d.min_bdt) + '–' + taka(d.max_bdt)
+    + (d.note_bn ? ' (' + d.note_bn + ')' : '');
 }
-/* Default homepage order: headline destinations first (ordering only,
-   no data change). Closed spots are never promoted as go-now: in the
-   popular order they sit after every open/caution spot, popular closed
-   ones first among themselves. */
-const POPULAR_IDS = ['saint-martin-island-27',
-  'cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20', 'kuakata-sea-beach-60',
-  'jaflong-44', 'sundarbans-deep-cruise-kotka-kochikhali-hiron-point-65',
-  'rangamati-hanging-bridge-36', 'kaptai-lake-35',
-  'srimangal-sreemangal-tea-gardens-lawachara-48', 'tanguar-haor-51',
-  'nilachal-1', 'meghla-parjatan-complex-4', 'alutila-cave-40',
-  'risang-waterfall-41', 'himchari-21', 'inani-beach-22', 'marine-drive-24',
-  'patenga-sea-beach-29', 'chandranath-hill-temple-33',
-  'sitakunda-eco-park-suptadhara-sahasradhara-34', 'bholaganj-sada-pathor-54',
-  'ratargul-swamp-forest-46', 'lalakhal-47', 'bichanakandi-bisnakandi-45',
-  'sylhet-city-hazrat-shahjalal-mazar-malnichhara-tea-estate-53',
-  'madhabkunda-waterfall-49', 'sonargaon-and-panam-city-58',
-  'dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57',
-  'mainamati-shalban-vihara-and-museum-59',
-  'sundarbans-day-trip-karamjal-harbaria-66',
-  'sixty-dome-mosque-shat-gambuj-bagerhat-67', 'paharpur-somapura-mahavihara-73',
-  'rajshahi-city-padma-river-bank-varendra-museum-75',
-  'birishiri-susang-durgapur-netrokona-55', 'nikli-haor-64',
-  'marayan-tong-miringcha-mirinja-range-16', 'alikadam-15',
-  'shuvolong-waterfall-37', 'sajek-valley-39', 'nilgiri',
-  'keokradong-8', 'nafakhum-waterfall-11', 'boga-lake-7'];
+/* Default homepage order: headline destinations first. The order is
+   data (popularity_rank, 1 = most popular, null = unranked), not a
+   code list. Closed spots sit after open/caution in popular order. */
 function popularRank(spot) {
-  const i = POPULAR_IDS.indexOf(spot?.id);
-  return i === -1 ? 999 : i;
+  return Number.isInteger(spot?.popularity_rank) ? spot.popularity_rank : 999;
 }
 function sortGuideSpots(list, sort) {
   const byBudget = (a, b) => {
@@ -241,7 +207,7 @@ function sortGuideSpots(list, sort) {
 function filterGuideSpots(spots, state, curMonth) {
   const cur = curMonth || (new Date().getMonth() + 1);
   const list = (spots || []).filter((s) => {
-    if (state.region && state.region !== 'সব' && s.region_group !== state.region)
+    if (state.region && state.region !== 'সব' && s.region_id !== state.region)
       return false;
     if (state.openOnly && (isClosed(s) || isCaution(s))) return false;
     if (!budgetWithin(s, state.budget)) return false;
@@ -434,11 +400,11 @@ function settleCalc(people, expenses, settlements) {
 
 
 return { STATUS_VALUES, statusKind, isClosed, isCaution, isOpen,
-  validateSpotStatus, statusLabelBn, statusCheckedLabelBn,
+  validateSpotStatus, statusLabelBn, statusCheckedLabelBn, checkedLabelBn,
   BUDGET_OPTIONS, normalizeSearchText, spotAliases, spotSearchFields,
   spotMatchesSearch, searchSpots, editDistance, searchSuggestions,
-  budgetWithin, durationLabel, budgetBasis, dhakaEstimate, POPULAR_IDS,
-  popularRank, sortGuideSpots, filterGuideSpots, recommend,
+  budgetWithin, DURATION_KINDS, durationLabel, groupSizeLabel, budgetBasis,
+  budgetBasisSentence, dhakaEstimate, popularRank, sortGuideSpots, filterGuideSpots, recommend,
   imgUrl, imgSrcset, photoKey,
   SHARED, personRef, resolvePersonRef, personRefLabel, settleCalc };
 });

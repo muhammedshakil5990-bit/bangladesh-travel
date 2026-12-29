@@ -25,38 +25,13 @@ const DAY_LABELS_BN = { 'First Day':'প্রথম দিন', 'Second Day':'�
   'Sixth Day':'ষষ্ঠ দিন', 'Seventh Day':'সপ্তম দিন', 'Return Journey':'ফেরার যাত্রা' };
 const dayLabelBn = (day) => DAY_LABELS_BN[day] || day;
 
-let spots = [], me = null, usdRate = null;
+let spots = [], spotsMeta = {}, me = null, usdRate = null;
 let fullSpotsPromise = null, fullSpotsLoaded = false;
 const PAGE_SIZE = 12;
 const state = { q:'', region:'সব', budget:'সব', season:'সব', openOnly:false, sort:'popular', shown:PAGE_SIZE };
 
 /* pure-helpers:start — no DOM/fetch here; tests/frontend-ui.test.js
    extracts this block and unit-tests it directly. */
-/* Bangla display for district/type values that still carry English in
-   the data (data worker owns the data; this only fixes the label). */
-const PLACE_BN = { Sylhet:'সিলেট', Gowainghat:'গোয়াইনঘাট',
-  Jaintiapur:'জৈন্তাপুর', Companiganj:'কোম্পানীগঞ্জ', Moulvibazar:'মৌলভীবাজার',
-  Sreemangal:'শ্রীমঙ্গল', Kamalganj:'কমলগঞ্জ', Barlekha:'বড়লেখা',
-  Kulaura:'কুলাউড়া', Juri:'জুড়ী', Fenchuganj:'ফেঞ্চুগঞ্জ',
-  Golapganj:'গোলাপগঞ্জ', Sunamganj:'সুনামগঞ্জ', Tahirpur:'তাহিরপুর',
-  Madhyanagar:'মধ্যনগর', Netrokona:'নেত্রকোণা', Durgapur:'দুর্গাপুর',
-  Tangail:'টাঙ্গাইল', Madhupur:'মধুপুর', Bandarban:'বান্দরবান' };
-function districtBn(district) {
-  let s = String(district || '');
-  for (const [en, bn] of Object.entries(PLACE_BN))
-    s = s.replace(new RegExp('\\b' + en + '\\b', 'g'), bn);
-  /* Drop a leftover English-only parenthetical, keep Bangla ones. */
-  s = s.replace(/\s*\(([^)]*)\)/g, (m, inner) => (/[A-Za-z]/.test(inner) ? '' : m));
-  s = s.replace(/^(.+?)\s*\(\1\)$/, '$1'); // বান্দরবান (বান্দরবান) -> বান্দরবান
-  return s.trim();
-}
-function typeBn(type) {
-  return String(type || '')
-    .replace(/viewpoint/gi, 'ভিউপয়েন্ট')
-    .replace(/swamp forest/gi, 'জলাবন')
-    .replace(/UNESCO/g, 'ইউনেস্কো');
-}
-/* Named source link instead of a raw URL. */
 function sourceName(url) {
   let host = '';
   try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { return 'তথ্যের সূত্র'; }
@@ -90,26 +65,6 @@ function bookingUrl(spot, opts = {}) {
   if (Number.isInteger(rooms) && rooms >= 1 && rooms <= 30)
     params.set('no_rooms', String(rooms));
   return 'https://www.booking.com/searchresults.html?' + params.toString();
-}
-/* "checked Dec 2026" / last_verified -> Bangla label, else null. */
-function lastVerifiedLabel(spot) {
-  const raw = String(spot?.last_verified || spot?.prices_checked || '');
-  const m = raw.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i);
-  if (m) {
-    const months = { jan:'জানুয়ারি', feb:'ফেব্রুয়ারি', mar:'মার্চ', apr:'এপ্রিল',
-      may:'মে', jun:'জুন', jul:'জুলাই', aug:'আগস্ট', sep:'সেপ্টেম্বর',
-      oct:'অক্টোবর', nov:'নভেম্বর', dec:'ডিসেম্বর' };
-    return months[m[1].slice(0, 3).toLowerCase()] + ' ' + bnDigits(m[2]);
-  }
-  if (/ডিসেম্বর\s*২০২৬|december\s*2026/i.test(raw)) return 'ডিসেম্বর ২০২৬';
-  return null;
-}
-/* A data field's text, or null when missing/"jana nei" — the UI then
-   prints জানা নেই instead of guessing. */
-function fieldText(value) {
-  const s = String(value ?? '').trim();
-  if (!s || /^jana nei$/i.test(s) || s === 'জানা নেই') return null;
-  return s;
 }
 /* pure-helpers:end */
 
@@ -510,7 +465,10 @@ function statusBadge(spot) {
 }
 /* H12: every price is labelled an estimate with its check date; an
    unknown budget says so instead of showing ৳0. */
-const PRICE_NOTE = 'আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬';
+/* Budget check date lives once in data (budget_checked_at), carried in
+   spotsMeta from spots-index/spots.json — never hardcoded here. */
+const priceNote = () => 'আনুমানিক · শেষ যাচাই: '
+  + (L.checkedLabelBn(spotsMeta.budget_checked_at) || 'জানা নেই');
 function budgetLabel(spot) {
   if (spot.budget_min_bdt == null) return 'বাজেট জানা নেই';
   return `জনপ্রতি শুরু ${taka(spot.budget_min_bdt)} থেকে`;
@@ -538,8 +496,8 @@ function budgetBasisLine(spot) {
   if (spot.budget_min_bdt == null)
     return 'বাজেট জানা নেই' + (L.isClosed(spot) ? ' — বন্ধ থাকায় হিসাব ধরা হয়নি' : '');
   const basis = budgetBasis(spot);
-  const from = basis.note || (basis.city
-    ? basis.city + ' থেকে' : 'শুরুর শহর জানা নেই');
+  const from = basis.city ? basis.city + ' থেকে'
+    : (basis.note || 'শুরুর শহর জানা নেই');
   const length = basis.duration || 'সময়কাল জানা নেই';
   return `${from} · ${length} · জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}`;
 }
@@ -553,15 +511,15 @@ function spotCard(spot, idx = 99) {
            ${imgSrcset(spot.photo_url, [330, 500, 960])
              ? `srcset="${esc(imgSrcset(spot.photo_url, [330, 500, 960]))}"
                 sizes="(max-width: 640px) calc(50vw - 21px), (max-width: 900px) 45vw, 260px"` : ''}
-           alt="${esc(spot.name_bn)} — ${esc(spot.type || spot.district)}"
+           alt="${esc(spot.name_bn)} — ${esc(spot.type_bn || spot.district_bn)}"
            width="500" height="313" ${idx < 4 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : '<div class="no-photo">ছবি এখনো নেই</div>'}</div>
     <div class="spot-body">
       <h3>${esc(spot.name_bn)}</h3>
-      <div class="spot-sub">${esc(districtBn(spot.district))} · ${esc(typeBn(spot.type))}</div>
+      <div class="spot-sub">${esc(spot.district_bn)} · ${esc(spot.type_bn)}</div>
       <div class="budget num">${budgetBasisLine(spot)}</div>
       ${spot.budget_min_bdt != null
-        ? `<div class="muted small num">${PRICE_NOTE}</div>` : ''}
+        ? `<div class="muted small num">${priceNote()}</div>` : ''}
       <div class="badges">${statusBadge(spot)}${seasonBadge(spot)}</div>
     </div></a>`;
 }
@@ -582,10 +540,10 @@ function miniSpot(spot) {
     ${spot.photo_url ? `<img class="mini-img" src="${esc(imgUrl(spot.photo_url, 250))}" alt=""
       width="64" height="48" loading="lazy" decoding="async">` : '<span class="mini-no-photo" aria-hidden="true">🧭</span>'}
     <span class="grow"><strong>${esc(spot.name_bn)}</strong>
-    <span class="muted small">${esc(districtBn(spot.district))}</span>
+    <span class="muted small">${esc(spot.district_bn)}</span>
     ${L.isClosed(spot) || L.isCaution(spot) ? statusBadge(spot) : ''}</span>
     <span class="mini-price"><span class="num mini-budget">${budgetBasisLine(spot)}</span>
-    ${spot.budget_min_bdt != null ? `<span class="muted mini-price-note">${PRICE_NOTE}</span>` : ''}</span>
+    ${spot.budget_min_bdt != null ? `<span class="muted mini-price-note">${priceNote()}</span>` : ''}</span>
   </a>`;
 }
 function featureSection(num, title, text, bullets, preview, btnLabel, btnAttr) {
@@ -601,14 +559,16 @@ function featureSection(num, title, text, bullets, preview, btnLabel, btnAttr) {
 }
 
 function renderHome() {
-  const regions = ['সব', ...new Set(spots.map((s) => s.region_group))];
-  const heroSpot = spots.find((s) => s.name_en.startsWith('Saint Martin')) || spots.find((s) => s.photo_url);
+  const regions = [['সব', 'সব অঞ্চল'],
+    ...(spotsMeta.regions || []).map((r) => [r.id, r.label_bn])];
+  const byPopularity = [...spots].filter((x) => !L.isClosed(x))
+    .sort((a, b) => L.popularRank(a) - L.popularRank(b));
+  const heroSpot = byPopularity[0] || spots.find((s) => s.photo_url);
   const cur = new Date().getMonth() + 1;
   /* H11: recommendations never include closed spots. */
   const { nowBest, cheapest } = L.recommend(spots, cur);
-  const guidePreview = ['Saint Martin', "Cox's Bazar", 'Rangamati']
-    .map((n) => spots.find((s) => s.name_en.startsWith(n))).filter(Boolean);
-  const bandarbanCount = spots.filter((s) => (s.region_group || '').includes('বান্দরবান')).length;
+  const guidePreview = byPopularity.slice(0, 3);
+  const bandarbanCount = spots.filter((s) => s.region_id === 'bandarban').length;
   const heroSrcset = heroSpot?.photo_url ? imgSrcset(heroSpot.photo_url, [500, 960, 1280]) : '';
   const filtersActive = state.q || state.region !== 'সব' || state.budget !== 'সব' ||
     state.season !== 'সব' || state.openOnly;
@@ -620,7 +580,7 @@ function renderHome() {
     ${heroSpot?.photo_url
       ? `<img class="hero-img" src="${esc(imgUrl(heroSpot.photo_url, 960))}"
            ${heroSrcset ? `srcset="${esc(heroSrcset)}" sizes="(max-width: 719px) 100vw, (max-width: 1132px) calc(100vw - 32px), 1068px"` : ''}
-           alt="${esc(heroSpot.name_bn)} — ${esc(heroSpot.district)}" width="1280" height="800"
+           alt="${esc(heroSpot.name_bn)} — ${esc(heroSpot.district_bn)}" width="1280" height="800"
            fetchpriority="high" decoding="async">`
       : '<div class="hero-fallback"></div>'}
     ${heroSpot?.photo_url ? `<p class="hero-caption">ছবি: ${esc(heroSpot.name_bn)}${heroSpot.photo_credit
@@ -655,7 +615,7 @@ function renderHome() {
   <section id="guide">
     <div class="features-head"><h2>সব জায়গা</h2>
     <p class="muted">ছাঁকনি দিয়ে নিজের মতো করে বেছে নিন। দাম আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p></div>
-    ${chipRow('অঞ্চল', regions.map((r) => [r, r === 'সব' ? 'সব অঞ্চল' : r]), state.region, 'region', true)}
+    ${chipRow('অঞ্চল', regions, state.region, 'region', true)}
     ${chipRow('বাজেট — জনপ্রতি খরচ এই টাকার মধ্যে শুরু হলে দেখাবে', BUDGET_OPTIONS, state.budget, 'budget')}
     ${chipRow('সময়', [['সব','সব সময়'],['এখন','এখন যাওয়ার সেরা'],['শীত','শীত'],['বর্ষা','বর্ষা']], state.season, 'season')}
     <div class="chips">
@@ -843,7 +803,7 @@ function loadFullSpots() {
   if (!fullSpotsPromise) {
     fullSpotsPromise = fetchWithTimeout('/data/spots.json', 10000)
       .then((r) => { if (!r.ok) throw new Error('spots.json HTTP ' + r.status); return r.json(); })
-      .then((data) => { spots = data.spots || spots; fullSpotsLoaded = true; return spots; })
+      .then((data) => { spots = data.spots || spots; spotsMeta = data; fullSpotsLoaded = true; return spots; })
       .catch((ex) => { fullSpotsPromise = null; throw ex; });
   }
   return fullSpotsPromise;
@@ -898,17 +858,16 @@ async function renderSpot(id) {
   const basis = budgetBasis(spot);
   const dhaka = dhakaEstimate(spot);
   const maps = mapLinks(spot);
-  const verified = lastVerifiedLabel(spot) || 'ডিসেম্বর ২০২৬';
-  const hours = fieldText(spot.opening_hours || spot.open_hours || spot.hours);
-  const entryFee = fieldText(spot.entry_fee);
-  const emergency = fieldText(spot.emergency || spot.emergency_info
-    || spot.safety || spot.safety_info);
-  const condition = fieldText(spot.condition);
+  const verified = L.checkedLabelBn(spotsMeta.budget_checked_at) || 'জানা নেই';
+  const hours = spot.opening_hours_bn || null;
+  const entryFee = spot.entry_fee || null;
+  const emergency = spot.emergency_info_bn || null;
+  const condition = spot.condition || null;
   $app.innerHTML = `
   <p><a class="back-link" href="#/">← সব জায়গা</a></p>
   <div id="gallery"></div>
   <h1 style="margin:10px 0 2px;color:var(--primary)">${esc(spot.name_bn)}</h1>
-  <p class="muted" style="margin:0">${esc(districtBn(spot.district))} · ${esc(typeBn(spot.type))}</p>
+  <p class="muted" style="margin:0">${esc(spot.district_bn)} · ${esc(spot.type_bn)}</p>
   <div class="badges">${statusBadge(spot)}${seasonBadge(spot)}</div>
   ${spot.photo_credit ? `<p class="muted small">ছবি: ${esc(spot.photo_credit)}${spot.photo_license ? ' · ' + esc(spot.photo_license) : ''} (Wikimedia Commons)</p>` : ''}
   <p><button class="btn btn-small" id="shareSpot"><span aria-hidden="true">🔗</span> শেয়ার করার লিংক কপি করুন</button>
@@ -931,16 +890,13 @@ async function renderSpot(id) {
 
   <section class="section"><h2><span aria-hidden="true">💰</span> বাজেট</h2>
     <p class="budget num" style="font-size:24px">${budgetRangeLabel(spot)}<span id="usdNote"></span></p>
-    <p class="num"><strong>হিসাবের ভিত্তি:</strong> ${esc(basis.note
-      || (basis.city ? basis.city + ' থেকে যাওয়া-আসা' : 'শুরুর শহর জানা নেই'))}
-      · ${esc(basis.duration || 'সময়কাল জানা নেই')} · জনপ্রতি (গ্রুপে খরচ ভাগ ধরে)</p>
+    <p class="num"><strong>হিসাবের ভিত্তি:</strong> ${esc(L.budgetBasisSentence(spot))}</p>
     <p>${esc(spot.est_budget_per_person_bdt || '')}</p>
-    ${spot.budget_basis_bn ? `<p class="muted small">${esc(spot.budget_basis_bn)}</p>` : ''}
     <p class="muted small">যাতায়াতের হিসাব ${basis.city
       ? esc(basis.city) + ' থেকে ধরা' : 'কোন শহর থেকে ধরা তা জানা নেই'}।
-      ${dhaka ? 'ঢাকা থেকে হিসাব: ' + esc(dhaka)
-        : (spot.budget_basis_bn?.includes('ঢাকা থেকে')
-          ? '' : 'ঢাকা থেকে হিসাব এখনো যোগ হয়নি।')}</p>
+      ${dhaka ? 'ঢাকা থেকে হিসাব: জনপ্রতি ' + esc(dhaka) + '।'
+        : (basis.city === 'ঢাকা' ? 'মূল হিসাবটাই ঢাকা থেকে ধরা।'
+          : 'ঢাকা থেকে হিসাব এখনো যোগ হয়নি।')}</p>
     <p class="muted small">আনুমানিক — শেষ যাচাই: ${esc(verified)}।</p>
     ${closed
       ? `<p><button class="btn" disabled aria-disabled="true"><span aria-hidden="true">🏨</span> হোটেল দেখা যাচ্ছে না — জায়গাটা এখন বন্ধ</button></p>
@@ -3011,6 +2967,7 @@ let authReady = Promise.resolve();
       .then((data) => {
         if (!Array.isArray(data.spots) || !data.spots.length)
           throw new Error('index empty');
+        spotsMeta = data;
         return data.spots;
       })
       .catch(() => loadFullSpots());

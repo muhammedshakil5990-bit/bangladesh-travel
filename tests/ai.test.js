@@ -416,10 +416,9 @@ test('English/transliterated name: "Cox Bazar" grounds Cox\'s Bazar + budget bas
     assert.match(sys, /কক্সবাজার সমুদ্র সৈকত/);
     // Budget basis: Chattogram, per person, nights from the data; Dhaka
     // only if in the data, otherwise say it has not been added.
-    assert.match(sys, /চট্টগ্রাম থেকে হিসাব, জনপ্রতি/);
-    assert.match(sys, /যত রাত\/দিন লেখা আছে ঠিক তত রাত\/দিন/);
+    assert.match(sys, /"বাজেটের_ভিত্তি"-তে যা লেখা আছে ঠিক সেটাই/);
     assert.match(sys, /ঢাকা থেকে হিসাবটা এখনো যোগ করা হয়নি/);
-    assert.match(sys, /"বাজেটের_ভিত্তি": "চট্টগ্রাম থেকে, জনপ্রতি/);
+    assert.match(sys, /"বাজেটের_ভিত্তি": "জনপ্রতি আনুমানিক · ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে/);
   } finally { restore(); }
 });
 

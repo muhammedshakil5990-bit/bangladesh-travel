@@ -16,8 +16,9 @@ test('search: সাজেক / সেন্টমার্টিন / রাঙ
   assert.deepEqual(sajek.map((s) => s.name_bn), ['সাজেক ভ্যালি']);
 
   const saintMartin = L.searchSpots(spots, 'সেন্টমার্টিন');
-  assert.equal(saintMartin.length, 1);
-  assert.match(saintMartin[0].name_en, /Saint Martin/);
+  // Island + Chhera Dwip (area_bn সেন্টমার্টিন) — both genuinely there.
+  assert.deepEqual(saintMartin.map((x) => x.id),
+    ['saint-martin-island-27', 'chhera-dwip-28']);
 
   const rangamati = L.searchSpots(spots, 'রাঙামাটি');
   assert.ok(rangamati.length >= 3 && rangamati.length <= 8,
@@ -39,7 +40,7 @@ test('search: ঝর্ণা finds waterfalls via type/name', () => {
       .includes(L.normalizeSearchText('ঝর্ণা'))));
 });
 
-test('search: region_group mega-string is not searched', () => {
+test('search: region label mega-string is not searched', () => {
   // চট্টগ্রাম appears in the mega-string but only real Chattogram spots match.
   const hits = L.searchSpots(spots, 'চট্টগ্রাম');
   assert.ok(hits.length < 24, `চট্টগ্রাম -> ${hits.length}, mega-string leaked`);
@@ -71,9 +72,9 @@ test('status: restricted-alone / missing / mistyped is CLOSED, never open', () =
   assert.equal(L.statusKind({ status: 'open' }), 'open');
   assert.equal(L.statusKind({ status: 'caution' }), 'caution');
   // Recommendations/filter must not promote an unknown-status spot.
-  const fake = { id: 'fake', name_bn: 'ভুয়া', name_en: 'Fake', district: 'x',
-    type: 'x', status: 'restricted', budget_min_bdt: 100, budget_max_bdt: 200,
-    best_months: [12], region_group: 'সব' };
+  const fake = { id: 'fake', name_bn: 'ভুয়া', name_en: 'Fake', district_bn: 'x',
+    type_bn: 'x', status: 'restricted', budget_min_bdt: 100, budget_max_bdt: 200,
+    best_months: [12], region_id: 'x' };
   const rec = L.recommend([fake, ...spots], 12);
   assert.ok(![...rec.nowBest, ...rec.cheapest].some((s) => s.id === 'fake'));
   const openOnly = L.filterGuideSpots([fake], { ...base, openOnly: true }, 12);
@@ -256,4 +257,58 @@ test('settle: 1000/3 largest remainder — 333 + 334, no taka lost', () => {
   assert.equal(r.rows.reduce((sum, row) => sum + row.balance, 0), 0);
   assert.deepEqual(r.transfers.map((t) => t.amount).sort((x, y) => x - y), [333, 334]);
   assert.equal(r.transfers.reduce((sum, t) => sum + t.amount, 0), 667);
+});
+
+/* ---------- Batch D: structured spot data ---------- */
+test('structured data: basis fields, regions, popularity single source', () => {
+  const data = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'data', 'spots.json'), 'utf8'));
+  assert.equal(data.budget_checked_at, '2026-12');
+  assert.equal(data.regions.length, 6);
+  const regionIds = new Set(data.regions.map((r) => r.id));
+  const ranks = spots.map((s) => s.popularity_rank).filter((x) => x != null);
+  assert.equal(new Set(ranks).size, ranks.length, 'popularity_rank unique');
+  for (const s of spots) {
+    assert.ok(regionIds.has(s.region_id), s.id + ' region_id known');
+    for (const legacy of ['district', 'type', 'region', 'region_group',
+      'budget_basis_bn', 'prices_checked'])
+      assert.ok(!(legacy in s), `${s.id} legacy ${legacy} removed`);
+    // Card basis: city + duration + range, unknowns labelled.
+    const sentence = L.budgetBasisSentence(s);
+    assert.match(sentence, /জনপ্রতি আনুমানিক/);
+    if (!s.from_city_bn) assert.match(sentence, /শুরুর শহর জানা নেই/);
+    if (!s.duration_kind) assert.match(sentence, /সময়কাল জানা নেই/);
+  }
+  // Known prices unchanged by the migration (spot checks).
+  const byId = (id) => spots.find((s) => s.id === id);
+  assert.deepEqual([byId('sajek-valley-39').budget_min_bdt,
+    byId('sajek-valley-39').budget_max_bdt], [5000, 7500]);
+  assert.deepEqual([byId('cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20').budget_min_bdt,
+    byId('cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20').budget_max_bdt], [3200, 4500]);
+  assert.equal(byId('chhera-dwip-28').budget_min_bdt, null);
+  // Region filter uses region_id; budget filter still includes Sajek.
+  const bandarban = L.filterGuideSpots(spots, { ...base, region: 'bandarban' }, 12);
+  assert.equal(bandarban.length, 20);
+  const within5k = L.filterGuideSpots(spots, { ...base, budget: '5000' }, 12);
+  assert.ok(within5k.some((s) => s.id === 'sajek-valley-39'));
+});
+
+test('structured data: validation rejects legacy/bad fields', () => {
+  const { validateSpots } = require('../scripts/validate-data.js');
+  const data = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'data', 'spots.json'), 'utf8'));
+  assert.deepEqual(validateSpots(data), []);
+  const clone = () => JSON.parse(JSON.stringify(data));
+  let bad = clone(); bad.spots[0].budget_basis_bn = 'prose';
+  assert.ok(validateSpots(bad).some((e) => e.includes('legacy field')));
+  bad = clone(); bad.spots[0].duration_kind = 'weekend';
+  assert.ok(validateSpots(bad).some((e) => e.includes('duration_kind')));
+  bad = clone(); bad.spots[0].region_id = 'nowhere';
+  assert.ok(validateSpots(bad).some((e) => e.includes('region_id')));
+  bad = clone(); bad.spots[0].district_bn = 'Bandarban';
+  assert.ok(validateSpots(bad).some((e) => e.includes('must be Bangla')));
+  bad = clone(); bad.spots[1].popularity_rank = bad.spots[0].popularity_rank;
+  assert.ok(validateSpots(bad).some((e) => e.includes('popularity_rank')));
+  bad = clone(); delete bad.budget_checked_at;
+  assert.ok(validateSpots(bad).some((e) => e.includes('budget_checked_at')));
 });
