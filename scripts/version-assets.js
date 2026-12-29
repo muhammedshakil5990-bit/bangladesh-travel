@@ -26,7 +26,7 @@ const ASSETS = {
 };
 // Hand-written pages that reference the assets. Prerendered spot/404
 // pages use inline CSS and no JS, so they need no versioning.
-const PAGES = ['index.html', 'privacy.html'];
+const PAGES = ['index.html', 'privacy.html', 'about.html', 'terms.html'];
 
 const hashOf = (file) => crypto.createHash('sha256')
   .update(fs.readFileSync(file)).digest('hex').slice(0, 10);

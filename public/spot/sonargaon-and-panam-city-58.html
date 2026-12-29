@@ -47,12 +47,36 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}</style>
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"সোনারগাঁও ও পানাম নগর","alternateName":"Sonargaon and Panam City","description":"একসময়ের রাজধানী সোনারগাঁও। বাজেট জনপ্রতি ৳২,২০০–৳৩,২০০ (আনুমানিক)।","url":"https://bangladesh-travel.pages.dev/spot/sonargaon-and-panam-city-58","image":"https://commons.wikimedia.org/wiki/Special:FilePath/Old_building_at_Panam_Nagar,_Narayanganj_38.jpg?width=960","address":{"@type":"PostalAddress","addressLocality":"নারায়ণগঞ্জ","addressCountry":"BD"},"geo":{"@type":"GeoCoordinates","latitude":23.6560211,"longitude":90.6041447}}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
 <img class="photo" src="https://commons.wikimedia.org/wiki/Special:FilePath/Old_building_at_Panam_Nagar,_Narayanganj_38.jpg?width=960" alt="সোনারগাঁও ও পানাম নগর — ইতিহাস / পুরনো নগর" width="960" height="600" fetchpriority="high" decoding="async">
 <h1>সোনারগাঁও ও পানাম নগর</h1>
 <p class="muted" style="margin:0">Sonargaon and Panam City · নারায়ণগঞ্জ · ইতিহাস / পুরনো নগর</p>
@@ -60,10 +84,12 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 
 <p class="muted small">ছবি: Wasiul Bahar · CC BY-SA 4.0 (Wikimedia Commons)</p>
 
+
 <p>একসময়ের রাজধানী সোনারগাঁও। পানাম নগরে এক রাস্তার দুই পাশে প্রায় ৫২টি পুরনো বণিকবাড়ি, পাশে লোকশিল্প জাদুঘর ও বড় সর্দার বাড়ি — ছবি তোলার জন্য দারুণ।</p>
 <div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): ডিসেম্বর ২০২৬: খোলা। পানামের বাড়ির ভিতরে ঢোকা/দেয়ালে ওঠা নিষেধ। বন্ধের দিন নিয়ে সূত্রে মতভেদ আছে — যাওয়ার আগে যাচাই করুন।</div>
 <section class="section"><h2>🗓️ কখন যাবেন (সেরা সময়)</h2><p>অক্টোবর–মার্চ। পানাম রবিবার বন্ধ, সোমবার দুপুর থেকে খোলে; জাদুঘর বৃহস্পতিবার বন্ধ (ডিসেম্বর ২০২৬)।</p></section>
 <section class="section"><h2>💰 বাজেট</h2><p class="budget">জনপ্রতি ৳২,২০০–৳৩,২০০</p>
+<p class="muted small">হিসাবের ভিত্তি: জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে।</p>
 <p class="muted small">আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
 <p>আনুমানিক ৳২,২০০–৩,২০০ (ঢাকায় ১ রাত থাকাসহ, গ্রুপে রুম ভাগাভাগি)। শুধু ঢাকা থেকে দিনের ট্রিপ যোগ করলে আনুমানিক ৳৫০০–৮০০ জনপ্রতি (যাতায়াত+টিকিট+খাবার)।</p>
 <p><strong>প্রবেশ ফি:</strong> পানাম নগর বাংলাদেশি ৳২০ (প্রত্নতত্ত্ব অধিদপ্তর তালিকা, ৯ ডিসেম্বর ২০২৬ হালনাগাদ)। লোকশিল্প জাদুঘর মূল গেট ৳৫০, ছাত্র ৳৩০; বড় সর্দার বাড়ি আলাদা ৳১০০ (নভেম্বর ২০২৬)।</p>
@@ -71,12 +97,14 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 <section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>চট্টগ্রাম→ঢাকা ট্রেন ৳৪৫০–৪৯৫ / বাস ৳৭৫০ (উপরে দেখুন), তারপর ঢাকা (গুলিস্তান/সায়েদাবাদ) থেকে সোনারগাঁও/মোগরাপাড়াগামী বাস (আনুমানিক ৳৫০–৮০, যাচাই হয়নি), মোগরাপাড়া থেকে অটো ৳১০–২০ জনপ্রতি (২০২৬ গাইড)। ঢাকা থেকে প্রায় ১–১.৫ ঘণ্টা (আনুমানিক, যানজটে বেশি)।</p></section>
 <section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>থাকার দরকার নেই — ঢাকায় থেকে দিনে ঘুরে আসুন। সোনারগাঁওয়ে সীমিত হোটেল আছে (দাম যাচাই হয়নি)।</p></section>
 <section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>মোগরাপাড়া/সোনারগাঁও বাজারে সাধারণ ভাত-মাছ; বিখ্যাত খাবারের জন্য ঢাকায় ফিরে পুরান ঢাকা ভালো।</p></section>
-<section class="section"><h2>তথ্যের সূত্র</h2><p class="small sources"><a href="https://telltrips.com/en/places/panam-nagar" target="_blank" rel="noopener">https://telltrips.com/en/places/panam-nagar</a></p><p class="small sources"><a href="https://smartroutebd.com/en/tour-guides/panam-city" target="_blank" rel="noopener">https://smartroutebd.com/en/tour-guides/panam-city</a></p><p class="small sources"><a href="https://unseenbangladesh.com/en/blog/sonargaon-panam-nagar-day-trip-from-dhaka" target="_blank" rel="noopener">https://unseenbangladesh.com/en/blog/sonargaon-panam-nagar-day-trip-from-dhaka</a></p></section>
-<section class="section"><h2>আশেপাশের আরও জায়গা</h2><ul><li><a href="/spot/padma-bridge-and-mawa-ghat-63">পদ্মা সেতু ও মাওয়া ঘাট</a> <span class="muted small">(মুন্সীগঞ্জ (লৌহজং))</span></li><li><a href="/spot/mainamati-shalban-vihara-and-museum-59">ময়নামতি (শালবন বিহার ও জাদুঘর)</a> <span class="muted small">(কুমিল্লা)</span></li><li><a href="/spot/dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57">ঢাকা (লালবাগ কেল্লা, আহসান মঞ্জিল, পুরান ঢাকার খাবার, হাতিরঝিল, জাতীয় জাদুঘর)</a> <span class="muted small">(ঢাকা)</span></li><li><a href="/spot/nikli-haor-64">নিকলী হাওর</a> <span class="muted small">(কিশোরগঞ্জ)</span></li><li><a href="/spot/char-kukri-mukri-62">চর কুকরি মুকরি</a> <span class="muted small">(ভোলা (চরফ্যাশন))</span></li><li><a href="/spot/barishal-bhimruli-floating-guava-market-and-durga-sagar-61">বরিশাল (ভীমরুলী ভাসমান পেয়ারা বাজার ও দুর্গাসাগর)</a> <span class="muted small">(ঝালকাঠি (ভীমরুলী) ও বরিশাল (দুর্গাসাগর))</span></li></ul></section>
+<section class="section"><h2>তথ্যের সূত্র</h2><ul class="sources"><li class="small"><a href="https://telltrips.com/en/places/panam-nagar" target="_blank" rel="noopener">TellTrips (telltrips.com)</a></li><li class="small"><a href="https://smartroutebd.com/en/tour-guides/panam-city" target="_blank" rel="noopener">SmartRouteBD (smartroutebd.com)</a></li><li class="small"><a href="https://unseenbangladesh.com/en/blog/sonargaon-panam-nagar-day-trip-from-dhaka" target="_blank" rel="noopener">Unseen Bangladesh (unseenbangladesh.com)</a></li></ul></section>
+<section class="section"><h2>আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2><ul><li><a href="/spot/dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57">ঢাকা (লালবাগ কেল্লা, আহসান মঞ্জিল, পুরান ঢাকার খাবার, হাতিরঝিল, জাতীয় জাদুঘর)</a> <span class="muted small">(ঢাকা · আনুমানিক ২৩ কিমি)</span></li><li><a href="/spot/padma-bridge-and-mawa-ghat-63">পদ্মা সেতু ও মাওয়া ঘাট</a> <span class="muted small">(মুন্সীগঞ্জ (লৌহজং) · ৪২ কিমি)</span></li><li><a href="/spot/mainamati-shalban-vihara-and-museum-59">ময়নামতি (শালবন বিহার ও জাদুঘর)</a> <span class="muted small">(কুমিল্লা · ৬০ কিমি)</span></li><li><a href="/spot/nikli-haor-64">নিকলী হাওর</a> <span class="muted small">(কিশোরগঞ্জ · আনুমানিক ৯৩ কিমি)</span></li><li><a href="/spot/barishal-bhimruli-floating-guava-market-and-durga-sagar-61">বরিশাল (ভীমরুলী ভাসমান পেয়ারা বাজার ও দুর্গাসাগর)</a> <span class="muted small">(ঝালকাঠি (ভীমরুলী) ও বরিশাল (দুর্গাসাগর) · আনুমানিক ১০৯ কিমি)</span></li><li><a href="/spot/madhupur-national-park-56">মধুপুর জাতীয় উদ্যান (শালবন)</a> <span class="muted small">(টাঙ্গাইল (মধুপুর) — ঢাকা বিভাগ, ময়মনসিংহের পাশে · ১২৬ কিমি)</span></li></ul><p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>
 <p><a class="btn" href="/#/spot/sonargaon-and-panam-city-58">অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান</a></p>
 <p class="muted small">এই পাতার তথ্য শেষ যাচাই: ডিসেম্বর ২০২৬। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ৮৪টি জায়গার গাইড।
-দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p></footer>
+দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>

@@ -47,12 +47,36 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}</style>
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"ষাট গম্বুজ মসজিদ, বাগেরহাট","alternateName":"Sixty Dome Mosque (Shat Gambuj), Bagerhat","description":"খান জাহান আলীর ১৫শ শতকের তৈরি, সুলতানি আমলের সবচেয়ে বড় মসজিদ। বাজেট জনপ্রতি ৳৪,৩০০–৳৫,৫০০ (আনুমানিক)।","url":"https://bangladesh-travel.pages.dev/spot/sixty-dome-mosque-shat-gambuj-bagerhat-67","image":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Sixty_Dome_Mosque%2CBagerhat.jpg/960px-Sixty_Dome_Mosque%2CBagerhat.jpg","address":{"@type":"PostalAddress","addressLocality":"বাগেরহাট","addressCountry":"BD"},"geo":{"@type":"GeoCoordinates","latitude":22.6745,"longitude":89.74182}}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
 <img class="photo" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Sixty_Dome_Mosque%2CBagerhat.jpg/960px-Sixty_Dome_Mosque%2CBagerhat.jpg" alt="ষাট গম্বুজ মসজিদ, বাগেরহাট — ঐতিহাসিক / UNESCO বিশ্ব ঐতিহ্য" width="960" height="600" fetchpriority="high" decoding="async">
 <h1>ষাট গম্বুজ মসজিদ, বাগেরহাট</h1>
 <p class="muted" style="margin:0">Sixty Dome Mosque (Shat Gambuj), Bagerhat · বাগেরহাট · ঐতিহাসিক / UNESCO বিশ্ব ঐতিহ্য</p>
@@ -60,23 +84,27 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 
 <p class="muted small">ছবি: মোয়ায মাহমুদ · CC BY-SA 4.0 (Wikimedia Commons)</p>
 
+
 <p>খান জাহান আলীর ১৫শ শতকের তৈরি, সুলতানি আমলের সবচেয়ে বড় মসজিদ। নাম ষাট গম্বুজ হলেও আসলে ৮১টি গম্বুজ, ৬০টি পাথরের স্তম্ভ। পুরো মসজিদ-শহর UNESCO তালিকায় (১৯৮৫)।</p>
 <div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): খোলা আছে (নভেম্বর ২০২৬ যাচাই)। জাদুঘর রবিবার বন্ধ, সোমবার বিকেলে খোলে; শীতকালে ৯টা–৫টা, গ্রীষ্মে ১০টা–৬টা, শুক্রবার নামাজের বিরতি। মসজিদ প্রাঙ্গণ সকাল ৬টা–সন্ধ্যা ৬টা। এটি চালু মসজিদ — শালীন পোশাক, জুতা খুলে ঢুকুন, নামাজের সময় এড়িয়ে চলুন।</div>
 <section class="section"><h2>🗓️ কখন যাবেন (সেরা সময়)</h2><p>অক্টোবর–মার্চ।</p></section>
 <section class="section"><h2>💰 বাজেট</h2><p class="budget">জনপ্রতি ৳৪,৩০০–৳৫,৫০০</p>
+<p class="muted small">হিসাবের ভিত্তি: জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই।</p>
 <p class="muted small">আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
-<p>আনুমানিক ৳৪,৩০০–৫,৫০০ (খান জাহান আলীর মাজারসহ একদিনে, ১ রাত খুলনায় হোটেল ভাগসহ)। estimate। সুন্দরবন ট্রিপের সঙ্গে জুড়লে বাড়তি খরচ মাত্র কয়েকশ টাকা।</p>
+<p>আনুমানিক ৳৪,৩০০–৫,৫০০ (খান জাহান আলীর মাজারসহ একদিনে, ১ রাত খুলনায় হোটেল ভাগসহ)। আনুমানিক। সুন্দরবন ট্রিপের সঙ্গে জুড়লে বাড়তি খরচ মাত্র কয়েকশ টাকা।</p>
 <p><strong>প্রবেশ ফি:</strong> বাংলাদেশি প্রাপ্তবয়স্ক ৳৩০, ছাত্র ৳১০, সার্ক ৳২০০, অন্য বিদেশি ৳৫০০ (প্রত্নতত্ত্ব অধিদপ্তর, ডিসে ২০২৬ যাচাই)। এক টিকিটে পাশের জাদুঘরও। নামাজিরা উত্তর গেটে ফ্রি ঢুকতে পারেন।</p>
 <p><strong>নৌকা/গাইড:</strong> নৌকা লাগে না। গাইড নিলে দরদাম করে নিন (নির্দিষ্ট সরকারি ফি পাওয়া যায়নি)।</p></section>
 <section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>চট্টগ্রাম থেকে খুলনা সরাসরি বাস প্রায় ৯.৫ ঘণ্টা, একদিক ৳১,৪০০–১,৯০০ (ডিসেম্বর ২০২৬ যাচাই); সরাসরি ট্রেন নেই, ঢাকা হয়ে যেতে হয়। খুলনা সোনাডাঙ্গা থেকে বাগেরহাট লোকাল বাস ১.৫–২ ঘণ্টা, ভাড়া ৳১০০-এর কম (ডিসে ২০২৬); বাসস্ট্যান্ড থেকে মসজিদ রিকশা ৳৩০–৫০।</p></section>
 <section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>বাগেরহাটে সাধারণ হোটেল; বেশিরভাগ মানুষ খুলনায় থাকেন (বাজেট ৳৫০০–১,৫০০, মাঝারি ৳২,০০০–৪,০০০)।</p></section>
 <section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>বাগেরহাট/খুলনায় চুই ঝালের মাংস, নদীর মাছ, গলদা চিংড়ি।</p></section>
-<section class="section"><h2>তথ্যের সূত্র</h2><p class="small sources"><a href="https://ghorafera.com/sixty-dome-mosque-travel-guide-english" target="_blank" rel="noopener">https://ghorafera.com/sixty-dome-mosque-travel-guide-english</a></p><p class="small sources"><a href="https://telltrips.com/en/places/sixty-dome-mosque" target="_blank" rel="noopener">https://telltrips.com/en/places/sixty-dome-mosque</a></p><p class="small sources"><a href="https://evergreenbdtours.com/destination/khulna/sixty-dome-mosque-unesco-world-heritage-site/" target="_blank" rel="noopener">https://evergreenbdtours.com/destination/khulna/sixty-dome-mosque-unesco-world-heritage-site/</a></p><p class="small sources"><a href="https://www.impt.bd/blog/khulna-to-bagerhat-by-local-bus-a-day-trip-plan/" target="_blank" rel="noopener">https://www.impt.bd/blog/khulna-to-bagerhat-by-local-bus-a-day-trip-plan/</a></p></section>
-<section class="section"><h2>আশেপাশের আরও জায়গা</h2><ul><li><a href="/spot/khulna-city-rupsha-river-khan-jahan-ali-bridge-70">খুলনা শহর — রূপসা নদী ও রূপসা সেতু</a> <span class="muted small">(খুলনা)</span></li><li><a href="/spot/mongla-port-69">মোংলা বন্দর</a> <span class="muted small">(বাগেরহাট (মোংলা))</span></li><li><a href="/spot/khan-jahan-ali-tomb-thakur-dighi-68">খান জাহান আলীর মাজার ও ঠাকুর দিঘি</a> <span class="muted small">(বাগেরহাট)</span></li><li><a href="/spot/lalon-shah-shrine-lalon-akhra-cheuria-kushtia-71">লালন শাহের মাজার (লালন আখড়া), ছেঁউড়িয়া, কুষ্টিয়া</a> <span class="muted small">(কুষ্টিয়া)</span></li><li><a href="/spot/shilaidaha-rabindra-kuthibari-kumarkhali-kushtia-72">শিলাইদহ রবীন্দ্র কুঠিবাড়ি, কুমারখালী, কুষ্টিয়া</a> <span class="muted small">(কুষ্টিয়া)</span></li><li><a href="/spot/sundarbans-day-trip-karamjal-harbaria-66">সুন্দরবন একদিনের ভ্রমণ — করমজল ও হারবাড়িয়া</a> <span class="muted small">(বাগেরহাট (মোংলা))</span></li></ul></section>
+<section class="section"><h2>তথ্যের সূত্র</h2><ul class="sources"><li class="small"><a href="https://ghorafera.com/sixty-dome-mosque-travel-guide-english" target="_blank" rel="noopener">Ghorafera (ghorafera.com)</a></li><li class="small"><a href="https://telltrips.com/en/places/sixty-dome-mosque" target="_blank" rel="noopener">TellTrips (telltrips.com)</a></li><li class="small"><a href="https://evergreenbdtours.com/destination/khulna/sixty-dome-mosque-unesco-world-heritage-site/" target="_blank" rel="noopener">Evergreen BD Tours (evergreenbdtours.com)</a></li><li class="small"><a href="https://www.impt.bd/blog/khulna-to-bagerhat-by-local-bus-a-day-trip-plan/" target="_blank" rel="noopener">IMPT (www.impt.bd)</a></li></ul></section>
+<section class="section"><h2>আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2><ul><li><a href="/spot/khan-jahan-ali-tomb-thakur-dighi-68">খান জাহান আলীর মাজার ও ঠাকুর দিঘি</a> <span class="muted small">(বাগেরহাট · আনুমানিক ৫.০ কিমি)</span></li><li><a href="/spot/khulna-city-rupsha-river-khan-jahan-ali-bridge-70">খুলনা শহর — রূপসা নদী ও রূপসা সেতু</a> <span class="muted small">(খুলনা · আনুমানিক ২৪ কিমি)</span></li><li><a href="/spot/mongla-port-69">মোংলা বন্দর</a> <span class="muted small">(বাগেরহাট (মোংলা) · ২৭ কিমি)</span></li><li><a href="/spot/sundarbans-deep-cruise-kotka-kochikhali-hiron-point-65">সুন্দরবন গভীর ভ্রমণ — কটকা, কচিখালী, হিরণ পয়েন্ট</a> <span class="muted small">(বাগেরহাট / খুলনা / সাতক্ষীরা (বনাঞ্চল) · আনুমানিক ৬২ কিমি)</span></li><li><a href="/spot/sundarbans-day-trip-karamjal-harbaria-66">সুন্দরবন একদিনের ভ্রমণ — করমজল ও হারবাড়িয়া</a> <span class="muted small">(বাগেরহাট (মোংলা) · আনুমানিক ৬২ কিমি)</span></li><li><a href="/spot/barishal-bhimruli-floating-guava-market-and-durga-sagar-61">বরিশাল (ভীমরুলী ভাসমান পেয়ারা বাজার ও দুর্গাসাগর)</a> <span class="muted small">(ঝালকাঠি (ভীমরুলী) ও বরিশাল (দুর্গাসাগর) · আনুমানিক ৬৪ কিমি)</span></li></ul><p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>
 <p><a class="btn" href="/#/spot/sixty-dome-mosque-shat-gambuj-bagerhat-67">অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান</a></p>
 <p class="muted small">এই পাতার তথ্য শেষ যাচাই: ডিসেম্বর ২০২৬। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ৮৪টি জায়গার গাইড।
-দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p></footer>
+দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>

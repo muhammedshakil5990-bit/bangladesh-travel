@@ -70,7 +70,9 @@ function description(spot) {
   if (statusKind(spot) === 'closed') parts.push('⛔ এখন বন্ধ/নিষেধাজ্ঞা আছে।');
   else if (statusKind(spot) === 'caution') parts.push('⚠️ সতর্ক — যাওয়ার আগে যাচাই করুন।');
   parts.push((spot.why_famous || `${spot.name_bn} — ${spot.district}`).split('।')[0] + '।');
-  if (spot.budget_min_bdt != null) parts.push(`বাজেট ${budgetRange(spot)} (আনুমানিক)।`);
+  // Closed places get no budget promotion in search snippets either.
+  if (statusKind(spot) !== 'closed' && spot.budget_min_bdt != null)
+    parts.push(`বাজেট ${budgetRange(spot)} (আনুমানিক)।`);
   let text = parts.join(' ').replace(/\s+/g, ' ').trim();
   if (text.length > 160) {
     text = text.slice(0, 159);
@@ -82,10 +84,13 @@ function description(spot) {
 function pageTitle(spot) {
   // Title <=70 chars where feasible: drop the parenthetical/comma tail of
   // long names first, then shorten the suffix, before truncating anything.
-  const full = `${spot.name_bn} — বাজেট, সেরা সময়, কীভাবে যাবেন | ছুটি প্ল্যান`;
+  // Closed places: no "সেরা সময়" (good-time) promotion in the title.
+  const suffix = statusKind(spot) === 'closed'
+    ? 'বন্ধ/নিষেধাজ্ঞা ও তথ্য' : 'বাজেট, সেরা সময়, কীভাবে যাবেন';
+  const full = `${spot.name_bn} — ${suffix} | ছুটি প্ল্যান`;
   if (full.length <= 70) return full;
   const shortName = spot.name_bn.split(' (')[0].split(' — ')[0].split(',')[0].trim();
-  const mid = `${shortName} — বাজেট, সেরা সময়, কীভাবে যাবেন | ছুটি প্ল্যান`;
+  const mid = `${shortName} — ${suffix} | ছুটি প্ল্যান`;
   if (mid.length <= 70) return mid;
   const bare = `${shortName} | ছুটি প্ল্যান`;
   return bare.length <= 70 ? bare : bare.slice(0, 69).trimEnd() + '…';
@@ -114,7 +119,26 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}`;
 
 function head({ title, desc, canonical, image, imageAlt }) {
   return `<meta charset="utf-8">
@@ -144,16 +168,50 @@ ${image ? `<meta name="twitter:image" content="${esc(image)}">` : ''}
 }
 
 
-function relatedSpots(spot) {
-  // Internal links so spot pages are not sitemap-only orphans (audit-2):
-  // same region group first, then same district; open spots before
-  // caution/closed, closed ones labelled.
-  const rank = (s) => statusKind(s) === 'open' ? 0 : statusKind(s) === 'caution' ? 1 : 2;
-  return spots.filter((s) => s.id !== spot.id
-      && (s.region_group === spot.region_group || s.district === spot.district))
-    .sort((a, b) => rank(a) - rank(b)
-      || (a.budget_min_bdt ?? 1e9) - (b.budget_min_bdt ?? 1e9))
+function haversineKm(a, b) {
+  const R = 6371, rad = (d) => d * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function nearbySpots(spot) {
+  // Distance-based internal links (straight-line haversine from the
+  // stored coordinates; labelled আনুমানিক when either end is approx).
+  if (spot.lat == null || spot.lng == null) return [];
+  return spots.filter((s) => s.id !== spot.id && s.lat != null && s.lng != null)
+    .map((s) => ({ spot: s, km: haversineKm(spot, s),
+      approx: !!(spot.coord_approx || s.coord_approx) }))
+    .sort((a, b) => a.km - b.km)
     .slice(0, 6);
+}
+const SOURCE_NAMES = {
+  'smartroutebd.com': 'SmartRouteBD', 'telltrips.com': 'TellTrips',
+  'ghorafera.com': 'Ghorafera', 'insidebangla.com': 'Inside Bangla',
+  'sathiservice.com': 'Sathi Service', 'en.wikipedia.org': 'Wikipedia (ইংরেজি)',
+  'www.dristi360.com': 'Dristi 360', 'www.newagebd.net': 'New Age',
+  'ghurifiri.bd': 'GhuriFiri', 'outdoorawaits.com': 'Outdoor Awaits',
+  'www.bssnews.net': 'বাসস (BSS)', 'unseenbangladesh.com': 'Unseen Bangladesh',
+  'coxsbazarlife.com': "Cox's Bazar Life", 'www.thedailystar.net': 'The Daily Star',
+  'www.bangladeshtraveller.com': 'Bangladesh Traveller', 'banglatrips.com': 'Bangla Trips',
+  'ghurodesh.com': 'Ghurodesh', 'deshiz.com': 'Deshiz', 'evendo.com': 'Evendo',
+  'www.tbsnews.net': 'The Business Standard', 'archroam.com': 'ArchRoam',
+  'infoinbd.com': 'InfoInBD', 'beautyofbd.com': 'Beauty of BD',
+  'marksaviation.com.bd': 'Marks Aviation', 'www.explorebd.info': 'ExploreBD',
+  'beautifulbangladesh.gov.bd': 'Beautiful Bangladesh (সরকারি)',
+  'www.tripzic.com': 'TripZic', 'visitsylhet.bd': 'Visit Sylhet',
+  'tourconnector.com': 'Tour Connector', 'bdnews24.com': 'bdnews24',
+  'en.prothomalo.com': 'Prothom Alo (ইংরেজি)', 'evergreenbdtours.com': 'Evergreen BD Tours',
+  'thetravelerbd.com': 'The Traveler BD', 'blog.gobangladesh.com.bd': 'Go Bangladesh ব্লগ',
+  'www.tealtrail.com': 'Teal Trail', 'luxurybangladesh.com': 'Luxury Bangladesh',
+  'www.impt.bd': 'IMPT', 'tripcuro.com': 'TripCuro', 'kushtiainfo.com': 'Kushtia Info',
+  'unseenbd.com': 'Unseen BD', 'findbangladesh.com': 'Find Bangladesh',
+};
+function sourceLabel(url) {
+  try {
+    const host = new URL(url).hostname;
+    return SOURCE_NAMES[host] ? `${SOURCE_NAMES[host]} (${host})` : host;
+  } catch { return url; }
 }
 
 function spotPage(spot) {
@@ -189,41 +247,54 @@ ${head({ title, desc: description(spot), canonical, image: photo,
   }).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
-${photo ? `<img class="photo" src="${esc(photo)}" alt="${esc(spot.name_bn)} — ${esc(spot.type || spot.district)}" width="960" height="600" fetchpriority="high" decoding="async">` : ''}
+${photo ? `<img class="photo" src="${esc(photo)}" alt="${esc(spot.name_bn)} — ${esc(spot.type || spot.district)}" width="960" height="600" fetchpriority="high" decoding="async">`
+  : `<div class="no-photo" role="img" aria-label="${esc(spot.name_bn)} — ছবি এখনো নেই">🧭 ছবি এখনো নেই</div>`}
 <h1>${esc(spot.name_bn)}</h1>
 <p class="muted" style="margin:0">${esc(spot.name_en)} · ${esc(spot.district)}${spot.type ? ' · ' + esc(spot.type) : ''}</p>
 <p>${badge}</p>
 ${spot.coord_approx ? '<p class="muted small">📍 অবস্থান আনুমানিক (জেলা/এলাকা পর্যায়ে) — সঠিক অবস্থান যাচাই করা নয়; আবহাওয়া ও দূরত্ব আনুমানিক ধরে নিন।</p>' : ''}
 ${spot.photo_credit ? `<p class="muted small">ছবি: ${esc(spot.photo_credit)}${spot.photo_license ? ' · ' + esc(spot.photo_license) : ''} (Wikimedia Commons)</p>` : ''}
+${!photo && spot.photo_note_bn ? `<p class="muted small">${esc(spot.photo_note_bn)}</p>` : ''}
 ${kind === 'closed' ? `<div class="closedbox" role="alert">⛔ <strong>এই জায়গা এখন বন্ধ / নিষেধাজ্ঞা আছে</strong>
 (${CHECKED})। যাওয়ার চেষ্টা করবেন না — নিচের তথ্য নিষেধাজ্ঞা ওঠার পরের পরিকল্পনার জন্য।
 যাওয়ার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ যাচাই করুন।</div>` : ''}
 ${p(spot.why_famous)}
 ${spot.condition ? `<div class="warnbox"><strong>এখনকার অবস্থা</strong> (${CHECKED}): ${esc(spot.condition)}</div>` : ''}
-${section('🗓️ কখন যাবেন (সেরা সময়)', p(spot.best_season))}
-${section('💰 বাজেট', `<p class="budget">${esc(budgetRange(spot))}</p>
+${kind === 'closed' ? '' : section('🗓️ কখন যাবেন (সেরা সময়)', p(spot.best_season))}
+${section(kind === 'closed' ? '💰 বাজেট (নিষেধাজ্ঞা ওঠার পরের হিসাব)' : '💰 বাজেট',
+  `<p class="budget">${esc(budgetRange(spot))}</p>
+${spot.budget_basis_bn ? `<p class="muted small">হিসাবের ভিত্তি: ${esc(spot.budget_basis_bn)}।</p>` : ''}
 ${spot.budget_min_bdt != null ? `<p class="muted small">আনুমানিক · ${CHECKED}।</p>` : ''}
 ${p(spot.est_budget_per_person_bdt)}
 <p><strong>প্রবেশ ফি:</strong> ${spot.entry_fee ? esc(spot.entry_fee)
   : 'তথ্য নেই — যাওয়ার আগে যাচাই করে নিন।'}</p>
 ${spot.boat_or_guide_fee ? `<p><strong>নৌকা/গাইড:</strong> ${esc(spot.boat_or_guide_fee)}</p>` : ''}`)}
 ${section('🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)', p(spot.how_to_go_from_chattogram))}
-${section('🛏️ কোথায় থাকবেন', p(spot.stay_options))}
+${kind === 'closed' ? '' : section('🛏️ কোথায় থাকবেন', p(spot.stay_options))}
 ${section('🍛 কোথায় খাবেন / বিখ্যাত খাবার', p(spot.famous_food_nearby))}
 ${(spot.sources || []).length ? section('তথ্যের সূত্র',
-  spot.sources.map((u) => `<p class="small sources"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></p>`).join('')) : ''}
-${relatedSpots(spot).length ? section('আশেপাশের আরও জায়গা',
-  '<ul>' + relatedSpots(spot).map((r) =>
-    `<li><a href="/spot/${esc(r.id)}">${esc(r.name_bn)}</a> <span class="muted small">(${esc(r.district)}${statusKind(r) === 'closed' ? ' · ⛔ বন্ধ' : statusKind(r) === 'caution' ? ' · ⚠️ সতর্ক' : ''})</span></li>`).join('') + '</ul>') : ''}
+  '<ul class="sources">' + spot.sources.map((u) =>
+    `<li class="small"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(sourceLabel(u))}</a></li>`).join('') + '</ul>') : ''}
+${nearbySpots(spot).length ? section('আশেপাশের জায়গা (দূরত্ব অনুযায়ী)',
+  '<ul>' + nearbySpots(spot).map(({ spot: r, km, approx }) =>
+    `<li><a href="/spot/${esc(r.id)}">${esc(r.name_bn)}</a> <span class="muted small">(${esc(r.district)} · ${approx ? 'আনুমানিক ' : ''}${bnNum(km < 10 ? km.toFixed(1) : String(Math.round(km)))} কিমি${statusKind(r) === 'closed' ? ' · ⛔ বন্ধ' : statusKind(r) === 'caution' ? ' · ⚠️ সতর্ক' : ''})</span></li>`).join('') + '</ul>'
+  + '<p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p>') : ''}
 <p><a class="btn" href="${esc(appUrl)}">${kind === 'closed'
-    ? 'অ্যাপে খুলুন — আবহাওয়া ও ভবিষ্যতের ট্রিপ পরিকল্পনা'
+    ? 'অ্যাপে খুলুন — অবস্থা ও আবহাওয়া দেখুন'
     : 'অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান'}</a></p>
 <p class="muted small">এই পাতার তথ্য ${CHECKED}। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড।
-দামগুলো আনুমানিক, ${CHECKED}।</p></footer>
+দামগুলো আনুমানিক, ${CHECKED}।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>
 `;
@@ -243,8 +314,9 @@ for (const spot of spots) {
 
 /* ---- card-only index for the home grid (H13) ---- */
 const INDEX_FIELDS = ['id', 'name_bn', 'name_en', 'district', 'type', 'region_group',
-  'budget_min_bdt', 'budget_max_bdt', 'status_dec_2026', 'best_months', 'best_season',
-  'photo_url', 'photo_credit', 'photo_license'];
+  'budget_min_bdt', 'budget_max_bdt', 'status_dec_2026', 'status_display_bn',
+  'best_months', 'best_season', 'aliases', 'budget_basis_bn',
+  'photo_url', 'photo_credit', 'photo_license', 'photo_note_bn'];
 const index = {
   prepared: data.prepared || null,
   note: 'Card fields only; full detail in spots.json (loaded on a spot page). ' +
@@ -267,7 +339,9 @@ Sitemap: ${SITE}/sitemap.xml
 const lastmod = /^\d{4}-\d{2}-\d{2}/.test(data.prepared || '')
   ? data.prepared.slice(0, 10) : '2026-12-28';
 const urls = [{ loc: `${SITE}/`, lastmod },
-  { loc: `${SITE}/privacy`, lastmod: '2026-12-28' },
+  { loc: `${SITE}/about`, lastmod: '2026-12-29' },
+  { loc: `${SITE}/terms`, lastmod: '2026-12-29' },
+  { loc: `${SITE}/privacy`, lastmod: '2026-12-29' },
   ...spots.map((s) => ({ loc: `${SITE}/spot/${s.id}`, lastmod }))];
 fs.writeFileSync(path.join(PUBLIC, 'sitemap.xml'),
 `<?xml version="1.0" encoding="UTF-8"?>

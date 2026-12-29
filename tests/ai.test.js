@@ -84,13 +84,13 @@ const jsonResponse = (obj, status = 200) => new Response(JSON.stringify(obj), {
 });
 
 /* Stub fetch: spots.json from disk, Gemini captured + canned reply. */
-function stubAi({ geminiStatus = 200, reply = 'উত্তর' } = {}) {
+function stubAi({ geminiStatus = 200, reply = 'উত্তর', spots = SPOTS } = {}) {
   const seen = { gemini: [] };
   const original = globalThis.fetch;
   globalThis.fetch = async (url, opts = {}) => {
     const u = String(url);
     if (u.endsWith('/data/spots.json'))
-      return new Response(SPOTS, { headers: { 'content-type': 'application/json' } });
+      return new Response(spots, { headers: { 'content-type': 'application/json' } });
     if (u.includes('generativelanguage.googleapis.com')) {
       seen.gemini.push({ url: u, headers: opts.headers, body: JSON.parse(opts.body) });
       if (geminiStatus !== 200) return jsonResponse({ error: {} }, geminiStatus);
@@ -118,6 +118,24 @@ test('missing GEMINI_API_KEY: honest setup message, no Gemini call', async () =>
     assert.equal(r.data.code, 'ai-setup');
     assert.match(r.data.error, /setup বাকি/);
     assert.equal(seen.gemini.length, 0);
+  } finally { restore(); }
+});
+
+/* Runs before the other grounding tests on purpose: aiSpotsCache is
+   module-level, so the alias-augmented spots loaded here stay cached for
+   the rest of the file (only difference: one aliases field, harmless). */
+test('alias matching: a spot alias in the question grounds that spot', async () => {
+  const data = JSON.parse(SPOTS);
+  const cox = data.spots.find((s) => /cox/i.test(s.name_en || ''));
+  cox.aliases = ['laboni point'];
+  const db = makeDb();
+  const { seen, restore } = stubAi({ spots: JSON.stringify(data) });
+  try {
+    const r = await call(db, AI_ENV, 'POST', '/ai/chat',
+      { body: { message: 'laboni point jabo, koto taka lagbe?' } });
+    assert.equal(r.status, 200);
+    assert.ok(r.data.spots.some((s) => s.id === cox.id));
+    assert.match(seen.gemini[0].body.systemInstruction.parts[0].text, /laboni point/);
   } finally { restore(); }
 });
 
@@ -313,4 +331,101 @@ test('history limits: >6 turns or >4000 chars rejected', async () => {
     assert.equal(r.status, 400);
     assert.equal(seen.gemini.length, 0);
   } finally { restore(); }
+});
+
+/* ---------- login state, closed places, English names, budget basis ---------- */
+
+test('guest asking how to create a trip: prompt says login first (Google/email)', async () => {
+  const db = makeDb();
+  const { seen, restore } = stubAi({ reply: 'আগে লগইন করুন।' });
+  try {
+    const r = await call(db, AI_ENV, 'POST', '/ai/chat',
+      { body: { message: 'trip বানাবো কীভাবে?' } });
+    assert.equal(r.status, 200);
+    const sys = seen.gemini[0].body.systemInstruction.parts[0].text;
+    assert.match(sys, /বর্তমান user অবস্থা: লগইন করা নেই \(guest\)/);
+    assert.match(sys, /সবার আগে বলবে আগে লগইন করতে হবে — Google দিয়ে অথবা ইমেইল\+পাসওয়ার্ড/);
+    assert.match(sys, /লগইন ছাড়া "আমার ট্রিপ", "নতুন ট্রিপ বানান" বা "এই জায়গায় ট্রিপ বানান" বোতামে চাপ দিতে বলবে না/);
+    // Identity + product name, and the correctly-spelled অপশন (no mojibake).
+    assert.match(sys, /নিজেকে "ছুটি AI" বলবে/);
+    assert.match(sys, /নাম সবসময় "ছুটি প্ল্যান" বলবে/);
+    assert.match(sys, /দুটো অপশন/);
+    assert.ok(!sys.includes('�'));
+  } finally { restore(); }
+});
+
+test('logged-in user: prompt says logged in; guest cache never served to user', async () => {
+  const db = makeDb();
+  const { seen, restore } = stubAi({ reply: 'ধাপগুলো হলো…' });
+  try {
+    const msg = 'trip বানাবো কীভাবে?';
+    const guest = await call(db, AI_ENV, 'POST', '/ai/chat', { body: { message: msg } });
+    assert.equal(guest.data.cached, false);
+    const su = await call(db, {}, 'POST', '/auth/signup',
+      { body: { name: 'Test', email: 'trip@example.com', password: 'sajek-trip-2027' } });
+    assert.equal(su.status, 201);
+    const user = await call(db, AI_ENV, 'POST', '/ai/chat',
+      { body: { message: msg }, cookie: su.cookie });
+    // Same question, different login state: must NOT replay the guest answer.
+    assert.equal(user.data.cached, false);
+    assert.equal(seen.gemini.length, 2);
+    const sys = seen.gemini[1].body.systemInstruction.parts[0].text;
+    assert.match(sys, /বর্তমান user অবস্থা: লগইন করা আছে/);
+    assert.ok(!sys.includes('লগইন করা নেই (guest)'));
+    // …and the logged-in answer is cached for the next logged-in ask.
+    const again = await call(db, AI_ENV, 'POST', '/ai/chat',
+      { body: { message: msg }, cookie: su.cookie });
+    assert.equal(again.data.cached, true);
+    assert.equal(seen.gemini.length, 2);
+  } finally { restore(); }
+});
+
+test('closed place: no go-now/hotel/create-trip suggestion, open alternative grounded', async () => {
+  const db = makeDb();
+  const { seen, restore } = stubAi({ reply: 'সাজেক এখন বন্ধ।' });
+  try {
+    const r = await call(db, AI_ENV, 'POST', '/ai/chat',
+      { body: { message: 'সাজেক যাব, হোটেল আর ট্রিপ বানানোর সাজেশন দাও' } });
+    assert.equal(r.status, 200);
+    assert.ok(r.data.spots.some((s) => s.id.startsWith('sajek')));
+    const sys = seen.gemini[0].body.systemInstruction.parts[0].text;
+    assert.match(sys, /এখন যাওয়া যাবে না/);
+    assert.match(sys, /হোটেল\/থাকার সাজেশন, কিংবা ওই জায়গায় ট্রিপ বানানোর কথা একদম বলবে না/);
+    // The closed record itself carries the flag and withholds stay/route.
+    assert.match(sys, /"এখন_যাওয়া_যাবে_না": true/);
+    assert.match(sys, /"থাকা": null/);
+    assert.match(sys, /"চট্টগ্রাম_থেকে_যাওয়ার_উপায়": null/);
+    // A real open alternative is grounded in context (chips stay Sajek-only
+    // for the asked spot; alternatives are context, not chips).
+    assert.match(sys, /বিকল্প খোলা জায়গা/);
+    assert.ok(r.data.spots.every((s) => s.status.startsWith('closed')),
+      JSON.stringify(r.data.spots));
+  } finally { restore(); }
+});
+
+test('English/transliterated name: "Cox Bazar" grounds Cox\'s Bazar + budget basis', async () => {
+  const db = makeDb();
+  const { seen, restore } = stubAi({ reply: 'কক্সবাজার…' });
+  try {
+    for (const message of ['Cox Bazar jete koto taka lagbe?',
+      'Coxs Bazar budget koto?']) {
+      const r = await call(db, AI_ENV, 'POST', '/ai/chat', { body: { message } });
+      assert.equal(r.status, 200);
+      assert.ok(r.data.spots.length, message);
+      assert.match(r.data.spots[0].id, /^cox/, message);
+    }
+    const sys = seen.gemini[0].body.systemInstruction.parts[0].text;
+    assert.match(sys, /কক্সবাজার সমুদ্র সৈকত/);
+    // Budget basis: Chattogram, per person, nights from the data; Dhaka
+    // only if in the data, otherwise say it has not been added.
+    assert.match(sys, /চট্টগ্রাম থেকে হিসাব, জনপ্রতি/);
+    assert.match(sys, /যত রাত\/দিন লেখা আছে ঠিক তত রাত\/দিন/);
+    assert.match(sys, /ঢাকা থেকে হিসাবটা এখনো যোগ করা হয়নি/);
+    assert.match(sys, /"বাজেটের_ভিত্তি": "চট্টগ্রাম থেকে, জনপ্রতি/);
+  } finally { restore(); }
+});
+
+test('no replacement-character mojibake anywhere in the API route file', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'functions/api/[[route]].js'), 'utf8');
+  assert.ok(!src.includes('�'), 'U+FFFD found in functions/api/[[route]].js');
 });

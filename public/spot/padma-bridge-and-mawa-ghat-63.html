@@ -47,12 +47,36 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}</style>
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"পদ্মা সেতু ও মাওয়া ঘাট","alternateName":"Padma Bridge and Mawa Ghat","description":"পদ্মা সেতুর বিশাল দৃশ্য, মাওয়া ঘাটে গরম ভাতের সঙ্গে ভাজা ইলিশ, সূর্যাস্তে নৌকা — ঢাকা থেকে দিনের ট্রিপে সবচেয়ে জনপ্রিয়। বাজেট জনপ্রতি ৳৮০০–৳১,২০০ (আনুমানিক)।","url":"https://bangladesh-travel.pages.dev/spot/padma-bridge-and-mawa-ghat-63","image":"https://commons.wikimedia.org/wiki/Special:FilePath/The_padma_bridge_04.jpg?width=960","address":{"@type":"PostalAddress","addressLocality":"মুন্সীগঞ্জ (লৌহজং)","addressCountry":"BD"},"geo":{"@type":"GeoCoordinates","latitude":23.4443,"longitude":90.261}}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
 <img class="photo" src="https://commons.wikimedia.org/wiki/Special:FilePath/The_padma_bridge_04.jpg?width=960" alt="পদ্মা সেতু ও মাওয়া ঘাট — সেতু / নদী / ইলিশ খাওয়া" width="960" height="600" fetchpriority="high" decoding="async">
 <h1>পদ্মা সেতু ও মাওয়া ঘাট</h1>
 <p class="muted" style="margin:0">Padma Bridge and Mawa Ghat · মুন্সীগঞ্জ (লৌহজং) · সেতু / নদী / ইলিশ খাওয়া</p>
@@ -60,10 +84,12 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 
 <p class="muted small">ছবি: Azim Khan Ronnie · CC BY-SA 4.0 (Wikimedia Commons)</p>
 
+
 <p>পদ্মা সেতুর বিশাল দৃশ্য, মাওয়া ঘাটে গরম ভাতের সঙ্গে ভাজা ইলিশ, সূর্যাস্তে নৌকা — ঢাকা থেকে দিনের ট্রিপে সবচেয়ে জনপ্রিয়।</p>
 <div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): ডিসেম্বর ২০২৬: পুরনো ফেরি বন্ধ (সেতু চালুর পর), ঘাট এখন খাওয়া ও ঘোরার জায়গা। বর্ষায় নদী উত্তাল — নৌকায় লাইফ জ্যাকেট পরুন। রাতে ঘাটে থাকা নিয়ে বিধিনিষেধ থাকতে পারে, সন্ধ্যার মধ্যে ফিরুন।</div>
 <section class="section"><h2>🗓️ কখন যাবেন (সেরা সময়)</h2><p>অক্টোবর–মার্চ। ইলিশের জন্য নিষেধাজ্ঞার সময় (সাধারণত অক্টোবরে মা ইলিশ ধরা বন্ধ) এড়ান — তখন তাজা ইলিশ পাওয়া যায় না।</p></section>
 <section class="section"><h2>💰 বাজেট</h2><p class="budget">জনপ্রতি ৳৮০০–৳১,২০০</p>
+<p class="muted small">হিসাবের ভিত্তি: জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে।</p>
 <p class="muted small">আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
 <p>ঢাকা থেকে দিনের ট্রিপ যোগ করলে আনুমানিক ৳৮০০–১,২০০ (বাস+ইলিশ খাবার+নৌকা ভাগাভাগি)। চট্টগ্রাম থেকে আলাদা ট্রিপে (ঢাকায় ১ রাতসহ) আনুমানিক ৳৩,০০০–৪,০০০। ইলিশ ভাজা খাবার জনপ্রতি আনুমানিক ৳৩০০–৮০০ (আকার অনুযায়ী; টুকরো ৳১০০–১৫০-ও পাওয়া যায় বলে গাইডে আছে)।</p>
 <p><strong>প্রবেশ ফি:</strong> ঘাট/নদীর পাড়ে টিকিট নেই (অক্টোবর ২০২৬ যাচাই)। নিজের গাড়ি নিলে সেতুর টোল আলাদা (কার ৳৭৫০, ডিসেম্বর ২০২৬)।</p>
@@ -71,12 +97,14 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 <section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>চট্টগ্রাম→ঢাকা (ট্রেন ৳৪৫০–৪৯৫ / বাস ৳৭৫০), ঢাকা গুলিস্তান/যাত্রাবাড়ী থেকে মাওয়া বাস আনুমানিক ৳৭০–১৫০, ১–১.৫ ঘণ্টা (২০২৬ গাইড; গুলিস্তান থেকে ৳১০৩ উল্লেখ আছে)। ট্রেনে কমলাপুর→মাওয়া আনুমানিক ৳৫৫ (মধুমতি এক্সপ্রেস, সময় যাচাই করুন)। সেতুতে হেঁটে ওঠা যায় না।</p></section>
 <section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>থাকার দরকার নেই। কাছে রিসোর্ট/হোটেল আছে (দাম যাচাই হয়নি)।</p></section>
 <section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>ভাজা ইলিশ, বেগুন ভাজা, গরম ভাত, ইলিশের তেল-শুকনো মরিচ; বিক্রমপুরের মিষ্টি। মাছ প্যানে দেওয়ার আগে দাম (টুকরো না পুরো মাছ) ঠিক করুন।</p></section>
-<section class="section"><h2>তথ্যের সূত্র</h2><p class="small sources"><a href="https://beautyofbd.com/en/destinations/mawa-ghat-padma-bridge/guide/" target="_blank" rel="noopener">https://beautyofbd.com/en/destinations/mawa-ghat-padma-bridge/guide/</a></p><p class="small sources"><a href="https://unseenbangladesh.com/en/guide/munshiganj/padma-bridge" target="_blank" rel="noopener">https://unseenbangladesh.com/en/guide/munshiganj/padma-bridge</a></p><p class="small sources"><a href="https://smartroutebd.com/en/blog/shimulia-banglabazar-ferry" target="_blank" rel="noopener">https://smartroutebd.com/en/blog/shimulia-banglabazar-ferry</a></p></section>
-<section class="section"><h2>আশেপাশের আরও জায়গা</h2><ul><li><a href="/spot/mainamati-shalban-vihara-and-museum-59">ময়নামতি (শালবন বিহার ও জাদুঘর)</a> <span class="muted small">(কুমিল্লা)</span></li><li><a href="/spot/sonargaon-and-panam-city-58">সোনারগাঁও ও পানাম নগর</a> <span class="muted small">(নারায়ণগঞ্জ)</span></li><li><a href="/spot/dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57">ঢাকা (লালবাগ কেল্লা, আহসান মঞ্জিল, পুরান ঢাকার খাবার, হাতিরঝিল, জাতীয় জাদুঘর)</a> <span class="muted small">(ঢাকা)</span></li><li><a href="/spot/nikli-haor-64">নিকলী হাওর</a> <span class="muted small">(কিশোরগঞ্জ)</span></li><li><a href="/spot/char-kukri-mukri-62">চর কুকরি মুকরি</a> <span class="muted small">(ভোলা (চরফ্যাশন))</span></li><li><a href="/spot/barishal-bhimruli-floating-guava-market-and-durga-sagar-61">বরিশাল (ভীমরুলী ভাসমান পেয়ারা বাজার ও দুর্গাসাগর)</a> <span class="muted small">(ঝালকাঠি (ভীমরুলী) ও বরিশাল (দুর্গাসাগর))</span></li></ul></section>
+<section class="section"><h2>তথ্যের সূত্র</h2><ul class="sources"><li class="small"><a href="https://beautyofbd.com/en/destinations/mawa-ghat-padma-bridge/guide/" target="_blank" rel="noopener">Beauty of BD (beautyofbd.com)</a></li><li class="small"><a href="https://unseenbangladesh.com/en/guide/munshiganj/padma-bridge" target="_blank" rel="noopener">Unseen Bangladesh (unseenbangladesh.com)</a></li><li class="small"><a href="https://smartroutebd.com/en/blog/shimulia-banglabazar-ferry" target="_blank" rel="noopener">SmartRouteBD (smartroutebd.com)</a></li></ul></section>
+<section class="section"><h2>আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2><ul><li><a href="/spot/dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57">ঢাকা (লালবাগ কেল্লা, আহসান মঞ্জিল, পুরান ঢাকার খাবার, হাতিরঝিল, জাতীয় জাদুঘর)</a> <span class="muted small">(ঢাকা · আনুমানিক ৩৪ কিমি)</span></li><li><a href="/spot/sonargaon-and-panam-city-58">সোনারগাঁও ও পানাম নগর</a> <span class="muted small">(নারায়ণগঞ্জ · ৪২ কিমি)</span></li><li><a href="/spot/barishal-bhimruli-floating-guava-market-and-durga-sagar-61">বরিশাল (ভীমরুলী ভাসমান পেয়ারা বাজার ও দুর্গাসাগর)</a> <span class="muted small">(ঝালকাঠি (ভীমরুলী) ও বরিশাল (দুর্গাসাগর) · আনুমানিক ৮৩ কিমি)</span></li><li><a href="/spot/mainamati-shalban-vihara-and-museum-59">ময়নামতি (শালবন বিহার ও জাদুঘর)</a> <span class="muted small">(কুমিল্লা · ৮৯ কিমি)</span></li><li><a href="/spot/khan-jahan-ali-tomb-thakur-dighi-68">খান জাহান আলীর মাজার ও ঠাকুর দিঘি</a> <span class="muted small">(বাগেরহাট · আনুমানিক ৯৯ কিমি)</span></li><li><a href="/spot/khulna-city-rupsha-river-khan-jahan-ali-bridge-70">খুলনা শহর — রূপসা নদী ও রূপসা সেতু</a> <span class="muted small">(খুলনা · আনুমানিক ১০০ কিমি)</span></li></ul><p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>
 <p><a class="btn" href="/#/spot/padma-bridge-and-mawa-ghat-63">অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান</a></p>
 <p class="muted small">এই পাতার তথ্য শেষ যাচাই: ডিসেম্বর ২০২৬। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ৮৪টি জায়গার গাইড।
-দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p></footer>
+দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>

@@ -22,7 +22,303 @@ const dayLabelBn = (day) => DAY_LABELS_BN[day] || day;
 let spots = [], me = null, usdRate = null;
 let fullSpotsPromise = null, fullSpotsLoaded = false;
 const PAGE_SIZE = 12;
-const state = { q:'', region:'সব', budget:'সব', season:'সব', openOnly:false, sort:'budget', shown:PAGE_SIZE };
+const state = { q:'', region:'সব', budget:'সব', season:'সব', openOnly:false, sort:'popular', shown:PAGE_SIZE };
+
+/* pure-helpers:start — no DOM/fetch here; tests/frontend-ui.test.js
+   extracts this block and unit-tests it directly. */
+/* Budget chips mean "within this amount": a spot is included when its
+   per-person budget STARTS at or below the amount (budget_min <= amount),
+   so Sajek (৳5,000–7,500) appears under "৳৫ হাজারের মধ্যে". */
+const BUDGET_OPTIONS = [['সব','সব বাজেট'],['2000','৳২ হাজারের মধ্যে'],
+  ['5000','৳৫ হাজারের মধ্যে'],['10000','৳১০ হাজারের মধ্যে']];
+function isClosedSpot(spot) {
+  return /closed|restricted/i.test(String(spot?.status_dec_2026 || spot?.status || ''));
+}
+function isCautionSpot(spot) {
+  return /caution|uncertain/i.test(String(spot?.status_dec_2026 || spot?.status || ''));
+}
+/* Search normalisation: case, spaces, apostrophes/punctuation, Bangla
+   digits and common Bangla spelling variants (রাঙ্গামাটি/রাঙামাটি,
+   ঝরনা/ঝর্ণা/জলপ্রপাত, য়/ড়/ঢ় composed vs decomposed) all fold together. */
+function normalizeSearchText(s) {
+  return String(s ?? '').toLowerCase()
+    .replace(/[০-৯]/g, (d) => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)])
+    .replace(/\u09df/g, '\u09af\u09bc').replace(/\u09dc/g, '\u09a1\u09bc').replace(/\u09dd/g, '\u09a2\u09bc')
+    .replace(/ঙ্গ/g, 'ঙ')
+    .replace(/ঝরনা/g, 'ঝর্ণা').replace(/জলপ্রপাত/g, 'ঝর্ণা')
+    .replace(/[\s\-_·,()\/'’‘`."“”]+/g, '');
+}
+function spotAliases(spot) {
+  const raw = spot?.aliases || spot?.search_aliases || [];
+  if (Array.isArray(raw)) return raw.filter(Boolean).map(String);
+  return String(raw).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+}
+function spotSearchFields(spot) {
+  return [spot?.name_bn, spot?.name_en, spot?.district, spot?.type,
+    ...spotAliases(spot)].filter(Boolean);
+}
+/* Token match: every typed word must appear in the spot's fields, so
+   "Cox Bazar" matches "Cox's Bazar" and "saint martin" matches too.
+   region_group is deliberately NOT searched (its mega-string made one
+   query return 24 spots). */
+function spotMatchesSearch(spot, q) {
+  const tokens = String(q || '').trim().split(/\s+/)
+    .map(normalizeSearchText).filter(Boolean);
+  if (!tokens.length) return true;
+  const hay = normalizeSearchText(spotSearchFields(spot).join(' '));
+  return tokens.every((t) => hay.includes(t)
+    || (t.length > 3 && t.endsWith('s') && hay.includes(t.slice(0, -1))));
+}
+function editDistance(a, b) {
+  const x = [...a], y = [...b];
+  const dp = Array.from({ length: x.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= y.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= x.length; i++)
+    for (let j = 1; j <= y.length; j++)
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+  return dp[x.length][y.length];
+}
+/* "Did you mean" for a no-result search: prefix/substring/edit-distance
+   similarity against name/district/aliases, best first. */
+function searchSuggestions(spots, q, limit = 3) {
+  const needle = normalizeSearchText(q);
+  if (needle.length < 2) return [];
+  return (spots || []).map((spot) => {
+    let best = 0;
+    for (const field of [spot?.name_bn, spot?.name_en, spot?.district,
+      ...spotAliases(spot)]) {
+      const f = normalizeSearchText(field);
+      if (!f) continue;
+      let score = 0;
+      if (f.startsWith(needle) || needle.startsWith(f)) score = 0.92;
+      else if (f.includes(needle) || needle.includes(f)) score = 0.82;
+      else {
+        const head = f.slice(0, Math.min(f.length, needle.length + 2));
+        score = 1 - editDistance(needle, head)
+          / Math.max(needle.length, head.length);
+      }
+      if (score > best) best = score;
+    }
+    return { spot, score: best };
+  }).filter((x) => x.score >= 0.55)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit).map((x) => x.spot);
+}
+function budgetWithin(spot, amount) {
+  if (amount == null || amount === '' || amount === 'সব') return true;
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return true;
+  return spot?.budget_min_bdt != null && spot.budget_min_bdt <= n;
+}
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
+const bnDigits = (s) => String(s).replace(/\d/g, (d) => BN_DIGITS[d]);
+/* Trip length, only from data: a dedicated field if the data worker adds
+   one (duration_label/duration/nights/days), else parsed from the
+   existing budget text ("২ দিন ১ রাত", "১ রাত", "হাফ-ডে"…). Null = the
+   card/detail must say জানা নেই instead of inventing a length. */
+function durationLabel(spot) {
+  const direct = spot?.duration_label || spot?.trip_duration
+    || spot?.duration || spot?.stay_duration;
+  if (direct) return String(direct);
+  const nights = spot?.nights ?? spot?.night_count;
+  const days = spot?.days ?? spot?.day_count;
+  if (nights != null || days != null) {
+    const parts = [];
+    if (days) parts.push(bnDigits(days) + ' দিন');
+    if (nights) parts.push(bnDigits(nights) + ' রাত');
+    return parts.length ? parts.join(' ') : 'একদিনের ট্রিপ';
+  }
+  const text = String(spot?.budget_basis_bn || spot?.est_budget_per_person_bdt || spot?.budget_note || '');
+  let m = text.match(/([০-৯\d]+)\s*দিন\s*([০-৯\d]+)\s*রাত/);
+  if (m) return `${m[1]} দিন ${m[2]} রাত`;
+  /* "ঢাকা থেকে দিনের ট্রিপ … (ঢাকায় ১ রাতসহ আলাদা হিসাব)": the day
+     trip is the headline budget when it is mentioned first. */
+  const dayTripAt = text.search(/হাফ[- ]?ডে|একদিন|দিনের ট্রিপ/);
+  const nightAt = text.search(/রাত/);
+  if (dayTripAt !== -1 && (nightAt === -1 || dayTripAt < nightAt))
+    return /হাফ[- ]?ডে/.test(text.slice(dayTripAt, dayTripAt + 8))
+      ? 'হাফ-ডে' : 'একদিনের ট্রিপ';
+  m = text.match(/([০-৯\d]+)\s*[–-]\s*([০-৯\d]+)\s*রাত/);
+  if (m) return `${m[1]}–${m[2]} রাত`;
+  m = text.match(/([০-৯\d]+)\s*রাত/);
+  if (m) return `${m[1]} রাত`;
+  m = text.match(/([০-৯\d]+)\s*[–-]\s*([০-৯\d]+)\s*দিন/);
+  if (m) return `${m[1]}–${m[2]} দিন`;
+  if (/হাফ[- ]?ডে/.test(text)) return 'হাফ-ডে';
+  if (/একদিন|দিনের ট্রিপ|একই দিন/.test(text)) return 'একদিনের ট্রিপ';
+  return null;
+}
+/* What the per-person budget is based on. City comes from a dedicated
+   field if present, else from the existing budget/how-to-go text
+   (detail pages are explicitly "চট্টগ্রাম থেকে"); add-on budgets
+   ("রাজশাহী ট্রিপের সাথে যোগ করলে বাড়তি…") say so. When neither is in
+   the data the card shows জানা নেই — no invented starting city. */
+function budgetBasis(spot) {
+  const fromField = spot?.budget_from_city || spot?.from_city
+    || spot?.start_city || spot?.base_city;
+  const text = String(spot?.est_budget_per_person_bdt || '');
+  let city = null, note = null;
+  if (fromField)
+    city = /chattogram|চট্টগ্রাম/i.test(fromField) ? 'চট্টগ্রাম'
+      : /dhaka|ঢাকা/i.test(fromField) ? 'ঢাকা' : String(fromField);
+  else if (/ট্রিপের সাথে যোগ|যোগ করলে বাড়তি/.test(text)
+    && !/^ঢাকা থেকে/.test(text.trim()))
+    note = 'অন্য ট্রিপের সাথে যোগ করলে বাড়তি খরচ';
+  else if (/^ঢাকা থেকে/.test(text.trim())) city = 'ঢাকা';
+  else if (spot?.budget_basis_bn?.includes('চট্টগ্রাম থেকে')) city = 'চট্টগ্রাম';
+  else if (spot?.how_to_go_from_chattogram || text) city = 'চট্টগ্রাম';
+  return { city, note, duration: durationLabel(spot) };
+}
+function dhakaEstimate(spot) {
+  const v = spot?.budget_from_dhaka || spot?.dhaka_estimate
+    || spot?.from_dhaka || spot?.dhaka_budget;
+  return v ? String(v) : null;
+}
+/* Default homepage order: headline destinations first (ordering only,
+   no data change). Closed spots are never promoted as go-now: in the
+   popular order they sit after every open/caution spot, popular closed
+   ones first among themselves. */
+const POPULAR_IDS = ['saint-martin-island-27',
+  'cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20', 'kuakata-sea-beach-60',
+  'jaflong-44', 'sundarbans-deep-cruise-kotka-kochikhali-hiron-point-65',
+  'rangamati-hanging-bridge-36', 'kaptai-lake-35',
+  'srimangal-sreemangal-tea-gardens-lawachara-48', 'tanguar-haor-51',
+  'nilachal-1', 'meghla-parjatan-complex-4', 'alutila-cave-40',
+  'risang-waterfall-41', 'himchari-21', 'inani-beach-22', 'marine-drive-24',
+  'patenga-sea-beach-29', 'chandranath-hill-temple-33',
+  'sitakunda-eco-park-suptadhara-sahasradhara-34', 'bholaganj-sada-pathor-54',
+  'ratargul-swamp-forest-46', 'lalakhal-47', 'bichanakandi-bisnakandi-45',
+  'sylhet-city-hazrat-shahjalal-mazar-malnichhara-tea-estate-53',
+  'madhabkunda-waterfall-49', 'sonargaon-and-panam-city-58',
+  'dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57',
+  'mainamati-shalban-vihara-and-museum-59',
+  'sundarbans-day-trip-karamjal-harbaria-66',
+  'sixty-dome-mosque-shat-gambuj-bagerhat-67', 'paharpur-somapura-mahavihara-73',
+  'rajshahi-city-padma-river-bank-varendra-museum-75',
+  'birishiri-susang-durgapur-netrokona-55', 'nikli-haor-64',
+  'marayan-tong-miringcha-mirinja-range-16', 'alikadam-15',
+  'shuvolong-waterfall-37', 'sajek-valley-39', 'nilgiri',
+  'keokradong-8', 'nafakhum-waterfall-11', 'boga-lake-7'];
+function popularRank(spot) {
+  const i = POPULAR_IDS.indexOf(spot?.id);
+  return i === -1 ? 999 : i;
+}
+function sortGuideSpots(list, sort) {
+  const byBudget = (a, b) => {
+    const am = a.budget_min_bdt, bm = b.budget_min_bdt;
+    if (am == null && bm == null) return popularRank(a) - popularRank(b);
+    if (am == null) return 1;   // unknown budget last, never "cheapest"
+    if (bm == null) return -1;
+    return am - bm || popularRank(a) - popularRank(b);
+  };
+  const tier = (s) => (isClosedSpot(s) ? 2 : isCautionSpot(s) ? 1 : 0);
+  return [...list].sort((a, b) => {
+    if (sort === 'budget') return byBudget(a, b);
+    if (sort === 'name') return a.name_bn.localeCompare(b.name_bn, 'bn');
+    return tier(a) - tier(b) || popularRank(a) - popularRank(b)
+      || byBudget(a, b);
+  });
+}
+function filterGuideSpots(spots, state, curMonth) {
+  const cur = curMonth || (new Date().getMonth() + 1);
+  const list = (spots || []).filter((s) => {
+    if (state.region && state.region !== 'সব' && s.region_group !== state.region)
+      return false;
+    if (state.openOnly && (isClosedSpot(s) || isCautionSpot(s))) return false;
+    if (!budgetWithin(s, state.budget)) return false;
+    /* "এখন যাওয়ার সেরা" never promotes closed/caution spots. */
+    if (state.season === 'এখন' && !(s.best_months?.includes(cur)
+      && !isClosedSpot(s) && !isCautionSpot(s))) return false;
+    if (state.season === 'শীত' && !s.best_months?.some((m) => [11, 12, 1, 2].includes(m)))
+      return false;
+    if (state.season === 'বর্ষা' && !s.best_months?.some((m) => [6, 7, 8, 9].includes(m)))
+      return false;
+    if (state.q && !spotMatchesSearch(s, state.q)) return false;
+    return true;
+  });
+  return sortGuideSpots(list, state.sort);
+}
+/* Bangla display for district/type values that still carry English in
+   the data (data worker owns the data; this only fixes the label). */
+const PLACE_BN = { Sylhet:'সিলেট', Gowainghat:'গোয়াইনঘাট',
+  Jaintiapur:'জৈন্তাপুর', Companiganj:'কোম্পানীগঞ্জ', Moulvibazar:'মৌলভীবাজার',
+  Sreemangal:'শ্রীমঙ্গল', Kamalganj:'কমলগঞ্জ', Barlekha:'বড়লেখা',
+  Kulaura:'কুলাউড়া', Juri:'জুড়ী', Fenchuganj:'ফেঞ্চুগঞ্জ',
+  Golapganj:'গোলাপগঞ্জ', Sunamganj:'সুনামগঞ্জ', Tahirpur:'তাহিরপুর',
+  Madhyanagar:'মধ্যনগর', Netrokona:'নেত্রকোণা', Durgapur:'দুর্গাপুর',
+  Tangail:'টাঙ্গাইল', Madhupur:'মধুপুর', Bandarban:'বান্দরবান' };
+function districtBn(district) {
+  let s = String(district || '');
+  for (const [en, bn] of Object.entries(PLACE_BN))
+    s = s.replace(new RegExp('\\b' + en + '\\b', 'g'), bn);
+  /* Drop a leftover English-only parenthetical, keep Bangla ones. */
+  s = s.replace(/\s*\(([^)]*)\)/g, (m, inner) => (/[A-Za-z]/.test(inner) ? '' : m));
+  s = s.replace(/^(.+?)\s*\(\1\)$/, '$1'); // বান্দরবান (বান্দরবান) -> বান্দরবান
+  return s.trim();
+}
+function typeBn(type) {
+  return String(type || '')
+    .replace(/viewpoint/gi, 'ভিউপয়েন্ট')
+    .replace(/swamp forest/gi, 'জলাবন')
+    .replace(/UNESCO/g, 'ইউনেস্কো');
+}
+/* Named source link instead of a raw URL. */
+function sourceName(url) {
+  let host = '';
+  try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { return 'তথ্যের সূত্র'; }
+  if (/wikipedia\.org$/.test(host)) return 'উইকিপিডিয়া';
+  if (/wikimedia\.org$/.test(host)) return 'Wikimedia Commons';
+  if (/\.gov\.bd$/.test(host)) return 'সরকারি ওয়েবসাইট (' + host + ')';
+  return host;
+}
+function mapLinks(spot) {
+  if (spot?.lat == null || spot?.lng == null) return null;
+  const lat = Number(spot.lat), lng = Number(spot.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return {
+    osm: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=13/${lat}/${lng}`,
+    google: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
+  };
+}
+/* Booking.com search with destination prefilled; dates/guests only when
+   the caller really knows them (never invented). No affiliate id. */
+function bookingUrl(spot, opts = {}) {
+  const dest = String(spot?.name_en || spot?.name_bn || '')
+    .replace(/\(.*?\)/g, '').trim();
+  const params = new URLSearchParams({ ss: (dest + ' Bangladesh').trim() });
+  const dateOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+  if (dateOk(opts.checkin)) params.set('checkin', opts.checkin);
+  if (dateOk(opts.checkout)) params.set('checkout', opts.checkout);
+  const adults = Number(opts.adults);
+  if (Number.isInteger(adults) && adults >= 1 && adults <= 30)
+    params.set('group_adults', String(adults));
+  const rooms = Number(opts.rooms);
+  if (Number.isInteger(rooms) && rooms >= 1 && rooms <= 30)
+    params.set('no_rooms', String(rooms));
+  return 'https://www.booking.com/searchresults.html?' + params.toString();
+}
+/* "checked Dec 2026" / last_verified -> Bangla label, else null. */
+function lastVerifiedLabel(spot) {
+  const raw = String(spot?.last_verified || spot?.prices_checked || '');
+  const m = raw.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i);
+  if (m) {
+    const months = { jan:'জানুয়ারি', feb:'ফেব্রুয়ারি', mar:'মার্চ', apr:'এপ্রিল',
+      may:'মে', jun:'জুন', jul:'জুলাই', aug:'আগস্ট', sep:'সেপ্টেম্বর',
+      oct:'অক্টোবর', nov:'নভেম্বর', dec:'ডিসেম্বর' };
+    return months[m[1].slice(0, 3).toLowerCase()] + ' ' + bnDigits(m[2]);
+  }
+  if (/ডিসেম্বর\s*২০২৬|december\s*2026/i.test(raw)) return 'ডিসেম্বর ২০২৬';
+  return null;
+}
+/* A data field's text, or null when missing/"jana nei" — the UI then
+   prints জানা নেই instead of guessing. */
+function fieldText(value) {
+  const s = String(value ?? '').trim();
+  if (!s || /^jana nei$/i.test(s) || s === 'জানা নেই') return null;
+  return s;
+}
+/* pure-helpers:end */
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* User-facing numbers/dates in Bangla numerals (inputs keep Latin digits). */
@@ -143,7 +439,7 @@ async function copyText(text, successMsg) {
   return copied;
 }
 
-/* আইডি নাম (username) rules, mirrored from the API so the Bangla error
+/* আইডি নাম rules, mirrored from the API so the Bangla error
    shows inline instead of the browser's native English popup. */
 function usernameErrorBn(raw) {
   const value = String(raw || '').trim().replace(/^@+/, '').toLowerCase();
@@ -162,6 +458,16 @@ function onboardingCardHtml() {
   try {
     if (localStorage.getItem('onboardingHintDismissed')) return '';
   } catch { return ''; }
+  /* Logged out: no bell/খবর mention (there is no খবর to see yet) and the
+     buttons say what will really happen — account first, then trips. */
+  if (!me) return `<section class="onboarding" id="onboardingCard">
+    <button class="dismiss-btn" id="onboardingDismiss" aria-label="এই বার্তা বন্ধ করুন">✕</button>
+    <h2>👋 ছুটি প্ল্যান-এ স্বাগতম</h2>
+    <p>জায়গা খুঁজুন, বাজেট আর সেরা সময় দেখুন। ট্রিপ বানিয়ে বন্ধুদের
+    সঙ্গে খরচের হিসাব রাখতে ফ্রি অ্যাকাউন্ট খুলুন।</p>
+    <a class="btn btn-small btn-primary" href="#/signup">ফ্রি অ্যাকাউন্ট খুলুন</a>
+    <a class="btn btn-small" href="#/login">লগইন করুন</a>
+  </section>`;
   return `<section class="onboarding" id="onboardingCard">
     <button class="dismiss-btn" id="onboardingDismiss" aria-label="এই বার্তা বন্ধ করুন">✕</button>
     <h2>👋 ছুটি প্ল্যান-এ স্বাগতম</h2>
@@ -326,8 +632,17 @@ async function loadWeather(spot, el) {
       <div class="num">${bnNum(Math.round(data.daily.temperature_2m_min[i]))}°–${bnNum(Math.round(data.daily.temperature_2m_max[i]))}°C
       <span class="muted small">বৃষ্টির সম্ভাবনা ${rain == null ? '—' : bnNum(rain) + '%'}</span></div></div>`;
   }).join('');
+  /* Source + when this reading was taken (Open-Meteo current.time,
+     Asia/Dhaka) so "সরাসরি" is checkable, cache or not. */
+  const takenAt = data.current.time
+    ? new Date(data.current.time).toLocaleString('bn-BD',
+        { timeZone:'Asia/Dhaka', day:'numeric', month:'long',
+          hour:'numeric', minute:'2-digit' })
+    : '';
   el.innerHTML = `<p style="margin:4px 0"><strong class="num">${bnNum(Math.round(data.current.temperature_2m))}°C</strong>
-    ${esc(wmoLabel(data.current.weather_code))} <span class="muted small">(সরাসরি · Open-Meteo)</span></p>${days}`;
+    ${esc(wmoLabel(data.current.weather_code))}</p>${days}
+    <p class="muted small">সূত্র: Open-Meteo (সরাসরি)${takenAt
+      ? ' · হালনাগাদ: ' + esc(bnNum(takenAt)) : ''}</p>`;
 }
 
 async function loadGallery(spot, el) {
@@ -339,18 +654,31 @@ async function loadGallery(spot, el) {
       el.innerHTML = `<div class="gallery"><div class="no-photo">${loading ? 'ছবি আসছে…' : 'ছবি এখনো নেই'}</div></div>`;
       return;
     }
-    el.innerHTML = `<div class="gallery">
+    /* One image = no arrows/dots/counter at all. While the photo loads a
+       skeleton + spinner + Bangla text shows instead of a blank box. */
+    el.innerHTML = `<div class="gallery is-loading" role="group"
+        aria-label="${esc(spot.name_bn)}-এর ছবি">
+      <span class="gallery-loading" role="status">
+        <span class="spinner" aria-hidden="true"></span> ছবি আসছে…</span>
       <img src="${esc(photos[idx])}" alt="${esc(spot.name_bn)}-এর ছবি ${bnNum(idx + 1)}/${bnNum(photos.length)}" width="960" height="600"
         decoding="async" ${idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
-      ${photos.length > 1 ? `<button class="nav prev" aria-label="আগের ছবি"><span aria-hidden="true">‹</span></button>
-      <button class="nav next" aria-label="পরের ছবি"><span aria-hidden="true">›</span></button>
-      <span class="counter num" aria-hidden="true">${bnNum(idx + 1)}/${bnNum(photos.length)}</span>` : ''}
+      ${photos.length > 1 ? `<button class="nav prev" aria-label="আগের ছবি দেখুন"><span aria-hidden="true">‹</span><span class="sr-only">আগের ছবি</span></button>
+      <button class="nav next" aria-label="পরের ছবি দেখুন"><span aria-hidden="true">›</span><span class="sr-only">পরের ছবি</span></button>
+      <span class="counter num">ছবি ${bnNum(idx + 1)}/${bnNum(photos.length)}</span>` : ''}
     </div>
     ${photos.length > 1 ? `<div class="dots" role="group" aria-label="ছবি বেছে নিন">${photos.map((_, i) =>
       `<button class="dot ${i === idx ? 'on' : ''}" data-i="${i}"
         aria-label="${bnNum(i + 1)} নম্বর ছবি দেখুন" ${i === idx ? 'aria-current="true"' : ''}></button>`).join('')}</div>` : ''}`;
     /* Re-rendering must not drop keyboard focus to <body>: put it back on
        the control the user just used. */
+    const galleryImg = el.querySelector('.gallery img');
+    const doneLoading = () => el.querySelector('.gallery')
+      ?.classList.remove('is-loading');
+    if (galleryImg?.complete && galleryImg.naturalWidth) doneLoading();
+    else {
+      galleryImg?.addEventListener('load', doneLoading, { once: true });
+      galleryImg?.addEventListener('error', doneLoading, { once: true });
+    }
     const keepFocus = (selector) => el.querySelector(selector)?.focus({ preventScroll: true });
     el.querySelector('.prev')?.addEventListener('click', () => { idx = (idx - 1 + photos.length) % photos.length; render(); keepFocus('.prev'); });
     el.querySelector('.next')?.addEventListener('click', () => { idx = (idx + 1) % photos.length; render(); keepFocus('.next'); });
@@ -413,11 +741,12 @@ async function loadGallery(spot, el) {
 /* H11: closed/caution badges are large, AA-contrast (see styles.css) and
    dated, so nobody mistakes a banned spot for an open one. */
 function statusBadge(spot) {
-  const kind = L.statusKind(spot);
+  const kind = isClosedSpot(spot) ? 'closed'
+    : isCautionSpot(spot) ? 'caution' : 'open';
   if (kind === 'closed')
-    return '<span class="badge closed"><span aria-hidden="true">⛔</span> বন্ধ / নিষেধাজ্ঞা · শেষ যাচাই: ডিসেম্বর ২০২৬</span>';
+    return `<span class="badge closed"><span aria-hidden="true">⛔</span> ${esc(spot.status_display_bn || 'বন্ধ / নিষেধাজ্ঞা')} · শেষ যাচাই: ডিসেম্বর ২০২৬</span>`;
   if (kind === 'caution')
-    return '<span class="badge caution"><span aria-hidden="true">⚠️</span> সতর্ক — যাওয়ার আগে যাচাই করুন · শেষ যাচাই: ডিসেম্বর ২০২৬</span>';
+    return `<span class="badge caution"><span aria-hidden="true">⚠️</span> ${esc(spot.status_display_bn || 'সতর্ক — যাওয়ার আগে যাচাই করুন')} · শেষ যাচাই: ডিসেম্বর ২০২৬</span>`;
   return '<span class="badge">খোলা</span>';
 }
 /* H12: every price is labelled an estimate with its check date; an
@@ -433,14 +762,33 @@ function budgetRangeLabel(spot) {
 }
 function seasonBadge(spot) {
   const cur = new Date().getMonth() + 1;
-  const nowGood = spot.best_months?.includes(cur);
+  /* Closed/restricted (and caution) spots never get an "এখন ভালো সময়"
+     badge — that would read as "go now". */
+  const nowGood = spot.best_months?.includes(cur)
+    && !isClosedSpot(spot) && !isCautionSpot(spot);
+  const seasonPrefix = isClosedSpot(spot) ? 'খোলা থাকলে সেরা: ' : 'সেরা: ';
   const label = spot.best_months?.length
-    ? 'সেরা: ' + MONTHS_BN[spot.best_months[0] - 1] + (spot.best_months.length > 1 ? '–' + MONTHS_BN[spot.best_months[spot.best_months.length - 1] - 1] : '')
-    : 'সেরা সময়: ' + esc(spot.best_season || '—');
+    ? seasonPrefix + MONTHS_BN[spot.best_months[0] - 1] + (spot.best_months.length > 1 ? '–' + MONTHS_BN[spot.best_months[spot.best_months.length - 1] - 1] : '')
+    : (isClosedSpot(spot) ? 'খোলা থাকলে সেরা সময়: ' : 'সেরা সময়: ')
+      + (spot.best_season || '—');
   return `<span class="badge season">${esc(label)}</span>` + (nowGood ? '<span class="badge now">এখন ভালো সময়</span>' : '');
 }
+/* Starting city + trip length + per-person range together; missing
+   basis/duration is labelled জানা নেই, never invented. */
+function budgetBasisLine(spot) {
+  if (spot.budget_min_bdt == null)
+    return 'বাজেট জানা নেই' + (isClosedSpot(spot) ? ' — বন্ধ থাকায় হিসাব ধরা হয়নি' : '');
+  const basis = budgetBasis(spot);
+  const from = basis.note || (basis.city
+    ? basis.city + ' থেকে' : 'শুরুর শহর জানা নেই');
+  const length = basis.duration || 'সময়কাল জানা নেই';
+  return `${from} · ${length} · জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}`;
+}
 function spotCard(spot, idx = 99) {
-  return `<button class="card spot-card" data-spot="${esc(spot.id)}">
+  /* Real link: new tab / copy link / long-press all work. */
+  return `<a class="card spot-card" data-spot="${esc(spot.id)}"
+    href="#/spot/${esc(spot.id)}"
+    aria-label="${esc(spot.name_bn)} — বিস্তারিত দেখুন">
     <div class="ph">${spot.photo_url
       ? `<img src="${esc(imgUrl(spot.photo_url, 330))}"
            ${imgSrcset(spot.photo_url, [330, 500, 960])
@@ -451,35 +799,35 @@ function spotCard(spot, idx = 99) {
       : '<div class="no-photo">ছবি এখনো নেই</div>'}</div>
     <div class="spot-body">
       <h3>${esc(spot.name_bn)}</h3>
-      <div class="spot-sub">${esc(spot.district)} · ${esc(spot.type || '')}</div>
-      <div class="budget num">${budgetRangeLabel(spot)}</div>
+      <div class="spot-sub">${esc(districtBn(spot.district))} · ${esc(typeBn(spot.type))}</div>
+      <div class="budget num">${budgetBasisLine(spot)}</div>
       ${spot.budget_min_bdt != null
-        ? `<div class="muted small num">শুরু ${taka(spot.budget_min_bdt)} থেকে · ${PRICE_NOTE}</div>` : ''}
+        ? `<div class="muted small num">${PRICE_NOTE}</div>` : ''}
       <div class="badges">${statusBadge(spot)}${seasonBadge(spot)}</div>
-    </div></button>`;
+    </div></a>`;
 }
 
 function filteredSpots() {
-  return L.filterSpots(spots, state);
+  return filterGuideSpots(spots, state);
 }
 
-function chipRow(label, options, current, attr) {
-  return `<div class="chips" role="group" aria-label="${esc(label)}">${options.map(([v, t]) =>
+function chipRow(label, options, current, attr, wrap = false) {
+  return `<div class="chips ${wrap ? 'chips-wrap' : ''}" role="group" aria-label="${esc(label)}">${options.map(([v, t]) =>
     `<button class="chip ${current === v ? 'on' : ''}" data-${attr}="${esc(v)}"
       aria-pressed="${current === v}">${esc(t)}</button>`).join('')}</div>`;
 }
 
 
 function miniSpot(spot) {
-  return `<button class="mini-spot" data-spot="${esc(spot.id)}">
+  return `<a class="mini-spot" data-spot="${esc(spot.id)}" href="#/spot/${esc(spot.id)}">
     ${spot.photo_url ? `<img class="mini-img" src="${esc(imgUrl(spot.photo_url, 250))}" alt=""
       width="64" height="48" loading="lazy" decoding="async">` : '<span class="mini-no-photo" aria-hidden="true">🧭</span>'}
     <span class="grow"><strong>${esc(spot.name_bn)}</strong>
-    <span class="muted small">${esc(spot.district)}</span>
-    ${L.statusKind(spot) !== 'open' ? statusBadge(spot) : ''}</span>
-    <span class="mini-price"><span class="num mini-budget">${budgetLabel(spot)}</span>
+    <span class="muted small">${esc(districtBn(spot.district))}</span>
+    ${isClosedSpot(spot) || isCautionSpot(spot) ? statusBadge(spot) : ''}</span>
+    <span class="mini-price"><span class="num mini-budget">${budgetBasisLine(spot)}</span>
     ${spot.budget_min_bdt != null ? `<span class="muted mini-price-note">${PRICE_NOTE}</span>` : ''}</span>
-  </button>`;
+  </a>`;
 }
 function featureSection(num, title, text, bullets, preview, btnLabel, btnAttr) {
   return `<section class="feature">
@@ -526,8 +874,8 @@ function renderHome() {
         <input id="q" type="search" placeholder="জায়গার নাম লিখুন — যেমন: সেন্টমার্টিন" value="${esc(state.q)}">
       </div>
       <p class="hero-count" id="heroCount"></p>
-      <div class="hero-budgets" role="group" aria-label="বাজেট (জনপ্রতি শুরু দাম)">
-        ${[['সব','সব বাজেট'],['কম','শুরু ৳২,০০০ পর্যন্ত'],['মাঝারি','শুরু ৳২–৫ হাজার'],['বেশি','শুরু ৳৫ হাজার+']]
+      <div class="hero-budgets" role="group" aria-label="বাজেট — জনপ্রতি খরচ এই টাকার মধ্যে শুরু হলে দেখাবে">
+        ${BUDGET_OPTIONS
           .map(([v,t]) => `<button class="hero-chip ${state.budget===v?'on':''}" data-hero-budget="${v}" aria-pressed="${state.budget===v}">${t}</button>`).join('')}
       </div>
     </div>
@@ -548,15 +896,20 @@ function renderHome() {
   <section id="guide">
     <div class="features-head"><h2>সব জায়গা</h2>
     <p class="muted">ছাঁকনি দিয়ে নিজের মতো করে বেছে নিন। দাম আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p></div>
-    ${chipRow('অঞ্চল', regions.map((r) => [r, r === 'সব' ? 'সব অঞ্চল' : r]), state.region, 'region')}
+    ${chipRow('অঞ্চল', regions.map((r) => [r, r === 'সব' ? 'সব অঞ্চল' : r]), state.region, 'region', true)}
+    ${chipRow('বাজেট — জনপ্রতি খরচ এই টাকার মধ্যে শুরু হলে দেখাবে', BUDGET_OPTIONS, state.budget, 'budget')}
     ${chipRow('সময়', [['সব','সব সময়'],['এখন','এখন যাওয়ার সেরা'],['শীত','শীত'],['বর্ষা','বর্ষা']], state.season, 'season')}
     <div class="chips">
       <button class="chip ${state.openOnly ? 'on' : ''}" id="openOnly"
         aria-pressed="${state.openOnly}">শুধু খোলা জায়গা</button>
-      <button class="chip" id="sortToggle">সাজানো: ${state.sort === 'budget'
-        ? 'কম খরচে আগে' : 'নাম অনুযায়ী (ক–হ)'} ⇅</button>
+      <button class="chip" id="sortToggle" aria-label="সাজানোর ধরন বদলান">সাজানো: ${{
+        popular:'জনপ্রিয় আগে', budget:'কম খরচে আগে',
+        name:'নাম অনুযায়ী (ক–হ)' }[state.sort]} ⇅</button>
       ${filtersActive ? '<button class="chip chip-clear" id="clearFilters">✕ সব ছাঁকনি মুছুন</button>' : ''}
     </div>
+    ${state.budget !== 'সব' ? '<p class="muted small">বাজেট ছাঁকনি: জনপ্রতি খরচ যেখান থেকে শুরু, সেটা বেছে নেওয়া টাকার মধ্যে হলেই জায়গাটা দেখাবে (যেমন ৳৫,০০০–৭,৫০০-এর জায়গা “৳৫ হাজারের মধ্যে”-তে আসবে)।</p>' : ''}
+    ${state.sort === 'budget' ? '<p class="muted small">“কম খরচে আগে”-তে একদিনের ট্রিপ আর রাত থাকার ট্রিপ একসাথে সাজানো — প্রতিটা কার্ডে শুরুর শহর ও সময়কাল দেখে তুলনা করুন।</p>' : ''}
+    ${state.sort === 'popular' ? '<p class="muted small">জনপ্রিয় জায়গা আগে সাজানো — বন্ধ/নিষেধাজ্ঞা থাকা জায়গা সবার শেষে।</p>' : ''}
     ${state.openOnly ? '<p class="muted small">“শুধু খোলা” চালু — সতর্ক ও বন্ধ জায়গা এই তালিকায় নেই।</p>' : ''}
     <p class="muted" id="count" aria-live="polite"></p>
     <div class="grid" id="grid"></div>
@@ -603,7 +956,7 @@ function renderHome() {
     'এখনকার সেরা জায়গা দেখুন', 'data-go-now')}
   ${featureSection('০৪ · বাজেটে সেরা', 'কম টাকায় বেশি ঘোরা',
     'জনপ্রতি শুরুর খরচ অনুযায়ী সাজানো — কম বাজেটের জায়গা সবার আগে, বন্ধ জায়গা বাদ দিয়ে।',
-    ['জনপ্রতি বাজেটের সীমা, আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬', 'হোটেলের সরাসরি দাম দেখার বোতাম', 'খরচের ভাঙন: যাতায়াত, থাকা, খাওয়া'],
+    ['জনপ্রতি বাজেটের সীমা, আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬', 'Booking.com-এ হোটেল দেখার বোতাম (বাইরের সাইট)', 'খরচের ভাঙন: যাতায়াত, থাকা, খাওয়া'],
     cheapest.map(miniSpot).join(''), 'কম খরচের জায়গা দেখুন', 'data-go-cheap')}`;
 
   /* Paginated grid: first 12 cards, then "আরো দেখুন" adds 12 at a time,
@@ -616,13 +969,25 @@ function renderHome() {
     const heroCount = document.getElementById('heroCount');
     if (heroCount) heroCount.textContent = state.q
       ? `“${state.q}” — ${bnNum(list.length)}টি জায়গা পাওয়া গেছে` : '';
+    const suggestions = !visible.length && state.q
+      ? searchSuggestions(spots, state.q) : [];
     document.getElementById('grid').innerHTML = visible.length
       ? visible.map((s, i) => spotCard(s, i)).join('')
-      : `<div class="empty">কোনো জায়গা পাওয়া যায়নি।<br>
+      : `<div class="empty">কোনো জায়গা পাওয়া যায়নি।
+         ${suggestions.length ? `<p>আপনি কি এগুলোর কোনোটা খুঁজছিলেন?</p>
+           <div class="chips chips-wrap" style="justify-content:center">
+           ${suggestions.map((s) => `<button class="chip" data-suggest="${esc(s.name_bn)}">${esc(s.name_bn)}</button>`).join('')}
+           </div>` : ''}
          <button class="btn" id="emptyClear" style="margin-top:12px">সব ছাঁকনি মুছে সব জায়গা দেখুন</button></div>`;
     document.getElementById('emptyClear')?.addEventListener('click', clearAllFilters);
-    document.querySelectorAll('#grid [data-spot]').forEach((c) =>
-      c.addEventListener('click', () => { location.hash = '#/spot/' + c.dataset.spot; }));
+    document.querySelectorAll('[data-suggest]').forEach((c) =>
+      c.addEventListener('click', () => {
+        state.q = c.dataset.suggest; state.shown = PAGE_SIZE;
+        const input = document.getElementById('q');
+        if (input) input.value = state.q;
+        draw();
+      }));
+    /* Spot cards are real <a href="#/spot/…"> links — no click handler. */
     const remaining = list.length - visible.length;
     const moreWrap = document.getElementById('moreWrap');
     moreWrap.innerHTML = remaining > 0
@@ -648,12 +1013,11 @@ function renderHome() {
   }
   function clearAllFilters() {
     Object.assign(state, { q:'', region:'সব', budget:'সব', season:'সব',
-      openOnly:false, sort:'budget', shown:PAGE_SIZE });
+      openOnly:false, sort:'popular', shown:PAGE_SIZE });
     refilter('#q');
   }
   draw();
-  document.querySelectorAll('.feature-preview [data-spot]').forEach((c) =>
-    c.addEventListener('click', () => { location.hash = '#/spot/' + c.dataset.spot; }));
+  /* Feature-preview mini spots are real links too. */
   document.querySelector('[data-go-guide]')?.addEventListener('click', goGuide);
   document.querySelector('[data-step-guide]')?.addEventListener('click', goGuide);
   wireOnboardingCard();
@@ -666,8 +1030,8 @@ function renderHome() {
     document.querySelector('[data-season="এখন"]')?.focus({ preventScroll: true });
   });
   document.querySelector('[data-go-cheap]')?.addEventListener('click', () => {
-    state.budget = 'কম'; state.sort = 'budget'; state.shown = PAGE_SIZE; renderHome(); goGuide();
-    document.querySelector('[data-hero-budget="কম"]')?.focus({ preventScroll: true });
+    state.budget = '2000'; state.sort = 'budget'; state.shown = PAGE_SIZE; renderHome(); goGuide();
+    document.querySelector('[data-budget="2000"]')?.focus({ preventScroll: true });
   });
   /* C3: live result count in the hero + debounced grid update; scroll to
      the grid once when typing starts (not on every keystroke, which would
@@ -689,6 +1053,10 @@ function renderHome() {
     document.querySelector(`[data-hero-budget="${CSS.escape(c.dataset.heroBudget)}"]`)
       ?.focus({ preventScroll: true });
   }));
+  document.querySelectorAll('[data-budget]').forEach((c) => c.addEventListener('click', () => {
+    state.budget = c.dataset.budget; state.shown = PAGE_SIZE;
+    refilter(`[data-budget="${CSS.escape(c.dataset.budget)}"]`);
+  }));
   document.querySelectorAll('[data-region]').forEach((c) => c.addEventListener('click', () => {
     state.region = c.dataset.region; state.shown = PAGE_SIZE;
     refilter(`[data-region="${CSS.escape(c.dataset.region)}"]`);
@@ -701,7 +1069,9 @@ function renderHome() {
     state.openOnly = !state.openOnly; state.shown = PAGE_SIZE; refilter('#openOnly');
   });
   document.getElementById('sortToggle').addEventListener('click', () => {
-    state.sort = state.sort === 'budget' ? 'name' : 'budget'; state.shown = PAGE_SIZE;
+    state.sort = state.sort === 'popular' ? 'budget'
+      : state.sort === 'budget' ? 'name' : 'popular';
+    state.shown = PAGE_SIZE;
     refilter('#sortToggle');
   });
   document.getElementById('clearFilters')?.addEventListener('click', clearAllFilters);
@@ -718,6 +1088,24 @@ function loadFullSpots() {
       .catch((ex) => { fullSpotsPromise = null; throw ex; });
   }
   return fullSpotsPromise;
+}
+
+/* Start trip creation for a place. Logged out: remember the intended
+   destination (prefill + pendingPath) and go to login — pendingPath
+   survives the Google redirect, and boot/email-login both honour it,
+   so after login the user lands in this place's trip-creation flow. */
+function startTripFromSpot({ name, budgetMax }) {
+  sessionStorage.setItem('prefillTrip', JSON.stringify({
+    name: name + ' ট্রিপ', destination: name,
+    budget: budgetMax ? budgetMax * 3 : 0, at: Date.now(),
+  }));
+  if (!me) {
+    sessionStorage.setItem('pendingPath', '#/trips/new');
+    sessionStorage.setItem('loginBanner',
+      'ট্রিপ বানাতে আগে লগইন করুন। অ্যাকাউন্ট ফ্রি — লগইন হলেই '
+      + name + '-এর ট্রিপ বানাতে পারবেন।');
+    location.hash = '#/login';
+  } else location.hash = '#/trips/new';
 }
 
 async function renderSpot(id) {
@@ -746,55 +1134,94 @@ async function renderSpot(id) {
     return;
   }
   const cur = new Date().getMonth() + 1;
-  const closed = L.isClosed(spot);
-  const hotelQ = encodeURIComponent(spot.name_en.replace(/\(.*?\)/g, '').trim() + ' Bangladesh');
+  const closed = isClosedSpot(spot);
   const shareUrl = location.origin + '/spot/' + spot.id; // clean URL, no 308 hop
+  const basis = budgetBasis(spot);
+  const dhaka = dhakaEstimate(spot);
+  const maps = mapLinks(spot);
+  const verified = lastVerifiedLabel(spot) || 'ডিসেম্বর ২০২৬';
+  const hours = fieldText(spot.opening_hours || spot.open_hours || spot.hours);
+  const entryFee = fieldText(spot.entry_fee);
+  const emergency = fieldText(spot.emergency || spot.emergency_info
+    || spot.safety || spot.safety_info);
+  const condition = fieldText(spot.condition);
   $app.innerHTML = `
   <p><a class="back-link" href="#/">← সব জায়গা</a></p>
   <div id="gallery"></div>
   <h1 style="margin:10px 0 2px;color:var(--primary)">${esc(spot.name_bn)}</h1>
-  <p class="muted" style="margin:0">${esc(spot.name_en)} · ${esc(spot.district)} · ${esc(spot.type || '')}</p>
+  <p class="muted" style="margin:0">${esc(districtBn(spot.district))} · ${esc(typeBn(spot.type))}</p>
   <div class="badges">${statusBadge(spot)}${seasonBadge(spot)}</div>
   ${spot.photo_credit ? `<p class="muted small">ছবি: ${esc(spot.photo_credit)}${spot.photo_license ? ' · ' + esc(spot.photo_license) : ''} (Wikimedia Commons)</p>` : ''}
   <p><button class="btn btn-small" id="shareSpot"><span aria-hidden="true">🔗</span> শেয়ার করার লিংক কপি করুন</button>
      <a class="btn btn-small" href="/spot/${esc(spot.id)}">ছাপার মতো পাতা</a></p>
   ${closed ? `<div class="closedbox" role="alert"><span aria-hidden="true">⛔</span> <strong>এই জায়গা এখন বন্ধ / নিষেধাজ্ঞা আছে</strong>
-    (শেষ যাচাই: ডিসেম্বর ২০২৬)। যাওয়ার চেষ্টা করবেন না — নিচের তথ্য নিষেধাজ্ঞা ওঠার পরের
-    পরিকল্পনার জন্য। যাওয়ার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ যাচাই করুন।</div>` : ''}
+    (শেষ যাচাই: ${esc(verified)})। যাওয়ার চেষ্টা করবেন না — নিচের তথ্য নিষেধাজ্ঞা ওঠার পরের
+    পরিকল্পনার জন্য। যাওয়ার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ যাচাই করুন।
+    ${condition ? `<p style="margin:8px 0 0"><strong>নিষেধাজ্ঞার বিবরণ:</strong> ${esc(condition)}</p>` : ''}</div>` : ''}
   <p>${esc(spot.why_famous || '')}</p>
-  ${spot.condition ? `<div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): ${esc(spot.condition)}</div>` : ''}
+  ${!closed && condition ? `<div class="warnbox"><strong>এখনকার অবস্থা ও নিরাপত্তা</strong> (শেষ যাচাই: ${esc(verified)}): ${esc(condition)}</div>` : ''}
 
-  <section class="section"><h2><span aria-hidden="true">🗓️</span> কখন যাবেন (সেরা সময়)</h2>
-    <div class="months">${MONTHS_BN.map((m, i) =>
+  <section class="section"><h2><span aria-hidden="true">🗓️</span> ${closed ? 'খোলা থাকলে কখন যাবেন' : 'কখন যাবেন (সেরা সময়)'}</h2>
+    <div class="months ${closed ? 'months-closed' : ''}">${MONTHS_BN.map((m, i) =>
       `<span class="month ${spot.best_months?.includes(i + 1) ? 'best' : ''} ${cur === i + 1 ? 'current' : ''}">${m}</span>`).join('')}</div>
     <p>${esc(spot.best_season || '')}</p>
-    <p class="muted small">সবুজ মাস = সেরা সময়। ঘেরা মাস = এখনকার মাস।</p>
+    <p class="muted small">${closed
+      ? 'এই মাসগুলো খোলা থাকার সময়ের হিসাব — এখন বন্ধ, তাই এখন যাওয়ার পরামর্শ নয়।'
+      : 'সবুজ মাস = সেরা সময়। ঘেরা মাস = এখনকার মাস।'}</p>
   </section>
 
   <section class="section"><h2><span aria-hidden="true">💰</span> বাজেট</h2>
     <p class="budget num" style="font-size:24px">${budgetRangeLabel(spot)}<span id="usdNote"></span></p>
-    ${spot.budget_min_bdt != null ? `<p class="muted small num">শুরু ${taka(spot.budget_min_bdt)} থেকে · ${PRICE_NOTE}</p>` : ''}
+    <p class="num"><strong>হিসাবের ভিত্তি:</strong> ${esc(basis.note
+      || (basis.city ? basis.city + ' থেকে যাওয়া-আসা' : 'শুরুর শহর জানা নেই'))}
+      · ${esc(basis.duration || 'সময়কাল জানা নেই')} · জনপ্রতি (গ্রুপে খরচ ভাগ ধরে)</p>
     <p>${esc(spot.est_budget_per_person_bdt || '')}</p>
-    <p><strong>প্রবেশ ফি:</strong> ${spot.entry_fee ? esc(spot.entry_fee)
-      : 'তথ্য নেই — যাওয়ার আগে যাচাই করে নিন।'}</p>
-    ${spot.boat_or_guide_fee ? `<p><strong>নৌকা/গাইড:</strong> ${esc(spot.boat_or_guide_fee)}</p>` : ''}
-    <p class="muted small">আনুমানিক — শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
-    <p><a class="btn" target="_blank" rel="noopener" href="https://www.booking.com/searchresults.html?ss=${hotelQ}"><span aria-hidden="true">🏨</span> হোটেলের সরাসরি দাম দেখুন</a></p>
+    ${spot.budget_basis_bn ? `<p class="muted small">${esc(spot.budget_basis_bn)}</p>` : ''}
+    <p class="muted small">যাতায়াতের হিসাব ${basis.city
+      ? esc(basis.city) + ' থেকে ধরা' : 'কোন শহর থেকে ধরা তা জানা নেই'}।
+      ${dhaka ? 'ঢাকা থেকে হিসাব: ' + esc(dhaka)
+        : (spot.budget_basis_bn?.includes('ঢাকা থেকে')
+          ? '' : 'ঢাকা থেকে হিসাব এখনো যোগ হয়নি।')}</p>
+    <p class="muted small">আনুমানিক — শেষ যাচাই: ${esc(verified)}।</p>
+    ${closed
+      ? `<p><button class="btn" disabled aria-disabled="true"><span aria-hidden="true">🏨</span> হোটেল দেখা যাচ্ছে না — জায়গাটা এখন বন্ধ</button></p>
+         <p class="muted small">নিষেধাজ্ঞা উঠলে এখান থেকে হোটেল দেখা যাবে। এখন বুকিং দেবেন না।</p>`
+      : `<p><a class="btn" target="_blank" rel="noopener" href="${esc(bookingUrl(spot))}"><span aria-hidden="true">🏨</span> Booking.com-এ হোটেল দেখুন</a></p>
+         <p class="muted small">বাইরের সাইটে (Booking.com) খুলবে — জায়গার নাম বসানো আছে,
+         তারিখ আর অতিথির সংখ্যা ওখানে বেছে নিন। এটা affiliate লিংক নয়, আমরা কমিশন পাই না।</p>`}
   </section>
 
-  <section class="section"><h2><span aria-hidden="true">🚌</span> কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>${esc(spot.how_to_go_from_chattogram || '')}</p></section>
+  <section class="section"><h2><span aria-hidden="true">ℹ️</span> দরকারি তথ্য</h2>
+    <p><strong>খোলার সময়:</strong> ${hours ? esc(hours) : 'জানা নেই'}</p>
+    <p><strong>প্রবেশ ফি:</strong> ${entryFee ? esc(entryFee) : 'জানা নেই — যাওয়ার আগে যাচাই করে নিন।'}</p>
+    ${spot.boat_or_guide_fee ? `<p><strong>নৌকা/গাইড:</strong> ${esc(spot.boat_or_guide_fee)}</p>` : ''}
+    <p><strong>জরুরি / নিরাপত্তা:</strong> ${emergency ? esc(emergency)
+      : 'আলাদা জরুরি তথ্য জানা নেই' + (condition && !closed
+        ? ' — উপরের “এখনকার অবস্থা ও নিরাপত্তা” দেখুন।' : '।')}</p>
+    <p><strong>শেষ যাচাই:</strong> ${esc(verified)}</p>
+  </section>
+
+  <section class="section"><h2><span aria-hidden="true">🚌</span> কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>${esc(spot.how_to_go_from_chattogram || 'জানা নেই')}</p></section>
   <section class="section"><h2><span aria-hidden="true">🌤️</span> আবহাওয়া (সরাসরি)</h2><div id="weather"><p class="muted" role="status">আবহাওয়া আসছে…</p></div>
     <p class="muted small"><span aria-hidden="true">📍</span> ${spot.coord_approx
-      ? 'আনুমানিক অবস্থান (জেলা পর্যায়ে) — আবহাওয়া ও দূরত্ব আনুমানিক ধরে নিন।'
-      : `অবস্থান যাচাই করা (${esc(spot.coord_source || 'Wikidata/OSM')})।`}</p></section>
+      ? 'আনুমানিক অবস্থান (জেলা পর্যায়ে) — আবহাওয়া ও মানচিত্রের পিন আনুমানিক ধরে নিন।'
+      : `অবস্থান যাচাই করা (${esc(spot.coord_source || 'Wikidata/OSM')})।`}</p>
+    ${maps ? `<p><a class="btn btn-small" target="_blank" rel="noopener" href="${esc(maps.osm)}">মানচিত্রে দেখুন (OpenStreetMap)</a>
+      <a class="btn btn-small" target="_blank" rel="noopener" href="${esc(maps.google)}">Google Maps-এ দেখুন</a></p>
+      <p class="muted small num">অবস্থান: ${bnNum(spot.lat)}, ${bnNum(spot.lng)}${spot.coord_approx ? ' (আনুমানিক)' : ''}</p>`
+      : '<p class="muted small">মানচিত্রের অবস্থান জানা নেই।</p>'}
+  </section>
   ${spot.stay_options ? `<section class="section"><h2><span aria-hidden="true">🛏️</span> কোথায় থাকবেন</h2><p>${esc(spot.stay_options)}</p></section>` : ''}
   ${spot.famous_food_nearby ? `<section class="section"><h2><span aria-hidden="true">🍛</span> কোথায় খাবেন / বিখ্যাত খাবার</h2><p>${esc(spot.famous_food_nearby)}</p></section>` : ''}
   ${(spot.sources || []).length ? `<section class="section"><h2>তথ্যের সূত্র</h2>
-    ${spot.sources.map((u) => `<p class="small source-url"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></p>`).join('')}</section>` : ''}
+    <ul class="source-list">${spot.sources.map((u) =>
+      `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(sourceName(u))}</a></li>`).join('')}</ul></section>` : ''}
 
-  <button class="btn ${closed ? 'btn-danger' : 'btn-primary'} btn-big" id="makeTrip">${closed
-    ? '<span aria-hidden="true">⚠️</span> বন্ধ জায়গা — তবু ভবিষ্যতের জন্য ট্রিপ বানান'
-    : '<span aria-hidden="true">🧳</span> এই জায়গায় ট্রিপ বানান'}</button>`;
+  ${closed
+    ? `<button class="btn btn-big" disabled aria-disabled="true"><span aria-hidden="true">⛔</span> ট্রিপ বানানো যাচ্ছে না — জায়গাটা এখন বন্ধ</button>
+       <p class="muted small" style="text-align:center">নিষেধাজ্ঞা উঠলে এই জায়গায় ট্রিপ বানানো যাবে। ততদিন অন্য খোলা জায়গা বেছে নিন।</p>`
+    : `<button class="btn btn-primary btn-big" id="makeTrip"><span aria-hidden="true">🧳</span> এই জায়গায় ট্রিপ বানান</button>
+       ${me ? '' : '<p class="muted small" style="text-align:center">লগইন না থাকলে আগে লগইন পাতায় নিয়ে যাব — লগইন হলেই এই জায়গার ট্রিপ বানাতে পারবেন।</p>'}`}`;
   loadGallery(spot, document.getElementById('gallery'));
   loadWeather(spot, document.getElementById('weather'));
   /* USD rate is only shown here, so it is only fetched here (not on home). */
@@ -817,20 +1244,8 @@ async function renderSpot(id) {
       toast(copied ? 'লিংক কপি হয়েছে 🔗' : shareUrl);
     }
   });
-  document.getElementById('makeTrip').addEventListener('click', () => {
-    if (closed && !confirm(`⛔ ${spot.name_bn} এখন বন্ধ / নিষেধাজ্ঞা আছে (শেষ যাচাই: ডিসেম্বর ২০২৬)।\n` +
-      'নিষেধাজ্ঞা ওঠার পরের পরিকল্পনার জন্য ট্রিপ বানাবেন?')) return;
-    /* Timestamped so a stale prefill cannot hijack a later login. */
-    sessionStorage.setItem('prefillTrip', JSON.stringify({
-      name: spot.name_bn + ' ট্রিপ', destination: spot.name_bn,
-      budget: spot.budget_max_bdt ? spot.budget_max_bdt * 3 : 0,
-      at: Date.now(),
-    }));
-    if (!me) {
-      sessionStorage.setItem('loginBanner',
-        'ট্রিপ বানাতে আগে লগইন করুন। অ্যাকাউন্ট ফ্রি — লগইন হলেই এই জায়গার ট্রিপ বানাতে পারবেন।');
-      location.hash = '#/login';
-    } else location.hash = '#/trips/new';
+  document.getElementById('makeTrip')?.addEventListener('click', () => {
+    startTripFromSpot({ name: spot.name_bn, budgetMax: spot.budget_max_bdt });
   });
 }
 
@@ -1020,7 +1435,7 @@ function renderAuth(mode) {
     <div class="divider"><span>অথবা ইমেইল দিয়ে</span></div>
     <form id="authForm">
       ${isSignup ? '<div class="field"><label for="name">নাম</label><input id="name" type="text" required autocomplete="name"></div>' : ''}
-      ${isSignup ? `<div class="field"><label for="username">আইডি নাম (username) — ইচ্ছা হলে</label>
+      ${isSignup ? `<div class="field"><label for="username">আইডি নাম — ইচ্ছা হলে</label>
         <input id="username" type="text" autocomplete="username" placeholder="যেমন: shakil99"
           aria-describedby="usernameHint usernameErr">
         <p class="muted small" id="usernameHint">${USERNAME_HINT}</p>
@@ -1096,7 +1511,9 @@ function renderAuth(mode) {
       sessionStorage.removeItem('loginBanner');
       toast(isSignup ? 'অ্যাকাউন্ট হয়ে গেছে 🎉' : 'স্বাগতম!');
       const pending = sessionStorage.getItem('pendingPath');
-      if (pending) { sessionStorage.removeItem('pendingPath'); location.hash = pending; }
+      if (pending && /^#\/[a-z]/.test(pending)) {
+        sessionStorage.removeItem('pendingPath'); location.hash = pending;
+      }
       else location.hash = freshPrefill() ? '#/trips/new' : '#/trips';
     } catch (ex) {
       document.getElementById('authErr').innerHTML = `<div class="error" role="alert">${esc(ex.message)}</div>`;
@@ -1209,7 +1626,7 @@ async function renderTrips() {
     ${onboardingCardHtml()}
     ${me.username ? '' : usernameCardHtml('trips')}
     ${trips.length ? `<div class="grid">${trips.map((t) => `
-      <button class="card spot-card" data-trip="${esc(t.id)}"><div class="spot-body">
+      <a class="card spot-card" data-trip="${esc(t.id)}" href="#/trip/${esc(t.id)}"><div class="spot-body">
         <h3>${esc(t.name)}</h3>
         <div class="spot-sub">${esc(t.destination || '')} ${t.start_date ? '· ' + esc(bnDate(t.start_date)) : ''}
           ${t.return_date ? ' → ' + esc(bnDate(t.return_date)) : ''} · হিসাবের নাম ${bnNum(t.people_count)} জন</div>
@@ -1221,15 +1638,14 @@ async function renderTrips() {
           ${t.member_count > 1
             ? `<span class="role-chip">👥 ${bnNum(t.member_count)} জন একসাথে আছেন</span>`
             : '<span class="role-chip">শুধু আপনি</span>'}</div>
-      </div></button>`).join('')}</div>`
+      </div></a>`).join('')}</div>`
       : '<div class="empty">এখনো কোনো ট্রিপ নেই।<br>নিচের বোতামে প্রথম ট্রিপ বানান, অথবা জায়গা খুঁজে সেখান থেকে বানান।</div>'}
     <p style="margin-top:20px"><a class="btn btn-primary btn-big" href="#/trips/new"><span aria-hidden="true">➕</span> নতুন ট্রিপ বানান</a></p>
     <p style="text-align:center"><a class="back-link" href="#/"><span aria-hidden="true">🧭</span> জায়গা খুঁজুন</a>
       · <a class="back-link" href="#/friends">👥 বন্ধুরা</a></p>`;
   wireOnboardingCard();
   wireUsernameCard(renderTrips);
-  document.querySelectorAll('[data-trip]').forEach((c) =>
-    c.addEventListener('click', () => { location.hash = '#/trip/' + c.dataset.trip; }));
+  /* Trip cards are real links. */
   const msg = consumeAuthMsg();
   if (msg) {
     document.getElementById('accountMsg').innerHTML =
@@ -1570,10 +1986,10 @@ function expenseSheet(m, existing = null, opener = null) {
     <div class="chips" id="exMethod" role="group" aria-labelledby="exMethodLabel">${[['cash','নগদ'],['bkash','bKash'],['bank','ব্যাংক'],['card','কার্ড']]
       .map(([v, t]) => chip('method', v, t, v === method)).join('')}</div>
     <div id="bkashFields" ${method === 'bkash' ? '' : 'hidden'}>
-      <div class="field"><label for="exTrx">bKash Transaction ID (TrxID)</label>
+      <div class="field"><label for="exTrx">bKash লেনদেনের নম্বর (TrxID)</label>
         <input id="exTrx" type="text" placeholder="যেমন: 9HX7K2LMNP"
           value="${existing ? esc(existing.bkash_trxid || '') : ''}"></div>
-      <p class="muted small">⚠️ bKash PIN/পাসওয়ার্ড এখানে রাখবেন না — শুধু Transaction ID রাখুন।</p>
+      <p class="muted small">⚠️ bKash PIN/পাসওয়ার্ড এখানে রাখবেন না — শুধু TrxID রাখুন।</p>
     </div>
     <button class="btn btn-primary btn-big" id="exSave">${existing ? 'বদল সংরক্ষণ করুন' : 'খরচ যোগ করুন'}</button>
     <button class="btn btn-big" id="exCancel" style="margin-top:8px">বাতিল</button>
@@ -1744,20 +2160,20 @@ function drawMoreTab(body) {
       <span class="role-chip">ডাকা হয়েছে — উত্তরের অপেক্ষায়</span></div>`).join('')}
     ${isTripOwner() ? `
     <div id="invitePicker"><p class="muted small">বন্ধুদের তালিকা আসছে…</p></div>
-    <h3>link দিয়ে ডাকুন</h3>
-    <p class="muted small">link পাঠালে বন্ধু এই ট্রিপে যোগ দিতে পারবে। যোগ দিতে
+    <h3>লিংক দিয়ে ডাকুন</h3>
+    <p class="muted small">লিংক পাঠালে বন্ধু এই ট্রিপে যোগ দিতে পারবে। যোগ দিতে
     ফ্রি অ্যাকাউন্টে লগইন লাগবে (অ্যাকাউন্ট না থাকলে ফ্রিতে খুলতে হবে)।
-    link ৭ দিন চলবে, সর্বোচ্চ ১০ জন যোগ দিতে পারবে। যোগ দেওয়ার আগে
+    লিংক ৭ দিন চলবে, সর্বোচ্চ ১০ জন যোগ দিতে পারবে। যোগ দেওয়ার আগে
     বাজেট বা খরচ দেখা যাবে না।</p>
     <div id="inviteLinkArea">
       ${(tripData.invite_links || []).length
-        ? `<p class="muted small">চালু ডাকার link: ${bnNum(tripData.invite_links.length)}টা
+        ? `<p class="muted small">চালু ডাকার লিংক: ${bnNum(tripData.invite_links.length)}টা
              (যোগ দিয়েছে ${bnNum(tripData.invite_links.reduce((s2, l) => s2 + l.join_count, 0))} জন)</p>
            ${tripData.invite_links.map((l) => `<div class="row"><div class="grow muted small">
              মেয়াদ ${esc(bnDate(String(l.expires_at).slice(0, 10)))} পর্যন্ত · ${bnNum(l.join_count)}/${bnNum(l.max_joins)} জন যোগ দিয়েছে</div>
              <button class="btn btn-small btn-danger" data-revoke-link="${esc(l.id)}">বাতিল করুন</button></div>`).join('')}`
         : ''}
-      <button class="btn btn-small btn-primary" id="makeInviteLink">ডাকার link বানান</button>
+      <button class="btn btn-small btn-primary" id="makeInviteLink">ডাকার লিংক বানান</button>
       <div id="inviteLinkOut"></div>
     </div>` : `
     <p class="muted small">আপনি এই ট্রিপের সদস্য। খরচ যোগ, প্ল্যান বদল আর হিসাব দেখতে পারবেন; বাজেট/বুকিং বদল আর বন্ধু ডাকা শুধু মালিক পারবেন।</p>
@@ -1810,7 +2226,7 @@ function drawMoreTab(body) {
           <select id="bkStatus" name="status"><option>বুক হয়নি</option><option>অগ্রিম দেওয়া</option><option>পুরো পেমেন্ট</option></select></span>
       </div>
       <div class="inline-form">
-        <span class="field-mini grow"><label for="bkRef">বুকিং নম্বর (ID)</label>
+        <span class="field-mini grow"><label for="bkRef">বুকিং নম্বর</label>
           <input id="bkRef" type="text" name="booking_ref" placeholder="থাকলে লিখুন"></span>
         <span class="field-mini grow"><label for="bkPhone">ফোন নম্বর</label>
           <input id="bkPhone" type="tel" name="phone" placeholder="থাকলে লিখুন"></span>
@@ -1932,22 +2348,22 @@ function drawMoreTab(body) {
     guard(e.currentTarget, async () => {
       const data = await api(`/trips/${t.id}/invite-link`, { method: 'POST', body: {} });
       const out = document.getElementById('inviteLinkOut');
-      out.innerHTML = `<div class="field"><label for="inviteLinkInput">ডাকার link (৭ দিন চলবে — যোগ দিতে ফ্রি অ্যাকাউন্টে লগইন লাগবে)</label>
+      out.innerHTML = `<div class="field"><label for="inviteLinkInput">ডাকার লিংক (৭ দিন চলবে — যোগ দিতে ফ্রি অ্যাকাউন্টে লগইন লাগবে)</label>
         <input id="inviteLinkInput" type="text" readonly value="${esc(data.url)}"></div>
         <div class="share-row">
-          <button class="btn" id="copyInviteLink">📋 link কপি করুন</button>
+          <button class="btn" id="copyInviteLink">📋 লিংক কপি করুন</button>
           <a class="btn btn-primary" target="_blank" rel="noopener"
             href="https://wa.me/?text=${encodeURIComponent(`ছুটি প্ল্যান-এ আমাদের “${t.name}” ট্রিপে যোগ দাও 👉 ${data.url} (যোগ দিতে ফ্রি অ্যাকাউন্টে লগইন লাগবে)`)}">WhatsApp-এ পাঠান</a>
         </div>`;
       document.getElementById('copyInviteLink').addEventListener('click', () =>
-        copyText(data.url, 'ডাকার link কপি হয়েছে 📋'));
+        copyText(data.url, 'ডাকার লিংক কপি হয়েছে 📋'));
     }));
   body.querySelectorAll('[data-revoke-link]').forEach((b) =>
     b.addEventListener('click', () => {
-      if (!confirm('এই ডাকার link বাতিল করবেন? যাদের কাছে link আছে তারা আর যোগ দিতে পারবে না।')) return;
+      if (!confirm('এই ডাকার লিংক বাতিল করবেন? যাদের কাছে লিংক আছে তারা আর যোগ দিতে পারবে না।')) return;
       guard(b, async () => {
         await api(`/trips/${t.id}/invite-link/${b.dataset.revokeLink}`, { method: 'DELETE' });
-        toast('ডাকার link বাতিল হয়েছে।'); await renderTrip(t.id);
+        toast('ডাকার লিংক বাতিল হয়েছে।'); await renderTrip(t.id);
       });
     }));
   const picker = document.getElementById('invitePicker');
@@ -1958,7 +2374,7 @@ function drawMoreTab(body) {
       const pendingIds = new Set((tripData.pending_invites || []).map((i) => i.invitee_id));
       const candidates = data.friends.filter((f) => !memberIds.has(f.user.id));
       if (!data.friends.length) {
-        picker.innerHTML = '<p class="muted">বন্ধুকে ডাকতে আগে <a href="#/friends">বন্ধু যোগ করুন</a>, অথবা নিচের ডাকার link পাঠান।</p>';
+        picker.innerHTML = '<p class="muted">বন্ধুকে ডাকতে আগে <a href="#/friends">বন্ধু যোগ করুন</a>, অথবা নিচের ডাকার লিংক পাঠান।</p>';
         return;
       }
       if (!candidates.length) {
@@ -1994,7 +2410,7 @@ function drawMoreTab(body) {
       });
     }).catch(() => {
       if (picker.isConnected)
-        picker.innerHTML = '<p class="muted small">বন্ধুদের তালিকা আসেনি। ডাকার link ব্যবহার করুন।</p>';
+        picker.innerHTML = '<p class="muted small">বন্ধুদের তালিকা আসেনি। ডাকার লিংক ব্যবহার করুন।</p>';
     });
   }
 }
@@ -2043,12 +2459,12 @@ function usernameCardHtml(context = 'profile') {
     return `<section class="section" id="usernameCard">
     ${context !== 'profile'
       ? '<button class="dismiss-btn card-dismiss" id="usernameDismiss" aria-label="আইডি নামের বার্তা বন্ধ করুন">✕</button>' : ''}
-    <h2><span aria-hidden="true">👥</span> আপনার আইডি নাম (username) বাছুন</h2>
+    <h2><span aria-hidden="true">👥</span> আপনার আইডি নাম বাছুন</h2>
     <p class="muted">আইডি নাম থাকলে বন্ধুরা আপনাকে খুঁজে বন্ধু বানাতে পারবে, আর
     একসাথে ট্রিপের হিসাব রাখা যাবে। ${USERNAME_HINT}</p>
     <div id="usernameMsg"></div>
     <form class="inline-form" id="usernameForm" novalidate>
-      <label class="sr-only" for="usernameInput">আইডি নাম (username)</label>
+      <label class="sr-only" for="usernameInput">আইডি নাম</label>
       <input id="usernameInput" type="text" autocomplete="username"
         placeholder="যেমন: shakil99" aria-describedby="usernameHint usernameErr">
       <button class="btn btn-small btn-primary" type="submit">আইডি নাম রাখুন</button>
@@ -2058,13 +2474,13 @@ function usernameCardHtml(context = 'profile') {
   </section>`;
   }
   return `<section class="section">
-    <h2><span aria-hidden="true">👥</span> আমার আইডি নাম (username)</h2>
+    <h2><span aria-hidden="true">👥</span> আমার আইডি নাম</h2>
     <div class="username-big">@${esc(me.username)}</div>
-    <p class="muted" style="text-align:center">এই আইডি নাম বা নিচের link বন্ধুকে দিলে
+    <p class="muted" style="text-align:center">এই আইডি নাম বা নিচের লিংক বন্ধুকে দিলে
     সে আপনাকে বন্ধু হওয়ার অনুরোধ পাঠাতে পারবে। অ্যাকাউন্ট ফ্রি, তবে তার
     লগইন/অ্যাকাউন্ট লাগবে। আপনার ইমেইল বা ফোন নম্বর সে দেখতে পাবে না।</p>
     <div class="share-row">
-      <button class="btn" id="copyUsername">📋 link কপি করুন</button>
+      <button class="btn" id="copyUsername">📋 লিংক কপি করুন</button>
       <a class="btn btn-primary" id="whatsappShare" target="_blank" rel="noopener"
         href="https://wa.me/?text=${encodeURIComponent(shareText())}">WhatsApp-এ পাঠান</a>
     </div>
@@ -2072,12 +2488,12 @@ function usernameCardHtml(context = 'profile') {
       <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700">আইডি নাম বদলান</summary>
       <div id="usernameMsg"></div>
       <form class="inline-form" id="usernameForm" novalidate>
-        <label class="sr-only" for="usernameInput">নতুন আইডি নাম (username)</label>
+        <label class="sr-only" for="usernameInput">নতুন আইডি নাম</label>
         <input id="usernameInput" type="text" autocomplete="username"
           value="${esc(me.username)}" aria-describedby="usernameHint usernameErr">
         <button class="btn btn-small btn-primary" type="submit">বদলান</button>
       </form>
-      <p class="muted small" id="usernameHint">${USERNAME_HINT} বদলালে পুরনো link আর কাজ করবে না। আবার বদলাতে ৩০ দিন অপেক্ষা করতে হবে।</p>
+      <p class="muted small" id="usernameHint">${USERNAME_HINT} বদলালে পুরনো লিংক আর কাজ করবে না। আবার বদলাতে ৩০ দিন অপেক্ষা করতে হবে।</p>
       <p class="field-error" id="usernameErr" role="alert" hidden></p>
     </details>
   </section>`;
@@ -2089,7 +2505,7 @@ function wireUsernameCard(rerender) {
     toast('ঠিক আছে — পরে প্রোফাইল থেকে আইডি নাম রাখতে পারবেন।');
   });
   document.getElementById('copyUsername')?.addEventListener('click', async (e) => {
-    await copyText(addLink(me.username), 'link কপি হয়েছে 📋');
+    await copyText(addLink(me.username), 'লিংক কপি হয়েছে 📋');
     e.currentTarget.focus({ preventScroll: true });
   });
   const input = document.getElementById('usernameInput');
@@ -2167,37 +2583,37 @@ async function renderFriends() {
     <section class="section"><h2>বন্ধু যোগ করুন — দুইভাবে</h2>
       <p class="muted">বন্ধু হলে একসাথে ট্রিপ বানিয়ে খরচের হিসাব রাখা যায়।
       দুইভাবে যোগ করা যায়: <strong>১) বন্ধুর আইডি নাম দিয়ে অনুরোধ পাঠিয়ে</strong>,
-      অথবা <strong>২) নিজের link বন্ধুকে পাঠিয়ে</strong>।
+      অথবা <strong>২) নিজের লিংক বন্ধুকে পাঠিয়ে</strong>।
       আপনার ইমেইল বা ফোন নম্বর বন্ধুরা দেখতে পাবে না।</p>
     </section>
     <section class="section"><h2>উপায় ১ — বন্ধুর আইডি নাম দিয়ে অনুরোধ পাঠান</h2>
-      <p class="muted">বন্ধুর আইডি নাম (username) লিখুন — সে রাজি হলেই বন্ধু হয়ে যাবেন।
+      <p class="muted">বন্ধুর আইডি নাম লিখুন — সে রাজি হলেই বন্ধু হয়ে যাবেন।
       অনুরোধ পাঠালে বন্ধুকে বলুন অ্যাপে <strong>🔔 খবর</strong> দেখতে; সেখানে
       ‘রাজি আছি’ চাপলেই বন্ধু হবেন।</p>
       <form class="inline-form" id="addFriendForm" novalidate>
-        <label class="sr-only" for="friendUsername">বন্ধুর আইডি নাম (username)</label>
+        <label class="sr-only" for="friendUsername">বন্ধুর আইডি নাম</label>
         <input id="friendUsername" type="text" placeholder="যেমন: @rakib99">
         <button class="btn btn-small btn-primary" type="submit">অনুরোধ পাঠান</button>
       </form>
       <div id="addFriendMsg"></div>
     </section>
-    <section class="section"><h2>উপায় ২ — নিজের link বন্ধুকে পাঠান</h2>
+    <section class="section"><h2>উপায় ২ — নিজের লিংক বন্ধুকে পাঠান</h2>
       ${me.username
-        ? `<p class="muted">নিচের link বন্ধুকে পাঠান। সে link খুলে আপনাকে বন্ধু হওয়ার
+        ? `<p class="muted">নিচের লিংক বন্ধুকে পাঠান। সে লিংক খুলে আপনাকে বন্ধু হওয়ার
            অনুরোধ পাঠাতে পারবে। অ্যাকাউন্ট ফ্রি, তবে তার লগইন/অ্যাকাউন্ট লাগবে।</p>`
-        : '<p class="muted">নিজের link পাঠাতে আগে একটা আইডি নাম রাখুন।</p>'}
+        : '<p class="muted">নিজের লিংক পাঠাতে আগে একটা আইডি নাম রাখুন।</p>'}
     </section>
     ${usernameCardHtml('friends')}
     ${!me.username && usernameCardDismissed()
-      ? `<section class="section"><p class="muted">আইডি নাম রাখলে নিজের link বন্ধুকে
+      ? `<section class="section"><p class="muted">আইডি নাম রাখলে নিজের লিংক বন্ধুকে
          পাঠাতে পারবেন। <a href="#/profile">প্রোফাইল থেকে আইডি নাম রাখুন</a>।</p></section>` : ''}
     <section class="section"><h2>আমার বন্ধুরা</h2>
       ${data.friends.length ? data.friends.map((i) => friendRowHtml(i,
         btn('remove-friend', i.friendship_id, 'বাদ দিন')
         + btn('block-friend', i.friendship_id, 'ব্লক করুন', 'btn-danger'))).join('')
         : `<div class="empty">এখনো কোনো বন্ধু নেই।<br>${me.username
-          ? 'উপায় ১-এ বন্ধুর আইডি নাম দিয়ে অনুরোধ পাঠান, অথবা উপায় ২-এর link বন্ধুকে পাঠান।'
-          : 'উপায় ১-এ বন্ধুর আইডি নাম দিয়ে অনুরোধ পাঠান। নিজের link পাঠাতে আইডি নাম রাখুন।'}</div>`}
+          ? 'উপায় ১-এ বন্ধুর আইডি নাম দিয়ে অনুরোধ পাঠান, অথবা উপায় ২-এর লিংক বন্ধুকে পাঠান।'
+          : 'উপায় ১-এ বন্ধুর আইডি নাম দিয়ে অনুরোধ পাঠান। নিজের লিংক পাঠাতে আইডি নাম রাখুন।'}</div>`}
     </section>
     ${data.outgoing.length ? `<section class="section"><h2>পাঠানো অনুরোধ</h2>
       <p class="muted small">বন্ধুকে বলুন 🔔 খবর দেখতে — সেখানে ‘রাজি আছি’ চাপলেই বন্ধু হবেন।</p>
@@ -2316,7 +2732,7 @@ async function renderProfile() {
     ${isStandaloneApp() ? '' : `<section class="section">
       <h2>📱 মোবাইল অ্যাপ</h2>
       <p class="muted">ছুটি প্ল্যান ফোনে অ্যাপ হিসেবে ইনস্টল করুন — home screen থেকে
-      এক চাপে খুলবে, Internet না থাকলেও জায়গার গাইড দেখা যাবে। ফ্রি।</p>
+      এক চাপে খুলবে, ইন্টারনেট না থাকলেও জায়গার গাইড দেখা যাবে। ফ্রি।</p>
       <button type="button" class="btn btn-primary" id="profileInstallBtn">📱 অ্যাপ ইনস্টল করুন</button>
     </section>`}
 
@@ -2633,11 +3049,11 @@ async function renderAdd(username) {
       <p><a class="btn btn-big" href="#/signup">ফ্রি অ্যাকাউন্ট খুলুন</a></p>
       ${googleButtonHtml('addGoogleBtn')}`;
   } else if (data.relation === 'self') {
-    heading = 'এটা আপনার নিজের link';
-    action = `<p class="muted">এটা আপনার নিজের আইডি নামের link। link-টা বন্ধুকে পাঠান —
+    heading = 'এটা আপনার নিজের লিংক';
+    action = `<p class="muted">এটা আপনার নিজের আইডি নামের লিংক। লিংকটা বন্ধুকে পাঠান —
       সে এখান থেকে আপনাকে বন্ধু হওয়ার অনুরোধ পাঠাতে পারবে। তার ফ্রি
       অ্যাকাউন্টে লগইন লাগবে।</p>
-      <p><button class="btn btn-primary" id="copyOwnAddLink">📋 link কপি করুন</button></p>`;
+      <p><button class="btn btn-primary" id="copyOwnAddLink">📋 লিংক কপি করুন</button></p>`;
   } else if (data.relation === 'friends') {
     heading = 'আপনারা আগেই বন্ধু ✅';
     action = `<p class="muted">${esc(u.name)} আগেই আপনার বন্ধু। ট্রিপে ডাকতে
@@ -2672,7 +3088,7 @@ async function renderAdd(username) {
   </section></div>`;
   wireGoogleButton('addGoogleBtn', (text) => toast(text));
   document.getElementById('copyOwnAddLink')?.addEventListener('click', () =>
-    copyText(addLink(u.username), 'link কপি হয়েছে 📋'));
+    copyText(addLink(u.username), 'লিংক কপি হয়েছে 📋'));
   document.getElementById('sendFriendRequest')?.addEventListener('click', (e) =>
     guard(e.currentTarget, async () => {
       try {
@@ -2728,7 +3144,7 @@ async function renderJoin(token) {
     <p>${esc(ownerName)} আপনাকে এই ট্রিপে যোগ দিতে ডেকেছে। যোগ দিলে একসাথে
     খরচ যোগ আর হিসাব মেলাতে পারবেন। যোগ দেওয়ার আগে বাজেট বা খরচ দেখা যাবে না।
     আপনার ইমেইল বা ফোন নম্বর কেউ দেখতে পাবে না।</p>
-    ${data.expires_at ? `<p class="muted small">এই ডাকার link-এর মেয়াদ ${esc(bnDate(String(data.expires_at).slice(0, 10)))} পর্যন্ত।</p>` : ''}
+    ${data.expires_at ? `<p class="muted small">এই ডাকার লিংকের মেয়াদ ${esc(bnDate(String(data.expires_at).slice(0, 10)))} পর্যন্ত।</p>` : ''}
     ${action}
   </section></div>`;
   wireGoogleButton('joinGoogleBtn', (text) => toast(text));
@@ -2848,9 +3264,12 @@ let authReady = Promise.resolve();
         // Do not clobber a login that completed while this was in flight.
         if (!me) me = meData.user;
         renderAuthArea();
-        // Home may have rendered before auth answered; fix its CTA label.
+        // Home may have rendered before auth answered; fix its CTA label
+        // and swap the logged-out welcome card for the logged-in one.
         const cta = document.querySelector('[data-go-tracker]');
         if (cta && me) cta.textContent = 'আমার ট্রিপ দেখুন';
+        const card = document.getElementById('onboardingCard');
+        if (card && me) { card.outerHTML = onboardingCardHtml(); wireOnboardingCard(); }
       });
     const indexSpots = await loadIndex;
     if (!fullSpotsLoaded) spots = indexSpots;
@@ -2869,12 +3288,20 @@ let authReady = Promise.resolve();
   /* A pending post-login destination (friend/invite link) is honoured
      once auth is known, without delaying the guide above. */
   authReady.then(() => {
-    if (me && sessionStorage.getItem('pendingPath')
-      && (!location.hash || location.hash === '#/' || location.hash === '#/trips')) {
-      const pending = sessionStorage.getItem('pendingPath');
+    /* Google login returns to / (or #/trips): honour the stored
+       destination, e.g. a place's trip-creation flow. A fresh trip
+       prefill alone (older stored state) also resumes creation. */
+    if (!me) return;
+    if (!(!location.hash || location.hash === '#/' || location.hash === '#/trips'))
+      return;
+    const pending = sessionStorage.getItem('pendingPath');
+    if (pending && /^#\/[a-z]/.test(pending)) {
       sessionStorage.removeItem('pendingPath');
       sessionStorage.removeItem('loginBanner');
       location.hash = pending;
+    } else if (freshPrefill()) {
+      sessionStorage.removeItem('loginBanner');
+      location.hash = '#/trips/new';
     }
   });
 })();
@@ -2919,8 +3346,8 @@ function installBannerHtml() {
     <img class="install-icon" src="/icons/icon-192.png" alt="" width="52" height="52">
     <div class="grow">
       <strong>📱 ছুটি প্ল্যান অ্যাপ ইনস্টল করুন</strong>
-      <p class="muted small">ফোনের home screen থেকে এক চাপে খুলবে।
-      Internet না থাকলেও জায়গার গাইড দেখা যাবে। ফ্রি।</p>
+      <p class="muted small">ফোনের হোম স্ক্রিন থেকে এক চাপে খুলবে।
+      ইন্টারনেট না থাকলেও জায়গার গাইড দেখা যাবে। ফ্রি।</p>
     </div>
     <button type="button" class="btn btn-primary btn-small" id="installBtn">অ্যাপ ইনস্টল করুন</button>
     <button type="button" class="dismiss-btn install-dismiss" id="installDismiss"
@@ -2967,13 +3394,13 @@ function showInstallSheet() {
   const steps = isIosDevice()
     ? ['নিচে বা উপরে <strong>Share</strong> বোতামে চাপুন (চৌকো বাক্স থেকে তীর ওঠা চিহ্ন ⬆️)।',
        'তালিকা থেকে <strong>“Add to Home Screen”</strong> বেছে নিন।',
-       'উপরে <strong>“Add”</strong> চাপুন — home screen-এ ছুটি প্ল্যান আইকন এসে যাবে।']
+       'উপরে <strong>“Add”</strong> চাপুন — হোম স্ক্রিনে ছুটি প্ল্যান আইকন এসে যাবে।']
     : isAndroidDevice()
     ? ['Chrome-এর উপরে ডানদিকে <strong>⋮</strong> (তিন দাগ) মেনুতে চাপুন।',
        '<strong>“Install app”</strong> বা <strong>“Add to Home screen”</strong> বেছে নিন।',
-       '<strong>“Install”</strong> চাপুন — home screen-এ ছুটি প্ল্যান আইকন এসে যাবে।']
-    : ['Browser-এর address bar-এর ডানদিকে <strong>install আইকন</strong> (মনিটর ও তীর) খুঁজুন।',
-       'না থাকলে browser মেনু থেকে <strong>“Install ছুটি প্ল্যান”</strong> বেছে নিন।',
+       '<strong>“Install”</strong> চাপুন — হোম স্ক্রিনে ছুটি প্ল্যান আইকন এসে যাবে।']
+    : ['ব্রাউজারের ঠিকানার বারের ডানদিকে <strong>ইনস্টল আইকন</strong> (মনিটর ও তীর) খুঁজুন।',
+       'না থাকলে ব্রাউজারের মেনু থেকে <strong>“Install ছুটি প্ল্যান”</strong> বেছে নিন।',
        'ফোনে সবচেয়ে সহজ হয় — ফোনের Chrome/Safari-তে এই ওয়েবসাইট খুলে ইনস্টল করুন।'];
   const wrap = document.createElement('div');
   wrap.id = 'installSheetWrap';
@@ -2984,11 +3411,11 @@ function showInstallSheet() {
         <img class="install-icon" src="/icons/icon-192.png" alt="" width="56" height="56">
         <div><h2 id="installTitle">📱 অ্যাপ ইনস্টল করুন</h2>
         <p class="muted small">ছুটি প্ল্যান ফোনে অ্যাপ হিসেবে রাখুন — ফ্রি,
-        home screen থেকে এক চাপে খুলবে।</p></div>
+        হোম স্ক্রিন থেকে এক চাপে খুলবে।</p></div>
       </div>
       <ol class="install-steps">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>
-      <p class="muted small">ইনস্টল হলে Internet না থাকলেও আগে দেখা
-      জায়গার গাইড খুলবে। লগইন, ট্রিপ আর খরচের হিসাবের জন্য Internet লাগবে।</p>
+      <p class="muted small">ইনস্টল হলে ইন্টারনেট না থাকলেও আগে দেখা
+      জায়গার গাইড খুলবে। লগইন, ট্রিপ আর খরচের হিসাবের জন্য ইন্টারনেট লাগবে।</p>
       <button type="button" class="btn btn-big" id="installSheetClose">বুঝেছি</button>
     </div>
   </div>`;
@@ -3084,14 +3511,14 @@ function initAiChat() {
   wrap.innerHTML = `
   <button id="aiBubble" class="ai-bubble" aria-label="ছুটি AI-কে প্রশ্ন করুন" aria-expanded="false">
     <span aria-hidden="true">💬</span><span class="ai-bubble-label">ছুটি AI</span></button>
-  <section id="aiPanel" class="ai-panel" role="dialog" aria-label="ছুটি AI chat" hidden>
+  <section id="aiPanel" class="ai-panel" role="dialog" aria-label="ছুটি AI-এর সঙ্গে কথা" hidden>
     <header class="ai-head">
       <div><strong>ছুটি AI</strong>
         <div class="ai-sub">AI সহকারী — উত্তর যাচাই করে নিন</div></div>
-      <button class="ai-icon-btn" id="aiNew" aria-label="নতুন chat">↺</button>
-      <button class="ai-icon-btn" id="aiClose" aria-label="Chat বন্ধ করুন">✕</button>
+      <button class="ai-icon-btn" id="aiNew" aria-label="নতুন কথা শুরু করুন">↺<span class="sr-only">নতুন কথা</span></button>
+      <button class="ai-icon-btn" id="aiClose" aria-label="ছুটি AI বন্ধ করুন">✕<span class="sr-only">বন্ধ করুন</span></button>
     </header>
-    <div class="ai-notice">Password, bKash PIN, phone number এখানে লিখবেন না।
+    <div class="ai-notice">পাসওয়ার্ড, bKash PIN, ফোন নম্বর এখানে লিখবেন না।
       দাম আনুমানিক (ডিসেম্বর ২০২৬ যাচাই) — যাওয়ার আগে যাচাই করুন।</div>
     <div class="ai-msgs" id="aiMsgs" aria-live="polite"></div>
     <div class="ai-chips" id="aiChips"></div>
@@ -3121,10 +3548,14 @@ function initAiChat() {
     msgs.innerHTML = '';
     addMsg('model', 'আসসালামু আলাইকুম! আমি <strong>ছুটি AI</strong> 🏖️ '
       + 'কোথায় যাবেন, কত খরচ, কোন জায়গা এখন খোলা, ট্রিপ কীভাবে বানাবেন — জিজ্ঞেস করুন।');
+    /* Logged out, the trip-creation chip hints that login is needed;
+       the question sent to ছুটি AI stays the plain one. */
     chipsBox.innerHTML = AI_CHIPS.map((c) =>
-      `<button type="button" class="chip ai-chip">${esc(c)}</button>`).join('');
+      `<button type="button" class="chip ai-chip" data-q="${esc(c)}">${esc(
+        !me && c.includes('ট্রিপ কীভাবে বানাব')
+          ? 'ট্রিপ কীভাবে বানাব? (লগইন লাগবে?)' : c)}</button>`).join('');
     chipsBox.querySelectorAll('.ai-chip').forEach((b) =>
-      b.addEventListener('click', () => send(b.textContent)));
+      b.addEventListener('click', () => send(b.dataset.q)));
   }
   function spotActions(spots) {
     if (!spots?.length) return '';
@@ -3134,9 +3565,12 @@ function initAiChat() {
         ? ` · ৳${bnNum(s.budget_min_bdt)}–${bnNum(s.budget_max_bdt)}` : '';
       return `<span class="ai-spot-row"><a class="chip ai-spot-chip" href="/spot/${esc(s.id)}">`
         + `${closed ? '⛔ ' : ''}${esc(s.name_bn)}${budget}</a>`
-        + `<button type="button" class="chip ai-draft" data-draft="${esc(s.id)}" `
-        + `data-name="${esc(s.name_bn)}" data-budget="${esc(s.budget_max_bdt || 0)}" `
-        + `data-closed="${closed ? '1' : ''}">🧳 ট্রিপ বানান</button></span>`;
+        + (closed
+          ? '<span class="chip ai-closed-note">বন্ধ — ট্রিপ বানানো যাচ্ছে না</span>'
+          : `<button type="button" class="chip ai-draft" data-draft="${esc(s.id)}" `
+            + `data-name="${esc(s.name_bn)}" data-budget="${esc(s.budget_max_bdt || 0)}">`
+            + '🧳 ট্রিপ বানান</button>')
+        + '</span>';
     }).join('') + '</div>';
   }
   async function send(text) {
@@ -3153,16 +3587,11 @@ function initAiChat() {
       const div = addMsg('model', aiFormat(data.reply) + spotActions(data.spots));
       div.querySelectorAll('[data-draft]').forEach((b) =>
         b.addEventListener('click', () => {
-          if (b.dataset.closed && !confirm(`⛔ ${b.dataset.name} এখন বন্ধ / নিষেধাজ্ঞা আছে `
-            + '(শেষ যাচাই: ডিসেম্বর ২০২৬)।\nভবিষ্যতের পরিকল্পনার জন্য ট্রিপ বানাবেন?')) return;
-          sessionStorage.setItem('prefillTrip', JSON.stringify({
-            name: b.dataset.name + ' ট্রিপ', destination: b.dataset.name,
-            budget: Number(b.dataset.budget) ? Number(b.dataset.budget) * 3 : 0,
-            at: Date.now(),
-          }));
           panel.hidden = true; bubble.setAttribute('aria-expanded', 'false');
-          location.hash = me ? '#/trips/new' : '#/login';
-          if (!me) toast('আগে লগইন করুন, তারপর ট্রিপ বানানো যাবে।');
+          /* Same login-return flow as the spot page (Google included). */
+          startTripFromSpot({ name: b.dataset.name,
+            budgetMax: Number(b.dataset.budget) || 0 });
+          if (!me) toast('আগে লগইন করুন — লগইন হলেই এই জায়গার ট্রিপ বানাতে পারবেন।');
         }));
       aiHistory.push({ role: 'user', text: q }, { role: 'model', text: data.reply });
       aiHistory = aiHistory.slice(-12);

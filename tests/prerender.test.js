@@ -32,11 +32,13 @@ test('one prerendered page per spot, with own title/OG/canonical', () => {
   }
 });
 
-test('sitemap lists home + privacy + every spot page (clean URLs); robots points at it', () => {
+test('sitemap lists home + about/terms/privacy + every spot page (clean URLs); robots points at it', () => {
   const sitemap = fs.readFileSync(path.join(pub, 'sitemap.xml'), 'utf8');
   assert.ok(sitemap.startsWith('<?xml'));
-  assert.strictEqual((sitemap.match(/<url>/g) || []).length, spots.length + 2);
+  assert.strictEqual((sitemap.match(/<url>/g) || []).length, spots.length + 4);
   assert.ok(sitemap.includes('/privacy</loc>'), 'privacy in sitemap');
+  assert.ok(sitemap.includes('/about</loc>'), 'about in sitemap');
+  assert.ok(sitemap.includes('/terms</loc>'), 'terms in sitemap');
   assert.ok(!sitemap.includes('.html</loc>'), 'no redirecting .html URLs in sitemap');
   for (const spot of spots)
     assert.ok(sitemap.includes(`/spot/${spot.id}</loc>`), spot.id + ' in sitemap');
@@ -75,7 +77,7 @@ test('audit-2 batch 3: title/description limits, geo only when verified, related
     const hasGeo = html.includes('"geo"');
     assert.strictEqual(hasGeo, !spot.coord_approx, spot.id + ' geo matches coord_approx');
     if (hasGeo) geoPages += 1;
-    assert.ok(html.includes('আশেপাশের আরও জায়গা'), spot.id + ' related links');
+    assert.ok(html.includes('আশেপাশের জায়গা (দূরত্ব অনুযায়ী)'), spot.id + ' nearby links');
     if (!spot.entry_fee) assert.ok(html.includes('প্রবেশ ফি:</strong> তথ্য নেই'),
       spot.id + ' entry fee honest');
     assert.ok(!html.includes('utm_'), spot.id + ' no utm params');
@@ -106,13 +108,93 @@ test('audit-2 batch 3: homepage static fallback + noscript links, 404/privacy SE
 
 test('audit-2 batch 3: data honesty (coords, panchagarh, photo URLs, sources)', () => {
   for (const spot of spots) {
-    assert.ok(!spot.photo_url.includes('utm_'), spot.id + ' photo utm');
-    assert.ok(/^[\x00-\x7F]*$/.test(spot.photo_url), spot.id + ' photo_url encoded');
-    assert.ok(!/\/800px-/.test(spot.photo_url), spot.id + ' no 800px thumb');
+    if (spot.photo_url) {
+      assert.ok(!spot.photo_url.includes('utm_'), spot.id + ' photo utm');
+      assert.ok(/^[\x00-\x7F]*$/.test(spot.photo_url), spot.id + ' photo_url encoded');
+      assert.ok(!/\/800px-/.test(spot.photo_url), spot.id + ' no 800px thumb');
+      assert.ok(spot.photo_credit && spot.photo_license, spot.id + ' photo credit/license');
+    } else {
+      // No photo is only honest with an explicit note (DC Park, 2026-12-29).
+      assert.ok(spot.photo_note_bn, spot.id + ' missing photo needs photo_note_bn');
+    }
     for (const u of spot.sources)
       assert.ok(!u.startsWith('http://'), spot.id + ' source https: ' + u);
     if (spot.coord_approx) assert.ok(spot.coord_source, spot.id + ' approx labelled');
   }
   const panch = spots.find((s) => s.id.startsWith('panchagarh'));
   assert.deepStrictEqual(panch.best_months, [10, 11]);
+});
+
+test('worker B: aliases on every spot + in index; Bangla district/region; status display', () => {
+  const index = JSON.parse(fs.readFileSync(path.join(pub, 'data', 'spots-index.json'), 'utf8'));
+  const byId = Object.fromEntries(index.spots.map((c) => [c.id, c]));
+  for (const spot of spots) {
+    assert.ok(Array.isArray(spot.aliases) && spot.aliases.length >= 3,
+      spot.id + ' aliases');
+    assert.deepStrictEqual(byId[spot.id].aliases, spot.aliases, spot.id + ' index aliases');
+    assert.ok(spot.status_display_bn, spot.id + ' status_display_bn');
+    assert.ok(spot.budget_basis_bn && spot.budget_basis_bn.includes('জনপ্রতি'),
+      spot.id + ' budget_basis_bn');
+    assert.ok(!/[A-Za-z]{3,}/.test(spot.district), spot.id + ' district Bangla: ' + spot.district);
+    assert.ok(!/[A-Za-z]{3,}/.test(spot.region), spot.id + ' region Bangla: ' + spot.region);
+    assert.ok(!spot.district.includes('রাঙ্গামাটি') && !spot.name_bn.includes('রাঙ্গামাটি'),
+      spot.id + ' রাঙামাটি spelling');
+    assert.ok(!spot.name_bn.includes('সেন্ট মার্টিন'), spot.id + ' সেন্টমার্টিন spelling');
+  }
+  const aliasText = (id) => spots.find((s) => s.id.startsWith(id)).aliases.join(' | ');
+  assert.ok(aliasText('cox-s-bazar').includes('Coxs Bazar'), 'Coxs Bazar alias');
+  assert.ok(aliasText('saint-martin').includes('St Martin'), 'St Martin alias');
+  assert.ok(aliasText('sajek').includes('Sajek'), 'Sajek alias');
+  assert.ok(aliasText('kuakata').includes('Kuakata'), 'Kuakata alias');
+  assert.ok(aliasText('nilgiri').includes('Bandarban'), 'Bandarban district alias');
+  assert.ok(aliasText('jaflong').includes('Sylhet'), 'Sylhet district alias');
+  assert.strictEqual(spots.find((s) => s.id.startsWith('jaflong')).district,
+    'সিলেট (গোয়াইনঘাট)');
+});
+
+test('worker B: spot pages print/nav/nearby distance/budget basis/named sources', () => {
+  for (const spot of spots) {
+    const html = fs.readFileSync(path.join(pub, 'spot', `${spot.id}.html`), 'utf8');
+    assert.ok(html.includes('window.print()'), spot.id + ' print button');
+    assert.ok(html.includes('@media print'), spot.id + ' print CSS');
+    assert.ok(html.includes('class="topnav"') && html.includes('href="/"'),
+      spot.id + ' nav home');
+    assert.ok(html.includes('আশেপাশের জায়গা (দূরত্ব অনুযায়ী)'), spot.id + ' nearby heading');
+    assert.ok(/কিমি/.test(html), spot.id + ' nearby distance');
+    assert.ok(html.includes('হিসাবের ভিত্তি:'), spot.id + ' budget basis');
+    assert.ok(html.includes('তথ্যের সূত্র'), spot.id + ' sources');
+    assert.ok(!html.includes('>https://'), spot.id + ' sources are named, not raw URLs');
+    if (String(spot.status_dec_2026).startsWith('closed')) {
+      assert.ok(!html.includes('কখন যাবেন (সেরা সময়)'), spot.id + ' closed: no good-time');
+      assert.ok(!html.includes('কোথায় থাকবেন'), spot.id + ' closed: no hotel section');
+      assert.ok(!html.includes('ট্রিপ বানান'), spot.id + ' closed: no create-trip CTA');
+      assert.ok(html.includes('বন্ধ / নিষেধাজ্ঞা আছে'), spot.id + ' closed notice');
+    }
+  }
+  const dc = fs.readFileSync(path.join(pub, 'spot', 'dc-park-chattogram-32.html'), 'utf8');
+  assert.ok(dc.includes('ছবি এখনো নেই'), 'DC Park honest placeholder');
+  assert.ok(!dc.includes('DC_Park_Flower_Fest'), 'DC Park unverified photo removed');
+  const patenga = fs.readFileSync(path.join(pub, 'spot', 'patenga-sea-beach-29.html'), 'utf8');
+  assert.ok(patenga.includes('Patenga_sea_beach_%2836%29'), 'Patenga beach photo');
+  assert.ok(!patenga.includes('Patenga_Sea_Beach_Road'), 'Patenga road photo gone');
+});
+
+test('worker B: privacy Gemini/contact + about/terms pages', () => {
+  const privacy = fs.readFileSync(path.join(pub, 'privacy.html'), 'utf8');
+  assert.ok(privacy.includes('Gemini'), 'privacy discloses Gemini');
+  assert.ok(!privacy.includes('Last updated'), 'privacy no English leftover');
+  assert.ok(!privacy.includes('(Privacy Policy)'), 'privacy heading Bangla');
+  assert.ok(privacy.includes('github.com/muhammedshakil5990-bit/bangladesh-travel/issues'),
+    'privacy contact via GitHub issues');
+  for (const page of ['about', 'terms']) {
+    const html = fs.readFileSync(path.join(pub, `${page}.html`), 'utf8');
+    assert.ok(html.includes(`rel="canonical" href="https://bangladesh-travel.pages.dev/${page}"`),
+      page + ' canonical');
+    assert.ok(html.includes('property="og:title"'), page + ' OG');
+    assert.ok(html.includes('ডিসেম্বর ২০২৬'), page + ' checked date');
+    assert.ok(!/mailto:/.test(html), page + ' no invented email');
+  }
+  const terms = fs.readFileSync(path.join(pub, 'terms.html'), 'utf8');
+  assert.ok(terms.includes('Gemini'), 'terms mentions Gemini');
+  assert.ok(terms.includes('/privacy'), 'terms links privacy');
 });

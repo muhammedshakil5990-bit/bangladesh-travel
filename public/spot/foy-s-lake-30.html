@@ -47,12 +47,36 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}</style>
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"ফয়'স লেক","alternateName":"Foy's Lake","description":"পাহাড়ঘেরা লেক, রাইড আর সি ওয়ার্ল্ড ওয়াটার পার্কের জন্য পরিবার নিয়ে ঘোরার জায়গা। বাজেট জনপ্রতি ৳৮০০–৳১,৪০০ (আনুমানিক)।","url":"https://bangladesh-travel.pages.dev/spot/foy-s-lake-30","image":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Foy%27s_Lake_Concord_%282Q7A0334%29.jpg/960px-Foy%27s_Lake_Concord_%282Q7A0334%29.jpg","address":{"@type":"PostalAddress","addressLocality":"চট্টগ্রাম","addressCountry":"BD"},"geo":{"@type":"GeoCoordinates","latitude":22.3697,"longitude":91.7941}}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
 <img class="photo" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Foy%27s_Lake_Concord_%282Q7A0334%29.jpg/960px-Foy%27s_Lake_Concord_%282Q7A0334%29.jpg" alt="ফয়&#39;স লেক — লেক/অ্যামিউজমেন্ট পার্ক" width="960" height="600" fetchpriority="high" decoding="async">
 <h1>ফয়&#39;স লেক</h1>
 <p class="muted" style="margin:0">Foy&#39;s Lake · চট্টগ্রাম · লেক/অ্যামিউজমেন্ট পার্ক</p>
@@ -60,23 +84,27 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 
 <p class="muted small">ছবি: Moheen Reeyad · CC BY-SA 4.0 (Wikimedia Commons)</p>
 
+
 <p>পাহাড়ঘেরা লেক, রাইড আর সি ওয়ার্ল্ড ওয়াটার পার্কের জন্য পরিবার নিয়ে ঘোরার জায়গা।</p>
-<div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): প্রতিদিন খোলা, সাধারণত সকাল ১০টা-সন্ধ্যা ৭টা, শুক্র-শনি/ছুটিতে রাত ৮টা পর্যন্ত (checked Dec 2026)। রাইড আলাদা খরচ।</div>
+<div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): প্রতিদিন খোলা, সাধারণত সকাল ১০টা-সন্ধ্যা ৭টা, শুক্র-শনি/ছুটিতে রাত ৮টা পর্যন্ত (ডিসেম্বর ২০২৬-এ যাচাই করা)। রাইড আলাদা খরচ।</div>
 <section class="section"><h2>🗓️ কখন যাবেন (সেরা সময়)</h2><p>সারা বছর; শীতকালে আরামদায়ক</p></section>
 <section class="section"><h2>💰 বাজেট</h2><p class="budget">জনপ্রতি ৳৮০০–৳১,৪০০</p>
+<p class="muted small">হিসাবের ভিত্তি: জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই।</p>
 <p class="muted small">আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
 <p>আনুমানিক ৳৮০০-১,৪০০ (টিকিট/রাইড, সিএনজি ভাগ, খাবার ধরা)</p>
-<p><strong>প্রবেশ ফি:</strong> শুধু প্রবেশ ৳৩০০/জন; ৫ রাইডসহ অফারে ৳৩৫০ (নিয়মিত ৳৫০০); সি ওয়ার্ল্ড ৳৩৫০-৫৫০ (checked Dec 2026)</p>
-<p><strong>নৌকা/গাইড:</strong> লেকের নৌকা আনুমানিক ৳১০০ থেকে শুরু (checked Dec 2026)</p></section>
-<section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>শহর থেকে সিএনজি ৳১৫০-৩০০ (২০-৩০ মিনিট) (checked Dec 2026)</p></section>
-<section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>ফয়&#39;স লেক রিসোর্ট আছে (দাম jana nei); সাধারণত দিনের ট্রিপ</p></section>
+<p><strong>প্রবেশ ফি:</strong> শুধু প্রবেশ ৳৩০০/জন; ৫ রাইডসহ অফারে ৳৩৫০ (নিয়মিত ৳৫০০); সি ওয়ার্ল্ড ৳৩৫০-৫৫০ (ডিসেম্বর ২০২৬-এ যাচাই করা)</p>
+<p><strong>নৌকা/গাইড:</strong> লেকের নৌকা আনুমানিক ৳১০০ থেকে শুরু (ডিসেম্বর ২০২৬-এ যাচাই করা)</p></section>
+<section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>শহর থেকে সিএনজি ৳১৫০-৩০০ (২০-৩০ মিনিট) (ডিসেম্বর ২০২৬-এ যাচাই করা)</p></section>
+<section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>ফয়&#39;স লেক রিসোর্ট আছে (দাম জানা নেই); সাধারণত দিনের ট্রিপ</p></section>
 <section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>পার্কের ভেতরে খাবার দামি; বাইরে মেজবান/বিরিয়ানি</p></section>
-<section class="section"><h2>তথ্যের সূত্র</h2><p class="small sources"><a href="https://deshiz.com/foys-lake-travel-guide/" target="_blank" rel="noopener">https://deshiz.com/foys-lake-travel-guide/</a></p><p class="small sources"><a href="https://telltrips.com/en/blog/chattogram-sights-closing-days-tickets" target="_blank" rel="noopener">https://telltrips.com/en/blog/chattogram-sights-closing-days-tickets</a></p></section>
-<section class="section"><h2>আশেপাশের আরও জায়গা</h2><ul><li><a href="/spot/patenga-sea-beach-29">পতেঙ্গা সমুদ্র সৈকত</a> <span class="muted small">(চট্টগ্রাম)</span></li><li><a href="/spot/bhatiary-lake-sunset-point-31">ভাটিয়ারি (লেক ও সানসেট পয়েন্ট)</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড))</span></li><li><a href="/spot/dc-park-chattogram-32">ডিসি পার্ক</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড, ফৌজদারহাট))</span></li><li><a href="/spot/chandranath-hill-temple-33">চন্দ্রনাথ পাহাড় ও মন্দির</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড))</span></li><li><a href="/spot/ramu-25">রামু</a> <span class="muted small">(কক্সবাজার)</span></li><li><a href="/spot/sitakunda-eco-park-suptadhara-sahasradhara-34">সীতাকুণ্ড ইকো পার্ক (সুপ্তধারা/সহস্রধারা)</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড))</span></li></ul></section>
+<section class="section"><h2>তথ্যের সূত্র</h2><ul class="sources"><li class="small"><a href="https://deshiz.com/foys-lake-travel-guide/" target="_blank" rel="noopener">Deshiz (deshiz.com)</a></li><li class="small"><a href="https://telltrips.com/en/blog/chattogram-sights-closing-days-tickets" target="_blank" rel="noopener">TellTrips (telltrips.com)</a></li></ul></section>
+<section class="section"><h2>আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2><ul><li><a href="/spot/bhatiary-lake-sunset-point-31">ভাটিয়ারি (লেক ও সানসেট পয়েন্ট)</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড) · ৭.৯ কিমি)</span></li><li><a href="/spot/patenga-sea-beach-29">পতেঙ্গা সমুদ্র সৈকত</a> <span class="muted small">(চট্টগ্রাম · ১৪ কিমি)</span></li><li><a href="/spot/sitakunda-eco-park-suptadhara-sahasradhara-34">সীতাকুণ্ড ইকো পার্ক (সুপ্তধারা/সহস্রধারা)</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড) · ২৯ কিমি)</span></li><li><a href="/spot/dc-park-chattogram-32">ডিসি পার্ক</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড, ফৌজদারহাট) · আনুমানিক ৩০ কিমি)</span></li><li><a href="/spot/chandranath-hill-temple-33">চন্দ্রনাথ পাহাড় ও মন্দির</a> <span class="muted small">(চট্টগ্রাম (সীতাকুণ্ড) · ৩১ কিমি)</span></li><li><a href="/spot/golden-temple-buddha-dhatu-jadi-5">স্বর্ণমন্দির (বুদ্ধ ধাতু জাদি)</a> <span class="muted small">(বান্দরবান · ৪৫ কিমি)</span></li></ul><p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>
 <p><a class="btn" href="/#/spot/foy-s-lake-30">অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান</a></p>
 <p class="muted small">এই পাতার তথ্য শেষ যাচাই: ডিসেম্বর ২০২৬। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ৮৪টি জায়গার গাইড।
-দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p></footer>
+দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>

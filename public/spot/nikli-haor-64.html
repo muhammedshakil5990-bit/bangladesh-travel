@@ -47,12 +47,36 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}</style>
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"নিকলী হাওর","alternateName":"Nikli Haor","description":"বর্ষায় চারদিকে শুধু পানি, বেড়িবাঁধের রাস্তা, নৌকায় ছাতিরচরের হিজল বন আর দ্বীপ-গ্রাম — ঢাকার কাছের বড় হাওর। বাজেট জনপ্রতি ৳৩,৫০০–৳৫,০০০ (আনুমানিক)।","url":"https://bangladesh-travel.pages.dev/spot/nikli-haor-64","image":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Nikli_Haor_01.jpg/960px-Nikli_Haor_01.jpg","address":{"@type":"PostalAddress","addressLocality":"কিশোরগঞ্জ","addressCountry":"BD"}}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
 <img class="photo" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Nikli_Haor_01.jpg/960px-Nikli_Haor_01.jpg" alt="নিকলী হাওর — হাওর / নৌকা ভ্রমণ" width="960" height="600" fetchpriority="high" decoding="async">
 <h1>নিকলী হাওর</h1>
 <p class="muted" style="margin:0">Nikli Haor · কিশোরগঞ্জ · হাওর / নৌকা ভ্রমণ</p>
@@ -60,10 +84,12 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 <p class="muted small">📍 অবস্থান আনুমানিক (জেলা/এলাকা পর্যায়ে) — সঠিক অবস্থান যাচাই করা নয়; আবহাওয়া ও দূরত্ব আনুমানিক ধরে নিন।</p>
 <p class="muted small">ছবি: Frameofashik · CC BY-SA 4.0 (Wikimedia Commons)</p>
 
+
 <p>বর্ষায় চারদিকে শুধু পানি, বেড়িবাঁধের রাস্তা, নৌকায় ছাতিরচরের হিজল বন আর দ্বীপ-গ্রাম — ঢাকার কাছের বড় হাওর।</p>
 <div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): ডিসেম্বর ২০২৬: শুকনো মৌসুম, নৌকা ভ্রমণের উপযুক্ত নয়। বর্ষায়: লাইফ জ্যাকেট ছাড়া নৌকায় উঠবেন না, সন্ধ্যার আগে ফিরুন, ঝড়ে পানি দ্রুত উত্তাল হয়। হাওরে নেমে গোসল বিপজ্জনক (২০২৫–২০২৬-এ ডুবে মৃত্যুর খবর গাইডে উল্লেখ) — নৌকাতেই থাকুন।</div>
 <section class="section"><h2>🗓️ কখন যাবেন (সেরা সময়)</h2><p>জুলাই–সেপ্টেম্বর/অক্টোবর (পানি ভরা)। ডিসেম্বর–মার্চ শুকনো — এখন গেলে হাওরের রূপ পাবেন না, শীতে পাখি দেখা যায়।</p></section>
 <section class="section"><h2>💰 বাজেট</h2><p class="budget">জনপ্রতি ৳৩,৫০০–৳৫,০০০</p>
+<p class="muted small">হিসাবের ভিত্তি: জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই।</p>
 <p class="muted small">আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
 <p>আনুমানিক ৳৩,৫০০–৫,০০০ (১ রাত কিশোরগঞ্জে, গ্রুপে নৌকা ও রুম ভাগাভাগি, চট্টগ্রাম থেকে যাওয়া-আসাসহ)।</p>
 <p><strong>প্রবেশ ফি:</strong> ফ্রি (হাওরে ঢুকতে টিকিটের তথ্য পাওয়া যায়নি)।</p>
@@ -71,12 +97,14 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 <section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>চট্টগ্রাম→ঢাকা (ট্রেন ৳৪৫০–৪৯৫), ঢাকা→কিশোরগঞ্জ বাস ৳২৫০–৫০০ (৩–৪ ঘণ্টা) বা ট্রেন ৳১৫০–৪০০ (নভেম্বর ২০২৬ গাইড), কিশোরগঞ্জ→নিকলী সিএনজি জনপ্রতি ৳৬০–১২০, ৪৫–৬০ মিনিট।</p></section>
 <section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>নিকলীতে থাকার ব্যবস্থা সীমিত; কিশোরগঞ্জ শহরে হোটেলে থাকা নিরাপদ (আনুমানিক ৳১,০০০–১,৮০০/রুম, যাচাই হয়নি)।</p></section>
 <section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>হাওরের মাছ, স্থানীয় হোটেলে ভাত-মাছ আনুমানিক ৳১৫০–৪৫০ (নভেম্বর ২০২৬)।</p></section>
-<section class="section"><h2>তথ্যের সূত্র</h2><p class="small sources"><a href="https://www.dristi360.com/destinations/nikli-haor" target="_blank" rel="noopener">https://www.dristi360.com/destinations/nikli-haor</a></p><p class="small sources"><a href="https://unseenbangladesh.com/en/guide/kishorganj/nikli-upazila" target="_blank" rel="noopener">https://unseenbangladesh.com/en/guide/kishorganj/nikli-upazila</a></p><p class="small sources"><a href="https://ghurodesh.com/districts/kishoreganj" target="_blank" rel="noopener">https://ghurodesh.com/districts/kishoreganj</a></p></section>
-<section class="section"><h2>আশেপাশের আরও জায়গা</h2><ul><li><a href="/spot/padma-bridge-and-mawa-ghat-63">পদ্মা সেতু ও মাওয়া ঘাট</a> <span class="muted small">(মুন্সীগঞ্জ (লৌহজং))</span></li><li><a href="/spot/mainamati-shalban-vihara-and-museum-59">ময়নামতি (শালবন বিহার ও জাদুঘর)</a> <span class="muted small">(কুমিল্লা)</span></li><li><a href="/spot/sonargaon-and-panam-city-58">সোনারগাঁও ও পানাম নগর</a> <span class="muted small">(নারায়ণগঞ্জ)</span></li><li><a href="/spot/dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57">ঢাকা (লালবাগ কেল্লা, আহসান মঞ্জিল, পুরান ঢাকার খাবার, হাতিরঝিল, জাতীয় জাদুঘর)</a> <span class="muted small">(ঢাকা)</span></li><li><a href="/spot/char-kukri-mukri-62">চর কুকরি মুকরি</a> <span class="muted small">(ভোলা (চরফ্যাশন))</span></li><li><a href="/spot/barishal-bhimruli-floating-guava-market-and-durga-sagar-61">বরিশাল (ভীমরুলী ভাসমান পেয়ারা বাজার ও দুর্গাসাগর)</a> <span class="muted small">(ঝালকাঠি (ভীমরুলী) ও বরিশাল (দুর্গাসাগর))</span></li></ul></section>
+<section class="section"><h2>তথ্যের সূত্র</h2><ul class="sources"><li class="small"><a href="https://www.dristi360.com/destinations/nikli-haor" target="_blank" rel="noopener">Dristi 360 (www.dristi360.com)</a></li><li class="small"><a href="https://unseenbangladesh.com/en/guide/kishorganj/nikli-upazila" target="_blank" rel="noopener">Unseen Bangladesh (unseenbangladesh.com)</a></li><li class="small"><a href="https://ghurodesh.com/districts/kishoreganj" target="_blank" rel="noopener">Ghurodesh (ghurodesh.com)</a></li></ul></section>
+<section class="section"><h2>আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2><ul><li><a href="/spot/srimangal-sreemangal-tea-gardens-lawachara-48">শ্রীমঙ্গল (চা বাগান ও লাউয়াছড়া)</a> <span class="muted small">(মৌলভীবাজার (শ্রীমঙ্গল, কমলগঞ্জ) · আনুমানিক ৬৭ কিমি)</span></li><li><a href="/spot/tanguar-haor-51">টাঙ্গুয়ার হাওর</a> <span class="muted small">(সুনামগঞ্জ (তাহিরপুর, মধ্যনগর) · আনুমানিক ৮৭ কিমি)</span></li><li><a href="/spot/ham-ham-hum-hum-waterfall-50">হাম হাম জলপ্রপাত</a> <span class="muted small">(মৌলভীবাজার (কমলগঞ্জ) · আনুমানিক ৮৮ কিমি)</span></li><li><a href="/spot/sonargaon-and-panam-city-58">সোনারগাঁও ও পানাম নগর</a> <span class="muted small">(নারায়ণগঞ্জ · আনুমানিক ৯৩ কিমি)</span></li><li><a href="/spot/birishiri-susang-durgapur-netrokona-55">বিরিশিরি / সুসং দুর্গাপুর (নেত্রকোণা)</a> <span class="muted small">(নেত্রকোণা (দুর্গাপুর) · আনুমানিক ৯৯ কিমি)</span></li><li><a href="/spot/dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57">ঢাকা (লালবাগ কেল্লা, আহসান মঞ্জিল, পুরান ঢাকার খাবার, হাতিরঝিল, জাতীয় জাদুঘর)</a> <span class="muted small">(ঢাকা · আনুমানিক ৯৯ কিমি)</span></li></ul><p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>
 <p><a class="btn" href="/#/spot/nikli-haor-64">অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান</a></p>
 <p class="muted small">এই পাতার তথ্য শেষ যাচাই: ডিসেম্বর ২০২৬। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ৮৪টি জায়গার গাইড।
-দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p></footer>
+দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>

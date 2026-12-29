@@ -47,12 +47,36 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}</style>
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"পঞ্চগড় — তেঁতুলিয়া, বাংলাবান্ধা ও চা বাগান","alternateName":"Panchagarh — Tetulia, Banglabandha & Tea Gardens","description":"বাংলাদেশের সবচেয়ে উত্তরের জেলা। বাজেট জনপ্রতি ৳৬,৫০০–৳৯,০০০ (আনুমানিক)।","url":"https://bangladesh-travel.pages.dev/spot/panchagarh-tetulia-banglabandha-tea-gardens-82","image":"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Kanchenjunga_view_from_Bangladesh.jpg/960px-Kanchenjunga_view_from_Bangladesh.jpg","address":{"@type":"PostalAddress","addressLocality":"পঞ্চগড়","addressCountry":"BD"}}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
 <img class="photo" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Kanchenjunga_view_from_Bangladesh.jpg/960px-Kanchenjunga_view_from_Bangladesh.jpg" alt="পঞ্চগড় — তেঁতুলিয়া, বাংলাবান্ধা ও চা বাগান — প্রকৃতি / চা বাগান / সীমানা" width="960" height="600" fetchpriority="high" decoding="async">
 <h1>পঞ্চগড় — তেঁতুলিয়া, বাংলাবান্ধা ও চা বাগান</h1>
 <p class="muted" style="margin:0">Panchagarh — Tetulia, Banglabandha &amp; Tea Gardens · পঞ্চগড় · প্রকৃতি / চা বাগান / সীমানা</p>
@@ -60,23 +84,27 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 <p class="muted small">📍 অবস্থান আনুমানিক (জেলা/এলাকা পর্যায়ে) — সঠিক অবস্থান যাচাই করা নয়; আবহাওয়া ও দূরত্ব আনুমানিক ধরে নিন।</p>
 <p class="muted small">ছবি: Sajjad hossain photography · CC BY-SA 4.0 (Wikimedia Commons)</p>
 
+
 <p>বাংলাদেশের সবচেয়ে উত্তরের জেলা। পরিষ্কার সকালে তেঁতুলিয়া থেকে বরফে ঢাকা কাঞ্চনজঙ্ঘা পাহাড় দেখা যায় — দেশে বসে হিমালয় দেখার একমাত্র জায়গা। সমতলে চা বাগান (পাহাড় ছাড়া চা), বাংলাবান্ধা জিরো পয়েন্ট দেশের শেষ মাথা।</p>
-<div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): সীমানা এলাকা — মহানন্দা নদীই ভারত সীমানা, ওপারে যাওয়া/কাছে যাওয়া যাবে না, BGB-র কথা শুনুন, পরিচয়পত্র রাখুন। শীতে উত্তরবঙ্গে প্রচণ্ড ঠান্ডা-কুয়াশা, গরম কাপড় নিন। কাঞ্চনজঙ্ঘা দেখা ভাগ্যের ব্যাপার, গ্যারান্টি নেই।</div>
+<div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): সীমানা এলাকা — মহানন্দা নদীই ভারত সীমানা, ওপারে যাওয়া/কাছে যাওয়া যাবে না, বিজিবি-র কথা শুনুন, পরিচয়পত্র রাখুন। শীতে উত্তরবঙ্গে প্রচণ্ড ঠান্ডা-কুয়াশা, গরম কাপড় নিন। কাঞ্চনজঙ্ঘা দেখা ভাগ্যের ব্যাপার, গ্যারান্টি নেই।</div>
 <section class="section"><h2>🗓️ কখন যাবেন (সেরা সময়)</h2><p>কাঞ্চনজঙ্ঘার জন্য অক্টোবরের মাঝামাঝি–নভেম্বর, ভোর ৬–৮টা। ডিসেম্বর–জানুয়ারিতে কুয়াশায় বেশিরভাগ দিন দেখা যায় না। চা বাগান সারা বছর সবুজ।</p></section>
 <section class="section"><h2>💰 বাজেট</h2><p class="budget">জনপ্রতি ৳৬,৫০০–৳৯,০০০</p>
+<p class="muted small">হিসাবের ভিত্তি: জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে।</p>
 <p class="muted small">আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
-<p>৳৬,৫০০–৯,০০০ (est., ২–৩ দিন, যাওয়া-আসাসহ; ঢাকা থেকে ২–৩ দিনে ৳৪,০০০–৭,০০০ বলে একটি সূত্রে আছে, তার সাথে চট্টগ্রাম–ঢাকা যোগ করা)</p>
-<p><strong>প্রবেশ ফি:</strong> চা বাগান/ডাকবাংলো এলাকা/জিরো পয়েন্ট দেখতে সাধারণত টিকিট লাগে না (সূত্র অনুযায়ী); বাংলাবান্ধায় সীমানার কাছে BGB-র নির্দেশ মানতে হয়, কোনো কোনো সময় অনুমতি লাগতে পারে।</p>
-<p><strong>নৌকা/গাইড:</strong> নৌকা নেই। লোকাল অটো/ইজিবাইক দিন হিসেবে রিজার্ভ দরদামে (est. ৳৮০০–১,৫০০/গাড়ি/দিন)।</p></section>
-<section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>চট্টগ্রাম→ঢাকা ট্রেন ৳৪৫০–৪৯৫। ঢাকা→পঞ্চগড় ট্রেন শোভন ৳৭৪০, স্নিগ্ধা ৳১,৪২১ (একতা/দ্রুতযান/পঞ্চগড় এক্সপ্রেস, ১০–১১ ঘণ্টা; অক্টো ২০২৬ চেক) / বাস সরকারি ভাড়া ৳১,০০৫–১,২৮১ (এপ্রিল ২০২৬), তেঁতুলিয়া সরাসরি বাস আনুমানিক ৳১,২০০–১,৪০০। পঞ্চগড় শহর থেকে তেঁতুলিয়া প্রায় ৪০ কিমি, বাসে ১ ঘণ্টা। তেঁতুলিয়া থেকে বাংলাবান্ধা ১৭ কিমি, ইজিবাইক/অটো রিজার্ভ দরদামে (est.)। মোট প্রায় ১৬–১৮ ঘণ্টা (est.) — রাতের ট্রেন ভালো।</p></section>
-<section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>তেঁতুলিয়ায় ছোট হোটেল/গেস্টহাউস, জেলা পরিষদ ডাকবাংলো (আগে বুকিং লাগে); পঞ্চগড় শহরেও হোটেল আছে (est. রুম ৳১,০০০–২,৫০০)। কাঞ্চনজঙ্ঘা দেখতে তেঁতুলিয়ায় রাত থাকা ভালো, ২টা ভোর রাখুন।</p></section>
+<p>৳৬,৫০০–৯,০০০ (আনুমানিক, ২–৩ দিন, যাওয়া-আসাসহ; ঢাকা থেকে ২–৩ দিনে ৳৪,০০০–৭,০০০ বলে একটি সূত্রে আছে, তার সাথে চট্টগ্রাম–ঢাকা যোগ করা)</p>
+<p><strong>প্রবেশ ফি:</strong> চা বাগান/ডাকবাংলো এলাকা/জিরো পয়েন্ট দেখতে সাধারণত টিকিট লাগে না (সূত্র অনুযায়ী); বাংলাবান্ধায় সীমানার কাছে বিজিবি-র নির্দেশ মানতে হয়, কোনো কোনো সময় অনুমতি লাগতে পারে।</p>
+<p><strong>নৌকা/গাইড:</strong> নৌকা নেই। লোকাল অটো/ইজিবাইক দিন হিসেবে রিজার্ভ দরদামে (আনুমানিক ৳৮০০–১,৫০০/গাড়ি/দিন)।</p></section>
+<section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>চট্টগ্রাম→ঢাকা ট্রেন ৳৪৫০–৪৯৫। ঢাকা→পঞ্চগড় ট্রেন শোভন ৳৭৪০, স্নিগ্ধা ৳১,৪২১ (একতা/দ্রুতযান/পঞ্চগড় এক্সপ্রেস, ১০–১১ ঘণ্টা; অক্টো ২০২৬ চেক) / বাস সরকারি ভাড়া ৳১,০০৫–১,২৮১ (এপ্রিল ২০২৬), তেঁতুলিয়া সরাসরি বাস আনুমানিক ৳১,২০০–১,৪০০। পঞ্চগড় শহর থেকে তেঁতুলিয়া প্রায় ৪০ কিমি, বাসে ১ ঘণ্টা। তেঁতুলিয়া থেকে বাংলাবান্ধা ১৭ কিমি, ইজিবাইক/অটো রিজার্ভ দরদামে (আনুমানিক)। মোট প্রায় ১৬–১৮ ঘণ্টা (আনুমানিক) — রাতের ট্রেন ভালো।</p></section>
+<section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>তেঁতুলিয়ায় ছোট হোটেল/গেস্টহাউস, জেলা পরিষদ ডাকবাংলো (আগে বুকিং লাগে); পঞ্চগড় শহরেও হোটেল আছে (আনুমানিক রুম ৳১,০০০–২,৫০০)। কাঞ্চনজঙ্ঘা দেখতে তেঁতুলিয়ায় রাত থাকা ভালো, ২টা ভোর রাখুন।</p></section>
 <section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>সমতলের চা (কাজী অ্যান্ড কাজী অর্গানিক চা বিখ্যাত), কমলা-আনারসও হয়।</p></section>
-<section class="section"><h2>তথ্যের সূত্র</h2><p class="small sources"><a href="https://unseenbangladesh.com/en/blog/tetulia-kanchenjunga-panchagarh-guide" target="_blank" rel="noopener">https://unseenbangladesh.com/en/blog/tetulia-kanchenjunga-panchagarh-guide</a></p><p class="small sources"><a href="https://evergreenbdtours.com/destination/rangpur/tetulia-tea-gardens-kanchenjunga-view/" target="_blank" rel="noopener">https://evergreenbdtours.com/destination/rangpur/tetulia-tea-gardens-kanchenjunga-view/</a></p><p class="small sources"><a href="https://ghurodesh.com/districts/panchagarh" target="_blank" rel="noopener">https://ghurodesh.com/districts/panchagarh</a></p></section>
-<section class="section"><h2>আশেপাশের আরও জায়গা</h2><ul><li><a href="/spot/ramsagar-national-park-80">রামসাগর জাতীয় উদ্যান (দিনাজপুর)</a> <span class="muted small">(দিনাজপুর)</span></li><li><a href="/spot/puthia-temple-complex-76">পুঠিয়া মন্দির চত্বর ও রাজবাড়ি</a> <span class="muted small">(রাজশাহী)</span></li><li><a href="/spot/mahasthangarh-74">মহাস্থানগড়</a> <span class="muted small">(বগুড়া)</span></li><li><a href="/spot/rajshahi-city-padma-river-bank-varendra-museum-75">রাজশাহী শহর — পদ্মার পাড় ও বরেন্দ্র জাদুঘর</a> <span class="muted small">(রাজশাহী)</span></li><li><a href="/spot/uttara-ganabhaban-natore-78">উত্তরা গণভবন (দিঘাপতিয়া রাজবাড়ি, নাটোর)</a> <span class="muted small">(নাটোর)</span></li><li><a href="/spot/paharpur-somapura-mahavihara-73">পাহাড়পুর (সোমপুর মহাবিহার)</a> <span class="muted small">(নওগাঁ)</span></li></ul></section>
+<section class="section"><h2>তথ্যের সূত্র</h2><ul class="sources"><li class="small"><a href="https://unseenbangladesh.com/en/blog/tetulia-kanchenjunga-panchagarh-guide" target="_blank" rel="noopener">Unseen Bangladesh (unseenbangladesh.com)</a></li><li class="small"><a href="https://evergreenbdtours.com/destination/rangpur/tetulia-tea-gardens-kanchenjunga-view/" target="_blank" rel="noopener">Evergreen BD Tours (evergreenbdtours.com)</a></li><li class="small"><a href="https://ghurodesh.com/districts/panchagarh" target="_blank" rel="noopener">Ghurodesh (ghurodesh.com)</a></li></ul></section>
+<section class="section"><h2>আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2><ul><li><a href="/spot/kantajew-temple-79">কান্তজিউ মন্দির (কান্তনগর, দিনাজপুর)</a> <span class="muted small">(দিনাজপুর · আনুমানিক ৬৪ কিমি)</span></li><li><a href="/spot/ramsagar-national-park-80">রামসাগর জাতীয় উদ্যান (দিনাজপুর)</a> <span class="muted small">(দিনাজপুর · আনুমানিক ৭৫ কিমি)</span></li><li><a href="/spot/tajhat-palace-rangpur-81">তাজহাট রাজবাড়ি (রংপুর জাদুঘর)</a> <span class="muted small">(রংপুর · আনুমানিক ১০৭ কিমি)</span></li><li><a href="/spot/kurigram-chilmari-port-teesta-brahmaputra-chars-83">কুড়িগ্রাম — চিলমারী বন্দর ও তিস্তা-ব্রহ্মপুত্রের চর</a> <span class="muted small">(কুড়িগ্রাম · আনুমানিক ১৪৯ কিমি)</span></li><li><a href="/spot/paharpur-somapura-mahavihara-73">পাহাড়পুর (সোমপুর মহাবিহার)</a> <span class="muted small">(নওগাঁ · আনুমানিক ১৫৪ কিমি)</span></li><li><a href="/spot/chhoto-sona-mosque-77">ছোট সোনা মসজিদ (চাঁপাইনবাবগঞ্জ)</a> <span class="muted small">(চাঁপাইনবাবগঞ্জ · আনুমানিক ১৭৩ কিমি)</span></li></ul><p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>
 <p><a class="btn" href="/#/spot/panchagarh-tetulia-banglabandha-tea-gardens-82">অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান</a></p>
 <p class="muted small">এই পাতার তথ্য শেষ যাচাই: ডিসেম্বর ২০২৬। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ৮৪টি জায়গার গাইড।
-দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p></footer>
+দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>

@@ -47,12 +47,36 @@ border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-dec
 .sources a{overflow-wrap:anywhere;word-break:break-word}
 footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}</style>
+.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
+margin:0 auto;padding:12px 16px 0}
+.topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
+.topnav a{min-height:44px;display:inline-flex;align-items:center}
+.print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
+border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
+border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+body{background:#fff;font-size:13pt}
+.topnav,.print-btn,.btn,.no-print{display:none!important}
+main{max-width:none;padding:0}
+.section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
+break-inside:avoid}
+.photo{max-height:240px}
+a{color:#000;text-decoration:none}
+footer{border-top:1px solid #ccc}
+@page{margin:14mm}
+}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"সুন্দরবন একদিনের ভ্রমণ — করমজল ও হারবাড়িয়া","alternateName":"Sundarbans Day Trip — Karamjal & Harbaria","description":"কম খরচে সুন্দরবনের প্রথম স্বাদ। বাজেট জনপ্রতি ৳৫,৩০০–৳৭,০০০ (আনুমানিক)।","url":"https://bangladesh-travel.pages.dev/spot/sundarbans-day-trip-karamjal-harbaria-66","image":"https://commons.wikimedia.org/wiki/Special:FilePath/Deers_of_Sundarbans_01.jpg?width=960","address":{"@type":"PostalAddress","addressLocality":"বাগেরহাট (মোংলা)","addressCountry":"BD"}}</script>
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+<button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>
+</nav></header>
 <main>
-<p><a class="back" href="/">← সব জায়গা</a></p>
 <img class="photo" src="https://commons.wikimedia.org/wiki/Special:FilePath/Deers_of_Sundarbans_01.jpg?width=960" alt="সুন্দরবন একদিনের ভ্রমণ — করমজল ও হারবাড়িয়া — প্রকৃতি / একদিনের নৌ-ভ্রমণ" width="960" height="600" fetchpriority="high" decoding="async">
 <h1>সুন্দরবন একদিনের ভ্রমণ — করমজল ও হারবাড়িয়া</h1>
 <p class="muted" style="margin:0">Sundarbans Day Trip — Karamjal &amp; Harbaria · বাগেরহাট (মোংলা) · প্রকৃতি / একদিনের নৌ-ভ্রমণ</p>
@@ -60,23 +84,27 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:1
 <p class="muted small">📍 অবস্থান আনুমানিক (জেলা/এলাকা পর্যায়ে) — সঠিক অবস্থান যাচাই করা নয়; আবহাওয়া ও দূরত্ব আনুমানিক ধরে নিন।</p>
 <p class="muted small">ছবি: Fabian Roudra Baroi · CC BY-SA 4.0 (Wikimedia Commons)</p>
 
+
 <p>কম খরচে সুন্দরবনের প্রথম স্বাদ। করমজলে কুমির ও হরিণ প্রজনন কেন্দ্র, কাঠের হাঁটার পথ; হারবাড়িয়ায় আসল বনের ট্রেইল, পুকুরের ধারে হরিণ-পাখি।</p>
 <div class="warnbox"><strong>এখনকার অবস্থা</strong> (শেষ যাচাই: ডিসেম্বর ২০২৬): বন বিভাগের অনুমতি/পাস ও ফি লাগবে, ঘাটের অফিসে ট্রলারের মাঝিরা সাধারণত করে দেয়; একদিনের টিকিট বন বিভাগের Eco-Tourism Sundarban পোর্টালেও পাওয়া যায় (আগস্ট ২০২৬ থেকে)। প্রতিটি স্পটে দৈনিক দর্শনার্থী সীমা আছে। পশুর নদী উত্তাল হলে ছোট নৌকা নেবেন না — নভেম্বর ২০২৫-এ করমজলগামী নৌকা ডুবে এক পর্যটক মারা গেছেন; লাইফ জ্যাকেট বাধ্যতামূলকভাবে পরুন। ১ জুন–৩১ আগস্ট বন্ধ।</div>
 <section class="section"><h2>🗓️ কখন যাবেন (সেরা সময়)</h2><p>নভেম্বর–ফেব্রুয়ারি। ১ জুন–৩১ আগস্ট বন্ধ।</p></section>
 <section class="section"><h2>💰 বাজেট</h2><p class="budget">জনপ্রতি ৳৫,৩০০–৳৭,০০০</p>
+<p class="muted small">হিসাবের ভিত্তি: জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই।</p>
 <p class="muted small">আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
-<p>আনুমানিক ৳৫,৩০০–৭,০০০ (৩–৪ জন: যাওয়া-আসা বাস + মোংলা বাস + ট্রলার ভাগ + প্রবেশ ফি + খাবার + ১ রাত হোটেল ভাগ)। estimate। বড় গ্রুপে অনেক কমে।</p>
+<p>আনুমানিক ৳৫,৩০০–৭,০০০ (৩–৪ জন: যাওয়া-আসা বাস + মোংলা বাস + ট্রলার ভাগ + প্রবেশ ফি + খাবার + ১ রাত হোটেল ভাগ)। আনুমানিক। বড় গ্রুপে অনেক কমে।</p>
 <p><strong>প্রবেশ ফি:</strong> করমজল বাংলাদেশি ৳৪৬, হারবাড়িয়া ৳২২৫/দিন (বন বিভাগ পেজ, ২৫ ডিসে ২০২৬)। কোনো গাইডে করমজল ৳২০-ও বলা হয়েছে — ঘাটে যাচাই করুন।</p>
 <p><strong>নৌকা/গাইড:</strong> বন বিভাগ পোর্টালের একদিনের প্যাকেজ জনপ্রতি ৳১,৫০০ থেকে (প্রবেশ ফি আলাদা, ডিসে ২০২৬)। নিজে ট্রলার রিজার্ভ: শুধু করমজল যাওয়া-আসা ৳১,৫০০–২,৫০০, করমজল+হারবাড়িয়া সারাদিন ৳৪,০০০–৬,০০০ (পুরো নৌকা)।</p></section>
 <section class="section"><h2>🚌 কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>চট্টগ্রাম থেকে খুলনা সরাসরি বাস প্রায় ৯.৫ ঘণ্টা, একদিক ৳১,৪০০–১,৯০০ (ডিসেম্বর ২০২৬ যাচাই); সরাসরি ট্রেন নেই, ঢাকা হয়ে যেতে হয়। খুলনা থেকে মোংলা বাস প্রায় ১–১.৫ ঘণ্টা, ৳৮০–১২০; মোংলা ঘাট থেকে ট্রলার/লঞ্চে করমজল-হারবাড়িয়া।</p></section>
 <section class="section"><h2>🛏️ কোথায় থাকবেন</h2><p>মোংলায় সাধারণ হোটেল ৳৬০০–১,৫০০, পর্যটন হোটেল পশুর ৳১,৫০০–৩,০০০, ইকো-রিসোর্ট ৳৪,০০০–৯,০০০ (২০২৬)। খুলনায় থেকেও ভোরে যাওয়া যায়।</p></section>
 <section class="section"><h2>🍛 কোথায় খাবেন / বিখ্যাত খাবার</h2><p>মোংলা ঘাটে পশুর নদীর ভেটকি, পারশে, বাগদা চিংড়ি ৳২০০–৪০০; শুঁটকি বাজার।</p></section>
-<section class="section"><h2>তথ্যের সূত্র</h2><p class="small sources"><a href="https://telltrips.com/en/places/sundarbans" target="_blank" rel="noopener">https://telltrips.com/en/places/sundarbans</a></p><p class="small sources"><a href="https://www.tealtrail.com/spot/mongla-karamjal-harbaria" target="_blank" rel="noopener">https://www.tealtrail.com/spot/mongla-karamjal-harbaria</a></p><p class="small sources"><a href="https://ghurodesh.com/districts/khulna" target="_blank" rel="noopener">https://ghurodesh.com/districts/khulna</a></p><p class="small sources"><a href="https://luxurybangladesh.com/guides/sundarbans-luxury-tour-guide/" target="_blank" rel="noopener">https://luxurybangladesh.com/guides/sundarbans-luxury-tour-guide/</a></p></section>
-<section class="section"><h2>আশেপাশের আরও জায়গা</h2><ul><li><a href="/spot/khulna-city-rupsha-river-khan-jahan-ali-bridge-70">খুলনা শহর — রূপসা নদী ও রূপসা সেতু</a> <span class="muted small">(খুলনা)</span></li><li><a href="/spot/mongla-port-69">মোংলা বন্দর</a> <span class="muted small">(বাগেরহাট (মোংলা))</span></li><li><a href="/spot/sixty-dome-mosque-shat-gambuj-bagerhat-67">ষাট গম্বুজ মসজিদ, বাগেরহাট</a> <span class="muted small">(বাগেরহাট)</span></li><li><a href="/spot/khan-jahan-ali-tomb-thakur-dighi-68">খান জাহান আলীর মাজার ও ঠাকুর দিঘি</a> <span class="muted small">(বাগেরহাট)</span></li><li><a href="/spot/lalon-shah-shrine-lalon-akhra-cheuria-kushtia-71">লালন শাহের মাজার (লালন আখড়া), ছেঁউড়িয়া, কুষ্টিয়া</a> <span class="muted small">(কুষ্টিয়া)</span></li><li><a href="/spot/shilaidaha-rabindra-kuthibari-kumarkhali-kushtia-72">শিলাইদহ রবীন্দ্র কুঠিবাড়ি, কুমারখালী, কুষ্টিয়া</a> <span class="muted small">(কুষ্টিয়া)</span></li></ul></section>
+<section class="section"><h2>তথ্যের সূত্র</h2><ul class="sources"><li class="small"><a href="https://telltrips.com/en/places/sundarbans" target="_blank" rel="noopener">TellTrips (telltrips.com)</a></li><li class="small"><a href="https://www.tealtrail.com/spot/mongla-karamjal-harbaria" target="_blank" rel="noopener">Teal Trail (www.tealtrail.com)</a></li><li class="small"><a href="https://ghurodesh.com/districts/khulna" target="_blank" rel="noopener">Ghurodesh (ghurodesh.com)</a></li><li class="small"><a href="https://luxurybangladesh.com/guides/sundarbans-luxury-tour-guide/" target="_blank" rel="noopener">Luxury Bangladesh (luxurybangladesh.com)</a></li></ul></section>
+<section class="section"><h2>আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2><ul><li><a href="/spot/sundarbans-deep-cruise-kotka-kochikhali-hiron-point-65">সুন্দরবন গভীর ভ্রমণ — কটকা, কচিখালী, হিরণ পয়েন্ট</a> <span class="muted small">(বাগেরহাট / খুলনা / সাতক্ষীরা (বনাঞ্চল) · আনুমানিক ০.০ কিমি)</span></li><li><a href="/spot/mongla-port-69">মোংলা বন্দর</a> <span class="muted small">(বাগেরহাট (মোংলা) · আনুমানিক ৩৭ কিমি)</span></li><li><a href="/spot/sixty-dome-mosque-shat-gambuj-bagerhat-67">ষাট গম্বুজ মসজিদ, বাগেরহাট</a> <span class="muted small">(বাগেরহাট · আনুমানিক ৬২ কিমি)</span></li><li><a href="/spot/khan-jahan-ali-tomb-thakur-dighi-68">খান জাহান আলীর মাজার ও ঠাকুর দিঘি</a> <span class="muted small">(বাগেরহাট · আনুমানিক ৬৩ কিমি)</span></li><li><a href="/spot/khulna-city-rupsha-river-khan-jahan-ali-bridge-70">খুলনা শহর — রূপসা নদী ও রূপসা সেতু</a> <span class="muted small">(খুলনা · আনুমানিক ৭৪ কিমি)</span></li><li><a href="/spot/kuakata-sea-beach-60">কুয়াকাটা সমুদ্র সৈকত</a> <span class="muted small">(পটুয়াখালী · আনুমানিক ৭৬ কিমি)</span></li></ul><p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>
 <p><a class="btn" href="/#/spot/sundarbans-day-trip-karamjal-harbaria-66">অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান</a></p>
 <p class="muted small">এই পাতার তথ্য শেষ যাচাই: ডিসেম্বর ২০২৬। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ৮৪টি জায়গার গাইড।
-দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p></footer>
+দামগুলো আনুমানিক, শেষ যাচাই: ডিসেম্বর ২০২৬।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>
