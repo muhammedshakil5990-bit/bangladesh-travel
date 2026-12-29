@@ -1177,3 +1177,129 @@ body.chat-open .ai-bubble{bottom:calc(150px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){
   .chat-form,.chat-send{transition:none}
 }
+
+/* ===== Trips + Friends redesign (2026-12-29) =====
+   Spacing scale 4/8/12/16/24; section hierarchy: prominent (incoming
+   requests, hero trip) > normal > quiet/muted (outgoing, blocked,
+   finished). Mobile-first, 44px targets, no horizontal scroll. */
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-head .page-title{margin:16px 0 8px}
+.page-head .btn{min-height:48px;white-space:nowrap}
+.list-head{margin:20px 0 10px;font-size:19px;color:var(--primary)}
+.muted-head{color:var(--muted)}
+.trip-list{display:grid;gap:12px;margin-top:12px}
+@media(min-width:720px){.trip-list{grid-template-columns:1fr 1fr}}
+.trip-card{display:block;color:inherit}
+.trip-card .spot-body{display:flex;flex-direction:column;gap:4px}
+.trip-hero{border:2px solid var(--accent);box-shadow:0 6px 20px rgba(0,115,51,.14)}
+.trip-hero h3{font-size:23px}
+.trip-done{opacity:.72}
+.trip-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.trip-card-head h3{margin:0;min-width:0;overflow-wrap:break-word}
+.countdown-chip{flex:0 0 auto;background:#FFF1DE;color:#8A4B00}
+.trip-budget-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.trip-budget-line .progress{flex:1 1 120px;margin:6px 0}
+.over-budget{color:var(--bad);font-weight:700}
+.budget-warn{color:var(--warn);font-weight:700}
+.trip-card-foot{display:flex;align-items:center;gap:8px;min-height:32px}
+.trip-card-foot .trip-last-msg{flex:1;min-width:0;margin:0}
+.trip-card-foot .chat-badge{flex:0 0 auto}
+.avatar-stack{display:inline-flex;align-items:center;flex:0 0 auto}
+.avatar-stack>*{margin-left:-8px;border:2px solid var(--surface);border-radius:50%}
+.avatar-stack>*:first-child{margin-left:0}
+.avatar-more{background:var(--muted);color:#fff;font-size:13px}
+.promo-below{margin-top:24px}
+.promo-below .section,.promo-below .onboarding{margin:12px 0}
+.empty-state{text-align:center;padding:32px 16px}
+.empty-state h2{margin:8px 0 4px;color:var(--primary);font-size:21px}
+.empty-state p{margin:0 0 16px}
+.empty-icon{font-size:44px;line-height:1.2}
+
+/* Trip detail header + tabs */
+.trip-head{display:flex;align-items:flex-start;gap:12px}
+.trip-head .grow{flex:1;min-width:0}
+.trip-title{margin:4px 0;color:var(--primary);overflow-wrap:break-word}
+.trip-sub{margin:0}
+.avatar-stack-btn{background:none;border:none;padding:6px;min-height:44px;cursor:pointer;border-radius:999px}
+.invite-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--ok-bg);
+  border:1px solid #BFE3D2;border-radius:var(--radius);padding:12px 16px;margin:16px 0}
+.invite-row>span{flex:1 1 200px;min-width:0}
+.invite-row .btn{flex:0 0 auto}
+.budget-hero-label{margin:0}
+.budget-hero .btn-big{margin:12px 0 4px}
+.settle-balance{font-weight:700;color:var(--muted)}
+.settle-balance.pos{color:var(--ok)}
+.settle-balance.neg{color:var(--bad)}
+.category-row{padding:10px 0}
+
+/* Segmented jump links (খরচের তালিকা | হিসাব মেলান) */
+.segmented{display:flex;background:#EFE4CB;border-radius:999px;padding:4px;margin:16px 0 12px}
+.segmented>*{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;
+  border:none;background:none;border-radius:999px;font-weight:700;color:var(--muted);cursor:pointer;padding:6px 8px}
+.segmented-on{background:var(--surface);color:var(--primary);box-shadow:0 1px 4px rgba(16,69,101,.15)}
+.add-expense-btn{margin:0 0 8px}
+.day-section{margin:0 0 8px}
+
+/* Plan: collapsed add forms, moved booking/checklist/notes */
+.add-toggle{margin-top:10px}
+.add-toggle>summary{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;
+  border:1px dashed var(--accent);border-radius:999px;color:var(--accent);font-weight:700;cursor:pointer;list-style:none}
+.add-toggle>summary::-webkit-details-marker{display:none}
+.add-toggle[open]>summary{border-style:solid;background:var(--ok-bg)}
+.empty-day{margin:4px 0}
+.return-section{border-color:var(--warn)}
+.assign-select{width:auto;min-height:44px}
+.booking-amount{text-align:right}
+
+/* Members tab danger zone */
+.danger-zone{border-color:#E8B4B0;background:#FFF7F6}
+.danger-zone h2{color:var(--bad)}
+
+/* Chat */
+.chat-loading,.chat-older{text-align:center}
+.chat-solo{margin:12px 0}
+.chat-date-sep{display:flex;justify-content:center;margin:6px 0}
+.chat-date-sep span{background:#EFE4CB;color:var(--primary);font-size:13px;font-weight:700;
+  padding:2px 14px;border-radius:999px}
+.chat-act{min-width:44px;min-height:44px}
+
+/* Friends */
+.section-prominent{border:2px solid var(--brand-orange);box-shadow:0 6px 20px rgba(255,130,0,.12)}
+.section-quiet{background:#FFFDF6}
+.muted-section{opacity:.85}
+.request-card{border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin:10px 0}
+.request-actions{display:flex;gap:10px}
+.request-actions .btn{flex:1;min-height:48px}
+.friend-menu{position:relative}
+.friend-menu>summary{display:flex;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:50%;cursor:pointer;list-style:none;font-size:22px;font-weight:700;color:var(--muted)}
+.friend-menu>summary::-webkit-details-marker{display:none}
+.friend-menu-items{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:6px 0 2px}
+.username-compact{padding:14px 16px}
+.username-compact h2{font-size:17px;margin-bottom:2px}
+.username-compact .username-big{font-size:24px;text-align:left}
+.username-compact-note{margin:2px 0 10px}
+.username-note{text-align:center}
+.username-change{margin-top:12px}
+.username-change>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+
+/* Notifications */
+.notif-row{align-items:flex-start}
+.notif-unread .notif-text{font-weight:700}
+.notif-dot{display:inline-block;width:10px;height:10px;border-radius:50%;
+  background:var(--brand-orange);margin-right:8px;vertical-align:2px}
+.notif-actions{margin-top:6px}
+
+/* Intake form */
+.intake-wrap{max-width:560px}
+.intake-title{font-size:24px}
+.date-pair{display:grid;grid-template-columns:1fr;gap:0 16px}
+@media(min-width:560px){.date-pair{grid-template-columns:1fr 1fr}}
+
+/* 320px fit: nothing in the redesign may force horizontal scroll */
+@media(max-width:380px){
+  .page-head .btn{padding:10px 14px}
+  .trip-budget-line .progress{flex-basis:80px}
+  .request-actions{flex-direction:row}
+  .segmented>*{font-size:15px}
+}

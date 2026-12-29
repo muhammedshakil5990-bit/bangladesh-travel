@@ -2445,6 +2445,25 @@ export async function onRequest(context) {
              WHERE m.trip_id = t.id AND m.user_id = ?)
            ORDER BY COALESCE(t.start_date, '9999') ASC, t.created_at DESC LIMIT ? OFFSET ?`)
           .bind(user.id, user.id, user.id, user.id, user.id, limit, offset).all();
+        // Member avatars for the list cards (redesign): one extra query
+        // for the page of trips, capped display client-side.
+        if (results.length) {
+          const ids = results.map((t) => t.id);
+          const memberRows = (await db.prepare(
+            `SELECT m.trip_id, m.user_id, m.role, u.name,
+                    a.updated_at AS avatar_updated_at
+             FROM trip_members m JOIN users u ON u.id = m.user_id
+             LEFT JOIN user_avatars a ON a.user_id = u.id
+             WHERE m.trip_id IN (${ids.map(() => '?').join(',')})
+             ORDER BY m.joined_at ASC, m.rowid ASC`).bind(...ids).all()).results;
+          const byTrip = new Map(ids.map((id) => [id, []]));
+          for (const m of memberRows) {
+            m.avatar_url = avatarUrl(m.user_id, m.avatar_updated_at);
+            delete m.avatar_updated_at;
+            byTrip.get(m.trip_id)?.push(m);
+          }
+          for (const t of results) t.members = byTrip.get(t.id) || [];
+        }
         return json({ trips: results, total: total?.n ?? results.length, limit, offset });
       }
       if (method === 'POST') {

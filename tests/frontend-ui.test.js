@@ -248,7 +248,7 @@ test('mobile audit batch 2: row-crush classes in app.js', () => {
   for (const cls of ['expense-row', 'member-row', 'friend-row',
     'invite-picker-row', 'invite-link-row', 'person-row', 'settle-row',
     'transfer-row', 'booking-row', 'category-row', 'idea-row',
-    'trip-grid', 'trip-card', 'trx-line', 'trx-chip', 'row-amount',
+    'trip-list', 'trip-card', 'trx-line', 'trx-chip', 'row-amount',
     'plan-time'])
     assert.ok(app.includes(cls), 'app.js uses ' + cls);
   // Plan time field: class, not an inline flex the CSS cannot override.
