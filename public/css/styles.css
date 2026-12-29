@@ -1368,7 +1368,7 @@ body.chat-fullscreen .chat-new-btn{bottom:calc(84px + env(safe-area-inset-bottom
 
 /* No footer in app areas + trip tab bar fixed at the bottom. */
 body.no-footer .footer{display:none}
-body:has(.tabs) main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body:has(.tabs) main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:16;
   max-width:1100px;margin:0 auto;background:var(--surface);
   border-top:1px solid var(--line);
@@ -1476,7 +1476,7 @@ body.chat-fullscreen .chat-composer-area{
 .chat-send-err{color:var(--bad);font-size:14px;margin:0;padding:0 2px 8px}
 .chat-hint{display:none}
 /* Inbox: full-bleed rows, no card chrome. */
-body.no-footer main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.no-footer main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 body.chat-fullscreen main{padding-bottom:0}
 .chat-inbox{display:flex;flex-direction:column;background:none;border:none;
   border-radius:0;overflow:visible;margin:8px -16px 0}
@@ -1517,3 +1517,11 @@ body.chat-open .ai-bubble{bottom:calc(148px + env(safe-area-inset-bottom))}
   body.chat-open:not(.chat-fullscreen) main>p,
   body.chat-open:not(.chat-fullscreen) .trip-head{display:none}
 }
+
+/* Fixed tab bar clearance: scroll end + anchor jumps clear the bar. */
+html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+body.chat-fullscreen main{padding-bottom:0}
+/* Icon-only bottom tab bar (same stroke SVG style as header). */
+.tabs .tab{display:flex;align-items:center;justify-content:center;min-height:56px;color:var(--muted)}
+.tabs .tab.on{color:var(--accent)}
+.tabs .tab.on svg{stroke-width:2.4}

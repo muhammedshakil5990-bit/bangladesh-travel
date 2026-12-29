@@ -413,7 +413,7 @@ test('chat audit: minimal UI — header/inbox/empty/tabs, flex layout CSS', () =
   assert.doesNotMatch(css, /chat-wrap\{height:calc\(100dvh - (178|190|270|300)px\)/);
   assert.match(css, /body\.chat-fullscreen \.chat-composer-area\{\s*padding-bottom:env\(safe-area-inset-bottom\)\}/);
   // ভ্রমা clearance: inbox padding + lifted bubble on trip chat.
-  assert.match(css, /body\.no-footer main\{padding-bottom:calc\(96px/);
+  assert.match(css, /body\.no-footer main\{padding-bottom:calc\(120px/);
   assert.match(css, /body\.chat-open \.ai-bubble\{bottom:calc\(148px/);
   // dir=auto on message text.
   assert.match(app, /class="chat-text" dir="auto"/);

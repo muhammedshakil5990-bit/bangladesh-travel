@@ -1128,6 +1128,12 @@ function freshPrefill() {
 
 /* ---------- auth ---------- */
 const CHAT_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>';
+const TAB_ICONS = {
+  budget: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>',
+  expenses: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
+  plan: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  more: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+};
 const BELL_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
 function renderAuthArea() {
   $auth.innerHTML = me
@@ -1693,7 +1699,8 @@ async function renderTrip(id, tab) {
   /* Different trip -> summary tab; same-trip re-render keeps the tab.
      A ?tab= deep link (e.g. message খবর) wins when valid. */
   if (String(id) !== String(currentTripId)) { tripTab = 'budget'; currentTripId = id; }
-  if (['budget', 'expenses', 'plan', 'chat', 'more'].includes(tab)) tripTab = tab;
+  if (tab === 'chat') { location.hash = '#/chats/' + id; return; } /* old deep link → header chat */
+  if (['budget', 'expenses', 'plan', 'more'].includes(tab)) tripTab = tab;
   if (!tripData || String(tripData.trip.id) !== String(id))
     $app.innerHTML = skeletonHtml('ট্রিপের তথ্য আসছে…');
   let data;
@@ -1720,9 +1727,9 @@ function tripMath() {
 }
 
 function drawTrip() {
-  if (tripTab !== 'chat') stopChatPolling();
+  stopChatPolling();
   document.body.classList.remove('chat-fullscreen');
-  document.body.classList.toggle('chat-open', tripTab === 'chat');
+  document.body.classList.remove('chat-open');
   const t = tripData.trip, m = tripMath();
   const pct = m.budget ? Math.min(100, Math.round(m.spent / m.budget * 100)) : 0;
   const barClass = m.remaining < 0 ? 'over' : pct >= 80 ? 'warn' : '';
@@ -1733,7 +1740,7 @@ function drawTrip() {
       daily = `<p class="muted">দিনে আর খরচ করা যাবে প্রায় <strong class="num">${taka(Math.floor(m.remaining / daysLeft))}</strong> (${bnNum(daysLeft)} দিন বাকি)</p>`;
   }
   /* Tab values are stable hooks; only labels/order changed (redesign). */
-  const tabs = [['budget','সারাংশ'],['expenses','খরচ'],['plan','প্ল্যান'],['chat','চ্যাট'],['more','সদস্য']];
+  const tabs = [['budget','সারাংশ'],['expenses','খরচ'],['plan','প্ল্যান'],['more','সদস্য']]; /* chat lives in header */
   const members = tripData.members || [];
   const destDates = [t.destination,
     t.start_date ? bnDate(t.start_date) + (t.return_date ? ' → ' + bnDate(t.return_date) : '') : '']
@@ -1750,7 +1757,7 @@ function drawTrip() {
   <nav class="tabs" role="tablist" aria-label="ট্রিপের অংশ">${tabs.map(([k, label]) =>
     `<button class="tab ${tripTab === k ? 'on' : ''}" role="tab" data-tab="${k}"
       aria-selected="${tripTab === k}" aria-pressed="${tripTab === k}"
-      aria-label="${label}${k === 'chat' && tripData.chat_unread ? `, ${bnNum(tripData.chat_unread)}টা না-পড়া message` : ''}">${label}${k === 'chat' && tripData.chat_unread ? `<span class="chat-badge num" aria-hidden="true">${badgeLabel(tripData.chat_unread)}</span>` : ''}</button>`).join('')}</nav>`;
+      aria-label="${label}" title="${label}">${TAB_ICONS[k]}</button>`).join('')}</nav>`;
   const goTab = (tab, focusTab = true) => {
     tripTab = tab;
     const y = window.scrollY;
@@ -1765,9 +1772,7 @@ function drawTrip() {
   if (tripTab === 'budget') drawBudgetTab(body, m, pct, barClass, daily);
   else if (tripTab === 'plan') drawPlanTab(body);
   else if (tripTab === 'expenses') drawExpensesTab(body, m);
-  else if (tripTab === 'chat') drawChatTab(body, { onInvite: () => goTab('more', false) });
   else drawMoreTab(body);
-  if (tripTab !== 'chat')
   document.getElementById('inviteJump')?.addEventListener('click', () => {
     goTab('more', false);
     const section = document.getElementById('membersSection');
@@ -2018,15 +2023,7 @@ function drawChatTab(body, opts = {}) {
     return changed;
   }
   function setTabBadge(n) {
-    if (!tripData || String(tripData.trip.id) !== String(tripId)) return;
-    tripData.chat_unread = n;
-    const tab = document.querySelector('[data-tab="chat"]');
-    if (!tab) return;
-    tab.querySelector('.chat-badge')?.remove();
-    tab.setAttribute('aria-label', n
-      ? `চ্যাট, ${bnNum(n)}টা না-পড়া message` : 'চ্যাট');
-    if (n) tab.insertAdjacentHTML('beforeend',
-      `<span class="chat-badge num" aria-hidden="true">${badgeLabel(n)}</span>`);
+    if (tripData && String(tripData.trip.id) === String(tripId)) tripData.chat_unread = n;
   }
   async function markRead() {
     /* Only when loaded, visible and actually at the bottom. */
@@ -3088,28 +3085,6 @@ async function refreshUnread() {
   } catch { /* polling is best-effort; bell still works on click */ }
   if (seq !== unreadSeq || !me || me.id !== meId) return;
   updateBellBadge(); updateChatBadge();
-  /* Trip চ্যাট tab badge must not go stale while on another tab:
-     refresh just that count (throttled, identity-checked). */
-  const onTrip = location.hash.startsWith('#/trip/')
-    && tripData?.trip?.id && tripTab !== 'chat';
-  if (onTrip && Date.now() - tripBadgeCheckedAt > 30000) {
-    tripBadgeCheckedAt = Date.now();
-    const tid = tripData.trip.id, nav = navSeq;
-    try {
-      const detail = await api('/trips/' + tid);
-      if (nav !== navSeq || !tripData
-          || String(tripData.trip.id) !== String(tid)) return;
-      tripData.chat_unread = detail.chat_unread || 0;
-      const tab = document.querySelector('[data-tab="chat"]');
-      if (tab) {
-        tab.querySelector('.chat-badge')?.remove();
-        tab.setAttribute('aria-label', tripData.chat_unread
-          ? `চ্যাট, ${bnNum(tripData.chat_unread)}টা না-পড়া message` : 'চ্যাট');
-        if (tripData.chat_unread) tab.insertAdjacentHTML('beforeend',
-          `<span class="chat-badge num" aria-hidden="true">${badgeLabel(tripData.chat_unread)}</span>`);
-      }
-    } catch { /* badge refreshes on next poll / tab open */ }
-  }
 }
 function startUnreadPolling() {
   clearInterval(unreadTimer);
@@ -3692,7 +3667,7 @@ async function renderNotifications() {
     }
     if (n.type === 'message' && n.trip_id)
       return `<div class="friend-actions notif-actions">
-        <a class="btn btn-small btn-primary" href="#/trip/${esc(n.trip_id)}?tab=chat">চ্যাট খুলুন</a></div>`;
+        <a class="btn btn-small btn-primary" href="#/chats/${esc(n.trip_id)}">চ্যাট খুলুন</a></div>`;
     return '';
   };
   $app.innerHTML = `<h1 class="page-title">খবর</h1>

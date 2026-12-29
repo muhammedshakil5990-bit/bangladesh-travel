@@ -15,8 +15,8 @@ const api = fs.readFileSync(
 
 const fn = (name, next) => app.split(`function ${name}`)[1].split(next)[0];
 
-test('trip tabs: সারাংশ·খরচ·প্ল্যান·চ্যাট·সদস্য order, values unchanged', () => {
-  assert.match(app, /const tabs = \[\['budget','সারাংশ'\],\['expenses','খরচ'\],\['plan','প্ল্যান'\],\['chat','চ্যাট'\],\['more','সদস্য'\]\]/);
+test('trip tabs: সারাংশ·খরচ·প্ল্যান·সদস্য (chat header-এ) order, values unchanged', () => {
+  assert.match(app, /const tabs = \[\['budget','সারাংশ'\],\['expenses','খরচ'\],\['plan','প্ল্যান'\],\['more','সদস্য'\]\]/);
   assert.doesNotMatch(app, /\['chat','💬'/);
   assert.match(app, /role="tablist"/);
   assert.match(app, /role="tab" data-tab=/);
@@ -141,7 +141,7 @@ test('notifications: row class, unread dot, message links to trip chat', () => {
   assert.match(app, /row notif-row/);
   assert.match(app, /notif-dot/);
   assert.match(app, /n\.type === 'message' && n\.trip_id/);
-  assert.match(app, /#\/trip\/\$\{esc\(n\.trip_id\)\}\?tab=chat/);
+  assert.match(app, /#\/chats\/\$\{esc\(n\.trip_id\)\}/);
   assert.match(app, /renderTrip\(arg, query\.get\('tab'\)\)/);
 });
 
@@ -152,4 +152,11 @@ test('intake: back link, date pair, return>=start message near field', () => {
   assert.match(intake, /id="tReturnErr"/);
   assert.match(intake, /ফেরার তারিখ যাওয়ার তারিখের আগে হতে পারে না/);
   assert.match(css, /@media\(min-width:560px\)\{\.date-pair\{grid-template-columns:1fr 1fr\}\}/);
+});
+
+test('no chat tab; old ?tab=chat redirects to header chat; bar clearance', () => {
+  assert.doesNotMatch(app, /\['chat','চ্যাট'\]/);
+  assert.match(app, /tab === 'chat'.*#\/chats\//s);
+  assert.match(css, /body:has\(\.tabs\) main\{padding-bottom:calc\(120px/);
+  assert.match(css, /scroll-padding-bottom:calc\(120px/);
 });
