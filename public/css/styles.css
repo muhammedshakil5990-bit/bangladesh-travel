@@ -639,3 +639,72 @@ a.mini-spot{color:inherit;text-decoration:none}
   .ai-panel,.ai-dots i{animation:none}
   .ai-bubble{transition:none}
 }
+
+/* সব জায়গা guide redesign (2026-12-29): tidy filter panel, labelled
+   groups, equal-height cards — mobile-first, same branding. */
+.guide{margin-top:28px}
+.guide-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:12px}
+.guide-head h2{margin:0;color:var(--primary);font-size:28px;line-height:1.3}
+.guide-head p{margin:2px 0 0;font-size:15px}
+.guide-count{margin:0;flex:0 0 auto;font-weight:700;color:var(--accent);
+  background:var(--ok-bg);border-radius:999px;padding:4px 14px;font-size:15px;white-space:nowrap}
+.filter-panel{background:var(--surface);border:1px solid var(--line);
+  border-radius:20px;padding:14px 16px 10px}
+.guide-search{display:flex;align-items:center;gap:8px;background:var(--bg);
+  border:1px solid var(--line);border-radius:999px;padding:0 8px 0 16px;min-height:52px}
+.guide-search:focus-within{outline:3px solid var(--accent);outline-offset:1px}
+.guide-search input{flex:1;min-width:0;border:none;background:none;min-height:50px;
+  font-size:16px;color:var(--ink);padding:0}
+.guide-search input:focus{outline:none}
+.guide-search-clear{flex:0 0 auto;width:44px;height:44px;border:none;border-radius:50%;
+  background:none;color:var(--muted);font-size:16px;cursor:pointer}
+.filter-group{display:flex;align-items:flex-start;gap:10px;margin-top:10px}
+.filter-label{flex:0 0 52px;font-weight:700;color:var(--primary);
+  padding-top:12px;font-size:15px}
+.filter-group .chips{flex:1;min-width:0;padding:4px 28px 4px 2px}
+.filter-group .chips-wrap{padding-right:2px}
+.guide-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.sort-wrap{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--primary)}
+.sort-wrap select{width:auto;min-height:44px;border-radius:999px;padding:6px 36px 6px 14px;
+  border:1px solid var(--line);background:var(--surface);color:var(--primary);font-weight:700;cursor:pointer}
+.guide-toolbar .chip-clear{margin-left:auto}
+.guide-note{margin:10px 0 4px;color:var(--muted);font-size:14px;line-height:1.6}
+/* equal-height cards: badges pinned to the bottom edge */
+.grid{align-items:stretch;margin-top:16px}
+a.spot-card{display:flex;flex-direction:column;height:100%;
+  transition:transform .15s ease,box-shadow .15s ease}
+a.spot-card:hover{box-shadow:0 8px 24px rgba(16,69,101,.14)}
+a.spot-card:active{transform:scale(.99)}
+.spot-body{display:flex;flex-direction:column;flex:1}
+.spot-body h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;min-height:2.8em}
+.spot-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-card .budget{margin-top:4px}
+.badges{margin-top:auto;padding-top:10px;align-items:center}
+.guide-empty{grid-column:1/-1;background:var(--surface);border:1px dashed var(--line);
+  border-radius:20px;padding:36px 16px}
+.guide-empty-icon{font-size:40px;line-height:1.2}
+.guide-empty strong{color:var(--primary);font-size:19px}
+.guide-empty p{margin:4px 0 0}
+.more-wrap{margin:24px 0 4px}
+@media(max-width:640px){
+  .guide{margin-top:20px}
+  .guide-head{align-items:flex-start}
+  .guide-head h2{font-size:24px}
+  .guide-head p{font-size:14px;line-height:1.5}
+  .guide-count{font-size:13px;padding:3px 10px}
+  .filter-panel{padding:12px 12px 8px;border-radius:16px}
+  .filter-group{gap:6px;margin-top:8px}
+  .filter-label{flex-basis:44px;font-size:14px;padding-top:11px}
+  .filter-group .chips{padding:2px 24px 2px 0;gap:6px}
+  .guide-toolbar{gap:6px}
+  .sort-wrap{font-size:15px}
+  .sort-wrap select{font-size:15px;padding-left:12px}
+  .guide-toolbar .chip-clear{margin-left:0}
+  .grid{gap:10px;margin-top:12px}
+  .spot-body h3{min-height:2.8em}
+}
+@media(prefers-reduced-motion:reduce){
+  a.spot-card{transition:none}
+}

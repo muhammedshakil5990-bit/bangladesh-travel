@@ -551,10 +551,12 @@ function filteredSpots() {
   return filterGuideSpots(spots, state);
 }
 
-function chipRow(label, options, current, attr, wrap = false) {
-  return `<div class="chips ${wrap ? 'chips-wrap' : ''}" role="group" aria-label="${esc(label)}">${options.map(([v, t]) =>
+function chipRow(label, options, current, attr, wrap = false, shortLabel = '') {
+  return `<div class="filter-group">
+    <span class="filter-label" aria-hidden="true">${esc(shortLabel || label)}</span>
+    <div class="chips ${wrap ? 'chips-wrap' : ''}" role="group" aria-label="${esc(label)}">${options.map(([v, t]) =>
     `<button class="chip ${current === v ? 'on' : ''}" data-${attr}="${esc(v)}"
-      aria-pressed="${current === v}">${esc(t)}</button>`).join('')}</div>`;
+      aria-pressed="${current === v}">${esc(t)}</button>`).join('')}</div></div>`;
 }
 
 
@@ -635,25 +637,43 @@ function renderHome() {
   ${onboardingCardHtml()}
 
 
-  <section id="guide">
-    <div class="features-head"><h2>সব জায়গা</h2>
-    <p class="muted">ছাঁকনি দিয়ে নিজের মতো করে বেছে নিন। দাম আনুমানিক · শেষ যাচাই: ডিসেম্বর ২০২৬।</p></div>
-    ${chipRow('অঞ্চল', regions, state.region, 'region', true)}
-    ${chipRow('বাজেট — জনপ্রতি খরচ এই টাকার মধ্যে শুরু হলে দেখাবে', BUDGET_OPTIONS, state.budget, 'budget')}
-    ${chipRow('সময়', [['সব','সব সময়'],['এখন','এখন যাওয়ার সেরা'],['শীত','শীত'],['বর্ষা','বর্ষা']], state.season, 'season')}
-    <div class="chips">
-      <button class="chip ${state.openOnly ? 'on' : ''}" id="openOnly"
-        aria-pressed="${state.openOnly}">শুধু খোলা জায়গা</button>
-      <button class="chip" id="sortToggle" aria-label="সাজানোর ধরন বদলান">সাজানো: ${{
-        popular:'জনপ্রিয় আগে', budget:'কম খরচে আগে',
-        name:'নাম অনুযায়ী (ক–হ)' }[state.sort]} ⇅</button>
-      ${filtersActive ? '<button class="chip chip-clear" id="clearFilters">✕ সব ছাঁকনি মুছুন</button>' : ''}
+  <section id="guide" class="guide">
+    <div class="guide-head">
+      <div>
+        <h2>সব জায়গা</h2>
+        <p class="muted">নিজের মতো করে বেছে নিন · দাম আনুমানিক, শেষ যাচাই ডিসেম্বর ২০২৬</p>
+      </div>
+      <p class="guide-count num" id="count" aria-live="polite"></p>
     </div>
-    ${state.budget !== 'সব' ? '<p class="muted small">বাজেট ছাঁকনি: জনপ্রতি খরচ যেখান থেকে শুরু, সেটা বেছে নেওয়া টাকার মধ্যে হলেই জায়গাটা দেখাবে (যেমন ৳৫,০০০–৭,৫০০-এর জায়গা “৳৫ হাজারের মধ্যে”-তে আসবে)।</p>' : ''}
-    ${state.sort === 'budget' ? '<p class="muted small">“কম খরচে আগে”-তে একদিনের ট্রিপ আর রাত থাকার ট্রিপ একসাথে সাজানো — প্রতিটা কার্ডে শুরুর শহর ও সময়কাল দেখে তুলনা করুন।</p>' : ''}
-    ${state.sort === 'popular' ? '<p class="muted small">জনপ্রিয় জায়গা আগে সাজানো — বন্ধ/নিষেধাজ্ঞা থাকা জায়গা সবার শেষে।</p>' : ''}
-    ${state.openOnly ? '<p class="muted small">“শুধু খোলা” চালু — সতর্ক ও বন্ধ জায়গা এই তালিকায় নেই।</p>' : ''}
-    <p class="muted" id="count" aria-live="polite"></p>
+    <div class="filter-panel">
+      <div class="guide-search">
+        <span aria-hidden="true">🔍</span>
+        <label class="sr-only" for="qGuide">জায়গা খুঁজুন — বাংলা বা English নামে</label>
+        <input id="qGuide" type="search" placeholder="খুঁজুন — সেন্টমার্টিন / Cox Bazar"
+          value="${esc(state.q)}" autocomplete="off">
+        ${state.q ? '<button class="guide-search-clear" id="qClear" aria-label="খোঁজা মুছুন">✕</button>' : ''}
+      </div>
+      ${chipRow('অঞ্চল', regions, state.region, 'region', true, 'অঞ্চল')}
+      ${chipRow('বাজেট — জনপ্রতি খরচ এই টাকার মধ্যে শুরু হলে দেখাবে', BUDGET_OPTIONS, state.budget, 'budget', false, 'বাজেট')}
+      ${chipRow('সময়', [['সব','সব সময়'],['এখন','এখন যাওয়ার সেরা'],['শীত','শীত'],['বর্ষা','বর্ষা']], state.season, 'season', false, 'সময়')}
+      <div class="guide-toolbar">
+        <button class="chip ${state.openOnly ? 'on' : ''}" id="openOnly"
+          aria-pressed="${state.openOnly}">শুধু খোলা জায়গা</button>
+        <label class="sort-wrap"><span>সাজানো</span>
+          <select id="sortSelect" aria-label="সাজানোর ধরন">
+            <option value="popular" ${state.sort === 'popular' ? 'selected' : ''}>জনপ্রিয় আগে</option>
+            <option value="budget" ${state.sort === 'budget' ? 'selected' : ''}>কম খরচে আগে</option>
+            <option value="name" ${state.sort === 'name' ? 'selected' : ''}>নাম অনুযায়ী (ক–হ)</option>
+          </select></label>
+        ${filtersActive ? '<button class="chip chip-clear" id="clearFilters">✕ সব ছাঁকনি মুছুন</button>' : ''}
+      </div>
+      ${(() => { const notes = [
+        state.budget !== 'সব' ? 'বাজেট: জনপ্রতি শুরুর খরচ বেছে নেওয়া টাকার মধ্যে হলেই দেখাবে।' : '',
+        state.sort === 'budget' ? 'কম খরচে সাজানোতে একদিনের ও রাত থাকার ট্রিপ একসাথে — কার্ডে শহর ও সময়কাল দেখে তুলনা করুন।' : '',
+        state.sort === 'popular' ? 'জনপ্রিয় আগে — বন্ধ জায়গা সবার শেষে।' : '',
+        state.openOnly ? 'শুধু খোলা চালু — সতর্ক ও বন্ধ জায়গা বাদ।' : '',
+      ].filter(Boolean); return notes.length ? `<p class="guide-note">${notes.join(' ')}</p>` : ''; })()}
+    </div>
     <div class="grid" id="grid"></div>
     <div class="more-wrap" id="moreWrap"></div>
   </section>
@@ -715,7 +735,9 @@ function renderHome() {
       ? searchSuggestions(spots, state.q) : [];
     document.getElementById('grid').innerHTML = visible.length
       ? visible.map((s, i) => spotCard(s, i)).join('')
-      : `<div class="empty">কোনো জায়গা পাওয়া যায়নি।
+      : `<div class="empty guide-empty"><div class="guide-empty-icon" aria-hidden="true">🧭</div>
+         <strong>কোনো জায়গা পাওয়া যায়নি</strong>
+         <p class="muted">নামটা অন্যভাবে লিখে দেখুন, অথবা ছাঁকনি মুছে সব জায়গা দেখুন।</p>
          ${suggestions.length ? `<p>আপনি কি এগুলোর কোনোটা খুঁজছিলেন?</p>
            <div class="chips chips-wrap" style="justify-content:center">
            ${suggestions.map((s) => `<button class="chip" data-suggest="${esc(s.name_bn)}">${esc(s.name_bn)}</button>`).join('')}
@@ -725,8 +747,10 @@ function renderHome() {
     document.querySelectorAll('[data-suggest]').forEach((c) =>
       c.addEventListener('click', () => {
         state.q = c.dataset.suggest; state.shown = PAGE_SIZE;
-        const input = document.getElementById('q');
-        if (input) input.value = state.q;
+        for (const id of ['q', 'qGuide']) {
+          const input = document.getElementById(id);
+          if (input) input.value = state.q;
+        }
         draw();
       }));
     /* Spot cards are real <a href="#/spot/…"> links — no click handler. */
@@ -779,15 +803,23 @@ function renderHome() {
      the grid once when typing starts (not on every keystroke, which would
      yank the input away mid-typing on mobile). */
   let searchTimer = null, scrolledForSearch = false;
-  document.getElementById('q').addEventListener('input', (e) => {
+  const onSearchInput = (fromGuide) => (e) => {
     state.q = e.target.value.trim();
     state.shown = PAGE_SIZE;
     if (!state.q) scrolledForSearch = false;
+    /* Keep hero + guide search boxes showing the same text. */
+    const other = document.getElementById(fromGuide ? 'q' : 'qGuide');
+    if (other && other.value !== e.target.value) other.value = e.target.value;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       draw();
-      if (state.q && !scrolledForSearch) { scrolledForSearch = true; goGuide(); }
+      if (state.q && !scrolledForSearch && !fromGuide) { scrolledForSearch = true; goGuide(); }
     }, 250);
+  };
+  document.getElementById('q').addEventListener('input', onSearchInput(false));
+  document.getElementById('qGuide')?.addEventListener('input', onSearchInput(true));
+  document.getElementById('qClear')?.addEventListener('click', () => {
+    state.q = ''; state.shown = PAGE_SIZE; refilter('#qGuide');
   });
   document.querySelectorAll('[data-hero-budget]').forEach((c) => c.addEventListener('click', () => {
     state.budget = c.dataset.heroBudget; state.shown = PAGE_SIZE;
@@ -810,11 +842,10 @@ function renderHome() {
   document.getElementById('openOnly').addEventListener('click', () => {
     state.openOnly = !state.openOnly; state.shown = PAGE_SIZE; refilter('#openOnly');
   });
-  document.getElementById('sortToggle').addEventListener('click', () => {
-    state.sort = state.sort === 'popular' ? 'budget'
-      : state.sort === 'budget' ? 'name' : 'popular';
+  document.getElementById('sortSelect').addEventListener('change', (e) => {
+    state.sort = e.target.value;
     state.shown = PAGE_SIZE;
-    refilter('#sortToggle');
+    refilter('#sortSelect');
   });
   document.getElementById('clearFilters')?.addEventListener('click', clearAllFilters);
 }
