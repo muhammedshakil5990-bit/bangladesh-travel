@@ -93,14 +93,15 @@ const CSS = `
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font-family:"Hind Siliguri",system-ui,sans-serif;font-size:17px;line-height:1.7}
 main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
-a{color:var(--accent)}h1{color:var(--primary);margin:10px 0 2px;line-height:1.35}
+a{color:var(--accent)}h1{color:var(--primary);margin:10px 0 2px;line-height:1.35;
+font-size:clamp(26px,7vw,34px);overflow-wrap:anywhere}
 h2{color:var(--primary);font-size:21px;margin:0 0 8px}
 .muted{color:var(--muted)}.small{font-size:14px}
 .photo{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:#E9DFC8}
 .section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
 .budget{font-weight:700;color:var(--accent);font-size:24px}
 .badge{display:inline-block;font-size:14px;font-weight:700;padding:3px 12px;border-radius:999px;
-background:#E3F4EC;color:#0B6E4F}.badge.closed{background:var(--bad);color:#fff;font-size:15px;padding:5px 14px}
+background:#E3F4EC;color:#0B6E4F;max-width:100%;line-height:1.4;overflow-wrap:break-word}.badge.closed{background:var(--bad);color:#fff;font-size:15px;padding:5px 14px}
 .badge.caution{background:var(--warn-bg);color:#7A4D00;border:1px solid #E3C878}
 .closedbox{background:var(--bad-bg);border:2px solid var(--bad);color:#7A1A15;border-radius:12px;padding:14px 16px;margin:14px 0}
 .warnbox{background:var(--warn-bg);border-radius:12px;padding:12px 14px;margin:12px 0}
@@ -108,10 +109,14 @@ background:#E3F4EC;color:#0B6E4F}.badge.closed{background:var(--bad);color:#fff;
 border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .sources a{overflow-wrap:anywhere;word-break:break-word}
-footer{max-width:760px;margin:0 auto;padding:16px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+/* 44px tap targets: source/nearby/footer/inline links (batch 3 M7) */
+.sources a,.nearby a,footer a,main p a:not(.btn){display:inline-flex;
+align-items:center;min-height:44px;padding:2px 2px;vertical-align:middle}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+footer{max-width:760px;margin:0 auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.topnav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:760px;
-margin:0 auto;padding:12px 16px 0}
+.topnav{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;max-width:760px;
+margin:0 auto;padding:8px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 .topnav .brand{font-weight:700;color:var(--primary);text-decoration:none;font-size:19px}
 .topnav a{min-height:44px;display:inline-flex;align-items:center}
 .print-btn{font:inherit;font-weight:700;min-height:48px;padding:8px 20px;border-radius:999px;
@@ -124,8 +129,9 @@ body{background:#fff;font-size:13pt}
 .topnav,.print-btn,.btn,.no-print{display:none!important}
 main{max-width:none;padding:0}
 .section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
-break-inside:avoid}
-.photo{max-height:240px}
+break-inside:auto}
+h2{break-after:avoid}
+.photo{height:auto;max-height:240px;object-fit:contain;background:#fff}
 a{color:#000;text-decoration:none}
 footer{border-top:1px solid #ccc}
 @page{margin:14mm}
@@ -133,7 +139,7 @@ footer{border-top:1px solid #ccc}
 
 function head({ title, desc, canonical, image, imageAlt }) {
   return `<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}
@@ -275,7 +281,7 @@ ${(spot.sources || []).length ? section('তথ্যের সূত্র',
   '<ul class="sources">' + spot.sources.map((u) =>
     `<li class="small"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(sourceLabel(u))}</a></li>`).join('') + '</ul>') : ''}
 ${nearbySpots(spot).length ? section('আশেপাশের জায়গা (দূরত্ব অনুযায়ী)',
-  '<ul>' + nearbySpots(spot).map(({ spot: r, km, approx }) =>
+  '<ul class="nearby">' + nearbySpots(spot).map(({ spot: r, km, approx }) =>
     `<li><a href="/spot/${esc(r.id)}">${esc(r.name_bn)}</a> <span class="muted small">(${esc(r.district_bn)} · ${approx ? 'আনুমানিক ' : ''}${bnNum(km < 10 ? km.toFixed(1) : String(Math.round(km)))} কিমি${statusKind(r) === 'closed' ? ' · ⛔ বন্ধ' : statusKind(r) === 'caution' ? ' · ⚠️ সতর্ক' : ''})</span></li>`).join('') + '</ul>'
   + '<p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p>') : ''}
 <p><a class="btn" href="${esc(appUrl)}">${kind === 'closed'
@@ -362,16 +368,24 @@ ${head({
 <meta name="robots" content="noindex">
 </head>
 <body>
+<header><nav class="topnav" aria-label="প্রধান">
+<a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="118" height="54" style="display:block;object-fit:cover"></a>
+<a href="/">🧭 সব জায়গা (গাইড)</a>
+<a href="/about">আমাদের সম্পর্কে</a>
+</nav></header>
 <main>
 <h1>পাতাটা পাওয়া যায়নি</h1>
 <p>আপনি যে ঠিকানাটা খুলেছেন, সেই পাতাটা এখানে নেই — ঠিকানায় ভুল থাকতে পারে,
 অথবা পাতাটা সরিয়ে ফেলা হয়েছে। নিচের যেকোনো একটা থেকে আবার শুরু করুন:</p>
-<p><a class="btn" href="/">🧭 জায়গা খুঁজুন</a></p>
-<p><a class="btn" href="/trips">🧳 আমার ট্রিপ</a>
+<p class="btn-row"><a class="btn" href="/">🧭 জায়গা খুঁজুন</a>
+<a class="btn" href="/trips">🧳 আমার ট্রিপ</a>
 <a class="btn" href="/friends">👥 বন্ধুরা</a>
 <a class="btn" href="/login">লগইন</a></p>
 <p class="muted small">দামগুলো আনুমানিক — ${CHECKED}।</p>
 </main>
+<footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড।</p>
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>
 `);

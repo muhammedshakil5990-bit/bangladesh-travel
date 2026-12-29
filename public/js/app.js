@@ -80,6 +80,25 @@ function bookingUrl(spot, opts = {}) {
     String(Number.isInteger(rooms) && rooms >= 1 && rooms <= 30 ? rooms : 1));
   return 'https://www.booking.com/searchresults.html?' + params.toString();
 }
+/* Nearby places for the SPA spot page: same straight-line haversine
+   list as scripts/prerender.js, so both pages agree. Distance is
+   labelled আনুমানিক when either end's coordinates are approximate. */
+function nearbySpots(spot, allSpots) {
+  if (spot?.lat == null || spot?.lng == null) return [];
+  const rad = (d) => d * Math.PI / 180;
+  const km = (a, b) => {
+    const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2
+      + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat))
+      * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  };
+  return (allSpots || [])
+    .filter((s) => s.id !== spot.id && s.lat != null && s.lng != null)
+    .map((s) => ({ spot: s, km: km(spot, s),
+      approx: !!(spot.coord_approx || s.coord_approx) }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 6);
+}
 /* pure-helpers:end */
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -363,7 +382,7 @@ async function loadWeather(spot, el) {
     const label = i === 0 ? 'আজ'
       : d.toLocaleDateString('bn-BD', { weekday:'long' }) + ', ' + bnDate(date);
     const rain = data.daily.precipitation_probability_max[i];
-    return `<div class="row"><div class="grow"><strong>${esc(label)}</strong>
+    return `<div class="row weather-row"><div class="grow"><strong>${esc(label)}</strong>
       <span class="muted">${esc(wmoLabel(data.daily.weather_code[i]))}</span></div>
       <div class="num">${bnNum(Math.round(data.daily.temperature_2m_min[i]))}°–${bnNum(Math.round(data.daily.temperature_2m_max[i]))}°C
       <span class="muted small">বৃষ্টির সম্ভাবনা ${rain == null ? '—' : bnNum(rain) + '%'}</span></div></div>`;
@@ -421,14 +440,22 @@ async function loadGallery(spot, el) {
     el.querySelectorAll('.dot').forEach((d) => d.addEventListener('click', () => {
       idx = Number(d.dataset.i); render(); keepFocus(`.dot[data-i="${idx}"]`);
     }));
-    let startX = null;
+    let startX = null, startY = null;
     const g = el.querySelector('.gallery');
-    g.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive:true });
+    g.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+    }, { passive:true });
     g.addEventListener('touchend', (e) => {
       if (startX === null) return;
       const dx = e.changedTouches[0].clientX - startX;
-      if (Math.abs(dx) > 40) { idx = (idx + (dx < 0 ? 1 : -1) + photos.length) % photos.length; render(); }
-      startX = null;
+      const dy = e.changedTouches[0].clientY - startY;
+      /* Mostly-horizontal swipes only: a diagonal page scroll must
+         not change the photo (batch 3 Low). */
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        idx = (idx + (dx < 0 ? 1 : -1) + photos.length) % photos.length;
+        render();
+      }
+      startX = null; startY = null;
     }, { passive:true });
   };
   /* Show the photo we already know right away; extras join when they arrive.
@@ -615,7 +642,8 @@ function renderHome() {
       <p>ছুটি প্ল্যান-এ কোথায় যাবেন, কত খরচ, কোন সময়ে সেরা — সব এক জায়গায়।</p>
       <div class="hero-search">
         <label class="sr-only" for="q">জায়গা খুঁজুন</label>
-        <input id="q" type="search" placeholder="জায়গার নাম লিখুন — যেমন: সেন্টমার্টিন" value="${esc(state.q)}">
+        <input id="q" type="search" placeholder="${window.matchMedia?.('(max-width: 640px)').matches
+          ? 'জায়গার নাম — সেন্টমার্টিন' : 'জায়গার নাম লিখুন — যেমন: সেন্টমার্টিন'}" value="${esc(state.q)}">
       </div>
       <p class="hero-count" id="heroCount"></p>
       <div class="hero-budgets" role="group" aria-label="বাজেট — জনপ্রতি খরচ এই টাকার মধ্যে শুরু হলে দেখাবে">
@@ -651,7 +679,7 @@ function renderHome() {
         <label class="sr-only" for="qGuide">জায়গা খুঁজুন — বাংলা বা English নামে</label>
         <input id="qGuide" type="search" placeholder="খুঁজুন — সেন্টমার্টিন / Cox Bazar"
           value="${esc(state.q)}" autocomplete="off">
-        ${state.q ? '<button class="guide-search-clear" id="qClear" aria-label="খোঁজা মুছুন">✕</button>' : ''}
+        <button class="guide-search-clear" id="qClear" aria-label="খোঁজা মুছুন" ${state.q ? '' : 'hidden'}>✕</button>
       </div>
       ${chipRow('অঞ্চল', regions, state.region, 'region', true, 'অঞ্চল')}
       ${chipRow('বাজেট — জনপ্রতি খরচ এই টাকার মধ্যে শুরু হলে দেখাবে', BUDGET_OPTIONS, state.budget, 'budget', false, 'বাজেট')}
@@ -727,7 +755,7 @@ function renderHome() {
   const draw = () => {
     const list = filteredSpots();
     const visible = list.slice(0, state.shown);
-    document.getElementById('count').textContent = `${bnNum(list.length)}টি জায়গা পাওয়া গেছে`;
+    document.getElementById('count').textContent = `${bnNum(list.length)}টি জায়গা`;
     const heroCount = document.getElementById('heroCount');
     if (heroCount) heroCount.textContent = state.q
       ? `“${state.q}” — ${bnNum(list.length)}টি জায়গা পাওয়া গেছে` : '';
@@ -783,6 +811,14 @@ function renderHome() {
     refilter('#q');
   }
   draw();
+  /* A selected chip far along a scrolling row must be visible after
+     the re-render (the row's scroll position resets otherwise).
+     Scroll the row only, never the page. */
+  document.querySelectorAll('.filter-group .chip.on').forEach((chip) => {
+    const row = chip.parentElement;
+    if (row.scrollWidth > row.clientWidth)
+      row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.clientWidth) / 2;
+  });
   /* Feature-preview mini spots are real links too. */
   document.querySelector('[data-go-guide]')?.addEventListener('click', goGuide);
   document.querySelector('[data-step-guide]')?.addEventListener('click', goGuide);
@@ -810,6 +846,9 @@ function renderHome() {
     /* Keep hero + guide search boxes showing the same text. */
     const other = document.getElementById(fromGuide ? 'q' : 'qGuide');
     if (other && other.value !== e.target.value) other.value = e.target.value;
+    /* Clear (✕) appears while typing, not only after a re-render. */
+    const qClear = document.getElementById('qClear');
+    if (qClear) qClear.hidden = !e.target.value;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       draw();
@@ -920,11 +959,11 @@ async function renderSpot(id) {
   $app.innerHTML = `
   <p><a class="back-link" href="#/">← সব জায়গা</a></p>
   <div id="gallery"></div>
-  <h1 style="margin:10px 0 2px;color:var(--primary)">${esc(spot.name_bn)}</h1>
+  <h1 class="spot-title" style="margin:10px 0 2px;color:var(--primary)">${esc(spot.name_bn)}</h1>
   <p class="muted" style="margin:0">${esc(spot.district_bn)} · ${esc(spot.type_bn)}</p>
   <div class="badges">${statusBadge(spot)}${seasonBadge(spot)}</div>
   ${spot.photo_credit ? `<p class="muted small">ছবি: ${esc(spot.photo_credit)}${spot.photo_license ? ' · ' + esc(spot.photo_license) : ''} (Wikimedia Commons)</p>` : ''}
-  <p><button class="btn btn-small" id="shareSpot"><span aria-hidden="true">🔗</span> শেয়ার করার লিংক কপি করুন</button>
+  <p class="spot-actions"><button class="btn btn-small" id="shareSpot"><span aria-hidden="true">🔗</span> শেয়ার করার লিংক কপি করুন</button>
      <a class="btn btn-small" href="/spot/${esc(spot.id)}">ছাপার মতো পাতা</a></p>
   ${closed ? `<div class="closedbox" role="alert"><span aria-hidden="true">⛔</span> <strong>এই জায়গা এখন বন্ধ / নিষেধাজ্ঞা আছে</strong>
     (শেষ যাচাই: ${esc(verified)})। যাওয়ার চেষ্টা করবেন না — নিচের তথ্য নিষেধাজ্ঞা ওঠার পরের
@@ -976,11 +1015,14 @@ async function renderSpot(id) {
   </section>
 
   <section class="section"><h2><span aria-hidden="true">🚌</span> কীভাবে যাবেন (চট্টগ্রাম থেকে)</h2><p>${esc(spot.how_to_go_from_chattogram || 'জানা নেই')}</p></section>
-  <section class="section"><h2><span aria-hidden="true">🌤️</span> আবহাওয়া (সরাসরি)</h2><div id="weather"><p class="muted" role="status">আবহাওয়া আসছে…</p></div>
+  <section class="section"><h2><span aria-hidden="true">🌤️</span> আবহাওয়া (সরাসরি)</h2><div id="weather"><p class="muted" role="status">আবহাওয়া আসছে…</p>
+    <div class="skeleton skeleton-line" aria-hidden="true"></div>
+    <div class="skeleton skeleton-line" aria-hidden="true"></div>
+    <div class="skeleton skeleton-line" aria-hidden="true"></div></div>
     <p class="muted small"><span aria-hidden="true">📍</span> ${spot.coord_approx
       ? 'আনুমানিক অবস্থান (জেলা পর্যায়ে) — আবহাওয়া ও মানচিত্রের পিন আনুমানিক ধরে নিন।'
       : `অবস্থান যাচাই করা (${esc(spot.coord_source || 'Wikidata/OSM')})।`}</p>
-    ${maps ? `<p><a class="btn btn-small" target="_blank" rel="noopener" href="${esc(maps.osm)}">মানচিত্রে দেখুন (OpenStreetMap)</a>
+    ${maps ? `<p class="map-actions"><a class="btn btn-small" target="_blank" rel="noopener" href="${esc(maps.osm)}">মানচিত্রে দেখুন (OpenStreetMap)</a>
       <a class="btn btn-small" target="_blank" rel="noopener" href="${esc(maps.google)}">Google Maps-এ দেখুন</a></p>
       <p class="muted small num">অবস্থান: ${bnNum(spot.lat)}, ${bnNum(spot.lng)}${spot.coord_approx ? ' (আনুমানিক)' : ''}</p>`
       : '<p class="muted small">মানচিত্রের অবস্থান জানা নেই।</p>'}
@@ -990,6 +1032,10 @@ async function renderSpot(id) {
   ${(spot.sources || []).length ? `<section class="section"><h2>তথ্যের সূত্র</h2>
     <ul class="source-list">${spot.sources.map((u) =>
       `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(sourceName(u))}</a></li>`).join('')}</ul></section>` : ''}
+  ${nearbySpots(spot, spots).length ? `<section class="section"><h2><span aria-hidden="true">🧭</span> আশেপাশের জায়গা (দূরত্ব অনুযায়ী)</h2>
+    <ul class="nearby-list">${nearbySpots(spot, spots).map(({ spot: r, km, approx }) =>
+      `<li><a href="#/spot/${esc(r.id)}">${esc(r.name_bn)}</a> <span class="muted small">(${esc(r.district_bn)} · ${approx ? 'আনুমানিক ' : ''}${bnNum(km < 10 ? km.toFixed(1) : String(Math.round(km)))} কিমি${L.isClosed(r) ? ' · ⛔ বন্ধ' : L.isCaution(r) ? ' · ⚠️ সতর্ক' : ''})</span></li>`).join('')}</ul>
+    <p class="muted small">দূরত্ব সোজা রেখায় (রাস্তার দূরত্ব নয়)।</p></section>` : ''}
 
   ${closed
     ? `<button class="btn btn-big" disabled aria-disabled="true"><span aria-hidden="true">⛔</span> ট্রিপ বানানো যাচ্ছে না — জায়গাটা এখন বন্ধ</button>
@@ -1412,8 +1458,8 @@ async function renderTrips() {
     <div id="accountMsg"></div>
     ${onboardingCardHtml()}
     ${me.username ? '' : usernameCardHtml('trips')}
-    ${trips.length ? `<div class="grid">${trips.map((t) => `
-      <a class="card spot-card" data-trip="${esc(t.id)}" href="#/trip/${esc(t.id)}"><div class="spot-body">
+    ${trips.length ? `<div class="grid trip-grid">${trips.map((t) => `
+      <a class="card spot-card trip-card" data-trip="${esc(t.id)}" href="#/trip/${esc(t.id)}"><div class="spot-body">
         <h3>${esc(t.name)}</h3>
         <div class="spot-sub">${esc(t.destination || '')} ${t.start_date ? '· ' + esc(bnDate(t.start_date)) : ''}
           ${t.return_date ? ' → ' + esc(bnDate(t.return_date)) : ''} · হিসাবের নাম ${bnNum(t.people_count)} জন</div>
@@ -1590,9 +1636,9 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
   const catRows = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([cat, amt]) => {
     const ic = (CATEGORIES.find(([c]) => c === cat) || [,'🧾'])[1];
     const p = m.spent ? Math.round(amt / m.spent * 100) : 0;
-    return `<div class="row"><div class="cat-ic" aria-hidden="true">${ic}</div><div class="grow">${esc(cat)}
+    return `<div class="row category-row"><div class="cat-ic" aria-hidden="true">${ic}</div><div class="grow">${esc(cat)}
       <div class="progress" style="margin:4px 0"><div style="width:${p}%"></div></div></div>
-      <div class="num"><strong>${taka(amt)}</strong> <span class="muted small">${bnNum(p)}%</span></div></div>`;
+      <div class="num row-amount"><strong>${taka(amt)}</strong> <span class="muted small">${bnNum(p)}%</span></div></div>`;
   }).join('');
   const settle = L.settleCalc(tripData.people, tripData.expenses, tripData.settlements);
   const truncatedNote = tripData.truncated
@@ -1626,26 +1672,26 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
       হিসাব মেলাতে সবার সমান ভাগ ধরা হয়েছে, তাই এতে কারো কাছে পাওনা তৈরি হয়নি।</p>` : ''}
     ${settle.unattributedTotal ? `<p class="muted small">⚠️ নাম মেলেনি / মুছে ফেলা সদস্যের খরচ
       ${taka(settle.unattributedTotal)} — সবাই মিলে দিয়েছে ধরা হয়েছে, কারো কাছে পাওনা তৈরি হয়নি।</p>` : ''}
-    ${settle.rows.map((r) => `<div class="row">
+    ${settle.rows.map((r) => `<div class="row settle-row">
       ${avatarHtml((tripData.members || []).find((m) => m.user_id
         && (tripData.people || []).find((pp) => pp.id === r.id)?.user_id === m.user_id)
         || { name: r.name })}
       <div class="grow"><strong>${esc(nameOf(r.id, r.name))}</strong>
         <div class="muted small num">নিজে দিয়েছে ${taka(r.paid)}${r.settledOut ? ` · হিসাব মিলিয়ে দিয়েছে ${taka(r.settledOut)}` : ''}${r.settledIn ? ` · ফেরত পেয়েছে ${taka(r.settledIn)}` : ''}</div></div>
-      <div class="num" style="font-weight:700;color:${r.balance > 0 ? 'var(--ok)' : r.balance < 0 ? 'var(--bad)' : 'var(--muted)'}">
+      <div class="num row-amount" style="font-weight:700;color:${r.balance > 0 ? 'var(--ok)' : r.balance < 0 ? 'var(--bad)' : 'var(--muted)'}">
         ${r.balance > 0 ? 'পাবে ' + taka(r.balance) : r.balance < 0 ? 'দেবে ' + taka(-r.balance) : 'মিলে গেছে ✅'}</div></div>`).join('')}
     ${settle.transfers.length ? '<h3>কে কাকে কত দেবে</h3>' + settle.transfers.map((tr) => `
-        <div class="row"><div class="grow"><strong>${esc(nameOf(tr.fromId, tr.from))}</strong> →
+        <div class="row transfer-row"><div class="grow"><strong>${esc(nameOf(tr.fromId, tr.from))}</strong> →
         <strong>${esc(nameOf(tr.toId, tr.to))}</strong></div>
-        <div class="num"><strong>${taka(tr.amount)}</strong></div>
+        <div class="num row-amount"><strong>${taka(tr.amount)}</strong></div>
         <button class="btn btn-small" data-settle-from="${esc(tr.fromId)}"
           data-settle-to="${esc(tr.toId)}" data-settle-amount="${tr.amount}">দেওয়া হয়েছে</button></div>`).join('')
         : '<p class="muted">হিসাব মিলে গেছে ✅ — আর কাউকে কিছু দিতে হবে না।</p>'}`
       : '<div class="empty">কমপক্ষে ২ জনের হিসাবের নাম যোগ করলে হিসাব মেলানো যাবে। (আরো ট্যাব)</div>'}
     ${tripData.settlements.length ? '<h3>আগে দেওয়া হয়েছে (হিসাব থেকে বাদ দেওয়া)</h3>' + tripData.settlements.map((s) =>
-      `<div class="row"><div class="grow">${esc(nameOf(s.from_person_id, L.settlementSideLabel(s, 'from', tripData.people)))} →
+      `<div class="row transfer-row"><div class="grow">${esc(nameOf(s.from_person_id, L.settlementSideLabel(s, 'from', tripData.people)))} →
        ${esc(nameOf(s.to_person_id, L.settlementSideLabel(s, 'to', tripData.people)))}${s.identity_unresolved ? ' <span class="muted small">(পুরনো হিসাব — নাম মেলেনি)</span>' : ''}</div>
-       <div class="num">${taka(s.amount)} ✅</div></div>`).join('') : ''}
+       <div class="num row-amount">${taka(s.amount)} ✅</div></div>`).join('') : ''}
   </section>`;
   /* Inline budget edit (no native prompt): labelled field, Esc cancels. */
   const budgetForm = document.getElementById('budgetForm');
@@ -1699,14 +1745,14 @@ function drawExpensesTab(body, m) {
     <section class="section" style="margin:0 0 8px">${byDay[day].map((e) => {
       const ic = (CATEGORIES.find(([c]) => c === e.category) || [,'🧾'])[1];
       const label = e.description || e.category;
-      return `<div class="row"><div class="cat-ic" aria-hidden="true">${ic}</div>
+      return `<div class="row expense-row"><div class="cat-ic" aria-hidden="true">${ic}</div>
         <div class="grow"><strong>${esc(label)}</strong>
           <div class="muted small">${esc(e.category)} · দিয়েছেন ${esc(nameOf(e.paid_by_person_id, L.expensePayerLabel(e, tripData.people)))}${e.paid_by_unresolved ? ' (পুরনো হিসাব — নাম মেলেনি)' : ''}
           ${e.method === 'bkash' ? ' · bKash' : ''}</div>
-          ${e.bkash_trxid ? `<div class="small">TrxID: <button class="chip" data-copy="${esc(e.bkash_trxid)}"
+          ${e.bkash_trxid ? `<div class="small trx-line">TrxID: <button class="chip trx-chip" data-copy="${esc(e.bkash_trxid)}"
             aria-label="TrxID ${esc(e.bkash_trxid)} কপি করুন">${esc(e.bkash_trxid)} <span aria-hidden="true">📋</span></button></div>` : ''}
         </div>
-        <div class="num"><strong>${taka(e.amount)}</strong></div>
+        <div class="num row-amount"><strong>${taka(e.amount)}</strong></div>
         ${isTripOwner() || e.added_by_user_id === me.id || e.paid_by_user_id === me.id ? `
         <button class="btn btn-small" data-edit-exp="${esc(e.id)}"
           aria-label="${esc(label)} খরচ বদলান">বদলান</button>
@@ -1787,8 +1833,10 @@ function expenseSheet(m, existing = null, opener = null) {
     <button class="btn btn-big" id="exCancel" style="margin-top:8px">বাতিল</button>
   </div></div>`;
   document.body.appendChild(wrap);
+  document.body.classList.add('sheet-open'); // scroll-lock (M15)
   const close = () => {
     document.removeEventListener('keydown', onKey, true);
+    document.body.classList.remove('sheet-open');
     wrap.remove();
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   };
@@ -1822,7 +1870,14 @@ function expenseSheet(m, existing = null, opener = null) {
   });
   wrap.addEventListener('input', () =>
     clearIdemKey(wrap.querySelector('#exSave')), { once: true });
-  wrap.querySelector('#exAmount').focus();
+  /* Preselected chips (category/payer/method) start visible inside
+     their scrolling rows, not off-screen to the right (M15). */
+  wrap.querySelectorAll('.chip.on').forEach((chip) => {
+    const row = chip.parentElement;
+    if (row.scrollWidth > row.clientWidth)
+      row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.clientWidth) / 2;
+  });
+  wrap.querySelector('#exAmount').focus({ preventScroll: true });
   wrap.querySelector('#exSave').addEventListener('click', (e) => {
     const amount = Number(wrap.querySelector('#exAmount').value);
     if (!amount || amount <= 0) { toast('টাকার পরিমাণ দিন।'); return; }
@@ -1870,14 +1925,14 @@ function drawPlanTab(body) {
         .join('') : '<p class="muted">এখনো পরিকল্পনা যোগ হয়নি।</p>'}
       <form class="inline-form" data-add-plan="${esc(day)}">
         <label class="sr-only" for="planTime-${dayIdx}">${esc(dayLabelBn(day))} — সময়</label>
-        <input id="planTime-${dayIdx}" type="text" name="time" placeholder="সময় (সকাল ৯টা)" style="flex:0 1 130px">
+        <input id="planTime-${dayIdx}" class="plan-time" type="text" name="time" placeholder="সময় (সকাল ৯টা)">
         <label class="sr-only" for="planTitle-${dayIdx}">${esc(dayLabelBn(day))} — কী করবেন</label>
         <input id="planTitle-${dayIdx}" type="text" name="title" required placeholder="কী করবেন? কোথায় যাবেন?">
         <button class="btn btn-small btn-primary" type="submit">যোগ করুন</button>
       </form></section>`;
   }).join('')}
   <section class="section"><h2>💡 আইডিয়া — যেসব জায়গায় যেতে চাই</h2>
-    ${ideas.length ? ideas.map((p) => `<div class="row"><div class="cat-ic" aria-hidden="true">📍</div>
+    ${ideas.length ? ideas.map((p) => `<div class="row idea-row"><div class="cat-ic" aria-hidden="true">📍</div>
       <div class="grow"><strong>${esc(p.name)}</strong>${p.note ? `<div class="muted small">${esc(p.note)}</div>` : ''}</div>
       <label class="sr-only" for="assign-${esc(p.id)}">${esc(p.name)} কোন দিনে রাখবেন</label>
       <select id="assign-${esc(p.id)}" data-assign="${esc(p.id)}" style="width:auto;min-height:44px">
@@ -1938,7 +1993,7 @@ function drawMoreTab(body) {
   <section class="section" id="membersSection"><h2><span aria-hidden="true">👥</span> ট্রিপের সদস্য</h2>
     <p class="muted small">সদস্যরা অ্যাপে ঢুকে এই ট্রিপ দেখতে ও খরচ যোগ করতে পারবেন।
     বন্ধুকে ডাকলে তার 🔔 খবর-এ ডাক যাবে — সে ‘যোগ দিন’ চাপলেই সদস্য হবে।</p>
-    ${(tripData.members || []).map((m) => `<div class="row">
+    ${(tripData.members || []).map((m) => `<div class="row member-row">
       ${avatarHtml(m)}
       <div class="grow"><strong>${esc(m.name)}</strong>${m.user_id === me.id ? ' (আপনি)' : ''}
         ${m.username ? `<div class="muted small">@${esc(m.username)}</div>` : ''}</div>
@@ -1946,7 +2001,7 @@ function drawMoreTab(body) {
       ${isTripOwner() && m.role !== 'owner'
         ? `<button class="btn btn-small btn-danger" data-remove-member="${esc(m.user_id)}" data-del-label="${esc(m.name)}">বাদ দিন</button>` : ''}
     </div>`).join('') || '<p class="muted">এখনো শুধু আপনি আছেন। বন্ধুকে যোগ করলে একসাথে হিসাব রাখা যাবে।</p>'}
-    ${(tripData.pending_invites || []).map((i) => `<div class="row">
+    ${(tripData.pending_invites || []).map((i) => `<div class="row member-row">
       ${avatarHtml(i)}
       <div class="grow"><strong>${esc(i.name)}</strong>
         ${i.username ? `<div class="muted small">@${esc(i.username)}</div>` : ''}</div>
@@ -1962,7 +2017,7 @@ function drawMoreTab(body) {
       ${(tripData.invite_links || []).length
         ? `<p class="muted small">চালু ডাকার লিংক: ${bnNum(tripData.invite_links.length)}টা
              (যোগ দিয়েছে ${bnNum(tripData.invite_links.reduce((s2, l) => s2 + l.join_count, 0))} জন)</p>
-           ${tripData.invite_links.map((l) => `<div class="row"><div class="grow muted small">
+           ${tripData.invite_links.map((l) => `<div class="row invite-link-row"><div class="grow muted small">
              মেয়াদ ${esc(bnDate(String(l.expires_at).slice(0, 10)))} পর্যন্ত · ${bnNum(l.join_count)}/${bnNum(l.max_joins)} জন যোগ দিয়েছে</div>
              <button class="btn btn-small btn-danger" data-revoke-link="${esc(l.id)}">বাতিল করুন</button></div>`).join('')}`
         : ''}
@@ -1977,7 +2032,7 @@ function drawMoreTab(body) {
     <p class="muted small">শুধু খরচ ভাগের হিসাবের জন্য নাম। এখানে নাম লিখলেই কেউ
     ডাক পাবে না বা অ্যাপে ঢুকতে পারবে না — অ্যাপে যোগ দিতে উপরের সদস্য
     অংশ থেকে বন্ধুকে ডাকুন।</p>
-    ${tripData.people.length ? tripData.people.map((p) => `<div class="row">
+    ${tripData.people.length ? tripData.people.map((p) => `<div class="row person-row">
       ${avatarHtml((tripData.members || []).find((m) => m.user_id && m.user_id === p.user_id) || { name: p.name })}
       <div class="grow"><strong>${esc(displayName(p))}</strong>
         <div class="muted small">${p.user_id ? 'সদস্য — অ্যাপে ঢুকতে পারবেন' : 'শুধু হিসাবের নাম — অ্যাপে ঢুকতে পারবে না'}</div></div>
@@ -1992,12 +2047,12 @@ function drawMoreTab(body) {
   <section class="section"><h2><span aria-hidden="true">🎫</span> বুকিং</h2>
     ${tripData.bookings.length ? tripData.bookings.map((b) => {
       const due = Math.max(0, b.total - b.paid);
-      return `<div class="row"><div class="cat-ic" aria-hidden="true">${b.kind === 'হোটেল' ? '🏨' : b.kind === 'জাহাজ' ? '🚢' : '🎫'}</div>
+      return `<div class="row booking-row"><div class="cat-ic" aria-hidden="true">${b.kind === 'হোটেল' ? '🏨' : b.kind === 'জাহাজ' ? '🚢' : '🎫'}</div>
         <div class="grow"><strong>${esc(b.kind)}${b.provider ? ' · ' + esc(b.provider) : ''}</strong>
           <div class="muted small">${b.date ? esc(bnDate(b.date)) + ' · ' : ''}${esc(b.status)}
           ${b.booking_ref ? ' · বুকিং নম্বর: ' + esc(b.booking_ref) : ''}${b.seat_room ? ' · ' + esc(b.seat_room) : ''}</div>
           ${b.phone ? `<div class="small"><a class="back-link" href="tel:${esc(b.phone)}">📞 ${esc(bnNum(b.phone))}</a></div>` : ''}</div>
-        <div class="num" style="text-align:right"><strong>${due ? 'বাকি ' + taka(due) : 'পরিশোধ ✅'}</strong>
+        <div class="num row-amount" style="text-align:right"><strong>${due ? 'বাকি ' + taka(due) : 'পরিশোধ ✅'}</strong>
           <div class="muted small">মোট ${taka(b.total)}</div></div>
         ${isTripOwner() ? `<button class="btn btn-small btn-danger" data-del-booking="${esc(b.id)}" data-del-label="${esc(b.kind)}${b.provider ? ' · ' + esc(b.provider) : ''}" aria-label="${esc(b.kind)} বুকিং মুছুন"><span aria-hidden="true">🗑️</span></button>` : ''}</div>`;
     }).join('') : '<p class="muted">এখনো বুকিং যোগ হয়নি।</p>'}
@@ -2177,7 +2232,7 @@ function drawMoreTab(body) {
       picker.innerHTML = `<h3>বন্ধুকে ডাকুন</h3>
         <p class="muted small">ডাকলে বন্ধুর 🔔 খবর-এ ডাক যাবে। বন্ধুকে বলুন খবর দেখতে —
         সেখানে ‘যোগ দিন’ চাপলেই সে এই ট্রিপের সদস্য হবে।</p>
-        ${candidates.map((f) => `<label class="check-row">
+        ${candidates.map((f) => `<label class="check-row invite-picker-row">
           <input type="checkbox" class="check" data-invite-friend="${esc(f.user.id)}"
             ${pendingIds.has(f.user.id) ? 'disabled' : ''}>
           ${avatarHtml(f.user)}
@@ -2353,7 +2408,7 @@ function wireUsernameCard(rerender) {
   });
 }
 
-const friendRowHtml = (item, actions) => `<div class="row">
+const friendRowHtml = (item, actions) => `<div class="row friend-row">
   ${avatarHtml(item.user)}
   <div class="grow"><strong>${esc(item.user.name)}</strong>
     ${item.user.username ? `<div class="muted small">@${esc(item.user.username)}</div>` : ''}</div>
@@ -2485,7 +2540,7 @@ async function renderProfile() {
       <div class="profile-stats" aria-label="আপনার হিসাব">
         <a class="stat" href="#/trips"><strong class="num">${statNum(stats?.trips)}</strong><span>🧳 ট্রিপ</span></a>
         <a class="stat" href="#/friends"><strong class="num">${statNum(stats?.friends)}</strong><span>👥 বন্ধু</span></a>
-        <a class="stat" href="#/notifications"><strong class="num">${statNum(stats?.unread)}</strong><span>🔔 নতুন খবর</span></a>
+        <a class="stat" href="#/notifications"><strong class="num">${statNum(stats?.unread)}</strong><span>🔔 খবর</span></a>
       </div>
       ${stats ? '' : '<p class="muted small">হিসাব আনা যায়নি। <button type="button" class="btn btn-small" id="statsRetry">আবার চেষ্টা করুন</button></p>'}
       <div id="avatarMsg"></div>
@@ -3154,8 +3209,8 @@ function installBannerHtml() {
     <img class="install-icon" src="/icons/icon-192.png" alt="" width="52" height="52">
     <div class="grow">
       <strong>📱 ছুটি প্ল্যান অ্যাপ ইনস্টল করুন</strong>
-      <p class="muted small">ফোনের হোম স্ক্রিন থেকে এক চাপে খুলবে।
-      ইন্টারনেট না থাকলেও জায়গার গাইড দেখা যাবে। ফ্রি।</p>
+      <p class="muted small">হোম স্ক্রিন থেকে এক চাপে খুলবে।
+      অফলাইনেও গাইড দেখা যাবে। ফ্রি।</p>
     </div>
     <button type="button" class="btn btn-primary btn-small" id="installBtn">অ্যাপ ইনস্টল করুন</button>
     <button type="button" class="dismiss-btn install-dismiss" id="installDismiss"
@@ -3228,7 +3283,11 @@ function showInstallSheet() {
     </div>
   </div>`;
   document.body.appendChild(wrap);
-  const close = () => { wrap.remove(); };
+  document.body.classList.add('sheet-open');
+  const close = () => {
+    document.body.classList.remove('sheet-open');
+    wrap.remove();
+  };
   wrap.querySelector('.sheet-backdrop').addEventListener('click', close);
   document.getElementById('installSheetClose').addEventListener('click', close);
   document.addEventListener('keydown', function onKey(e) {
@@ -3345,6 +3404,33 @@ function initAiChat() {
   const input = document.getElementById('aiInput');
   const chipsBox = document.getElementById('aiChips');
 
+  /* Keyboard handling: when the on-screen keyboard opens, the visual
+     viewport shrinks but fixed positioning stays on the layout
+     viewport — the panel header could slide off the top (Android)
+     or the input hide under the keyboard (iOS). Pin the panel just
+     above the keyboard and cap its height to what is visible;
+     clear the inline size again when the keyboard closes. */
+  function fitAiPanel() {
+    const vv = window.visualViewport;
+    if (!vv || panel.hidden) {
+      panel.style.bottom = ''; panel.style.height = '';
+      return;
+    }
+    const keyboard = window.innerHeight - vv.offsetTop - vv.height;
+    if (keyboard > 60) {
+      panel.style.bottom = (keyboard + 8) + 'px';
+      panel.style.height = Math.min(640, Math.max(240, vv.height - 16)) + 'px';
+      msgs.scrollTop = msgs.scrollHeight;
+    } else {
+      panel.style.bottom = ''; panel.style.height = '';
+    }
+  }
+  window.visualViewport?.addEventListener('resize', fitAiPanel);
+  window.visualViewport?.addEventListener('scroll', fitAiPanel);
+  window.addEventListener('orientationchange', fitAiPanel);
+  input.addEventListener('focus', () => setTimeout(fitAiPanel, 300));
+  input.addEventListener('blur', () => setTimeout(fitAiPanel, 300));
+
   function addMsg(role, html) {
     const row = document.createElement('div');
     row.className = 'ai-row ' + (role.includes('user') ? 'user' : 'model');
@@ -3411,6 +3497,7 @@ function initAiChat() {
       div.querySelectorAll('[data-draft]').forEach((b) =>
         b.addEventListener('click', () => {
           panel.hidden = true; bubble.setAttribute('aria-expanded', 'false');
+          fitAiPanel();
           /* Same login-return flow as the spot page (Google included). */
           startTripFromSpot({ name: b.dataset.name,
             budgetMax: Number(b.dataset.budget) || 0 });
@@ -3427,10 +3514,12 @@ function initAiChat() {
     const open = panel.hidden;
     panel.hidden = !open;
     bubble.setAttribute('aria-expanded', String(open));
+    fitAiPanel();
     if (open) { if (!msgs.children.length) welcome(); input.focus(); }
   });
   document.getElementById('aiClose').addEventListener('click', () => {
-    panel.hidden = true; bubble.setAttribute('aria-expanded', 'false'); bubble.focus();
+    panel.hidden = true; bubble.setAttribute('aria-expanded', 'false');
+    fitAiPanel(); bubble.focus();
   });
   document.getElementById('aiNew').addEventListener('click', () => {
     aiHistory = []; welcome(); input.focus();
@@ -3438,6 +3527,7 @@ function initAiChat() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.hidden) {
       panel.hidden = true; bubble.setAttribute('aria-expanded', 'false');
+      fitAiPanel();
     }
   });
   document.getElementById('aiForm').addEventListener('submit', (e) => {

@@ -20,7 +20,7 @@ const L = require('../public/js/logic.js');
 const block = app.match(
   /\/\* pure-helpers:start[\s\S]*?\*\/([\s\S]*?)\/\* pure-helpers:end/)[1];
 const H = { ...L, isClosedSpot: L.isClosed,
-  ...new Function(block + `; return { sourceName, mapLinks, bookingUrl, bookingExampleDates };`)() };
+  ...new Function(block + `; return { sourceName, mapLinks, bookingUrl, bookingExampleDates, nearbySpots };`)() };
 
 test('search: Cox Bazar / aliases / Bangla variants match', () => {
   assert.ok(H.spotMatchesSearch(
@@ -197,4 +197,94 @@ test('আমাদের টিম: Founder/Developer credit with photos on Abou
   }
   assert.match(index, /href="\/about#team">আমাদের টিম/);
   assert.match(css, /\.team-grid\{display:grid/);
+});
+
+test('mobile audit batch 1: bubble/tabs/chips/mini-spot/scroll/print CSS', () => {
+  // Bubble above the trip tab bar; hidden while a sheet/panel is open.
+  assert.match(css, /body:has\(\.tabs\) \.ai-bubble\{bottom:calc\(72px/);
+  assert.match(css, /body:has\(\.sheet\) \.ai-bubble/);
+  assert.match(css, /body:has\(\.ai-panel:not\(\[hidden\]\)\) \.ai-bubble/);
+  // Update bar above the bubble (and above the raised trip bubble).
+  assert.match(css, /\.update-bar\{bottom:calc\(84px/);
+  assert.match(css, /body:has\(\.tabs\) \.update-bar\{bottom:calc\(144px/);
+  // Longest region chip can shrink/wrap inside the panel at 320px.
+  assert.match(css, /\.chips-wrap \.chip\{flex:0 1 auto;max-width:100%;white-space:normal/);
+  // Mini-spot price stacks under the name on mobile.
+  assert.match(css, /\.mini-spot\{flex-wrap:wrap\}/);
+  assert.match(css, /\.mini-price\{flex:1 1 100%/);
+  assert.match(css, /\.mini-price-note\{white-space:normal\}/);
+  // Tabs match the 12px mobile padding; footer clears bubble+tabs.
+  assert.match(css, /\.tabs\{margin:24px -12px -32px\}/);
+  assert.match(css, /body:has\(\.tabs\) \.footer\{padding-bottom:calc\(148px/);
+  // Jump targets clear the sticky topbar.
+  assert.match(css, /#guide,\.guide,section\[id\],\.section\[id\]\{scroll-margin-top:84px\}/);
+  // SPA print: chrome hidden, content sections kept together.
+  const print = css.split('@media print{')[1];
+  assert.ok(print, 'print CSS exists');
+  for (const sel of ['.topbar', '.ai-bubble', '.ai-panel', '.tabs', '.btn'])
+    assert.ok(print.includes(sel), 'print hides ' + sel);
+  assert.match(print, /break-inside:avoid/);
+});
+
+test('mobile audit batch 1: AI panel keyboard + SPA nearby places', () => {
+  assert.match(app, /window\.visualViewport\?\.addEventListener\('resize', fitAiPanel\)/);
+  assert.match(app, /window\.innerHeight - vv\.offsetTop - vv\.height/);
+  assert.match(app, /আশেপাশের জায়গা \(দূরত্ব অনুযায়ী\)/);
+  assert.match(app, /দূরত্ব সোজা রেখায় \(রাস্তার দূরত্ব নয়\)/);
+  // Same haversine list as the prerendered page: nearest first, 6 max,
+  // approx flag when either end's coordinates are approximate.
+  const near = H.nearbySpots(byId('nilgiri'), spots);
+  assert.equal(near.length, 6);
+  assert.equal(near[0].spot.id, 'rijuk-waterfall-19');
+  assert.ok(near.every((n, i) => i === 0 || near[i - 1].km <= n.km));
+  assert.ok(near.some((n) => n.approx), 'approx distances are flagged');
+  assert.deepEqual(H.nearbySpots({}, spots), []);
+  assert.ok(spots.every((s) => H.nearbySpots(s, spots).length === 6),
+    'every spot page gets a nearby list');
+});
+
+test('mobile audit batch 2: row-crush classes in app.js', () => {
+  // Semantic row classes the mobile two-line layout keys off.
+  for (const cls of ['expense-row', 'member-row', 'friend-row',
+    'invite-picker-row', 'invite-link-row', 'person-row', 'settle-row',
+    'transfer-row', 'booking-row', 'category-row', 'idea-row',
+    'trip-grid', 'trip-card', 'trx-line', 'trx-chip', 'row-amount',
+    'plan-time'])
+    assert.ok(app.includes(cls), 'app.js uses ' + cls);
+  // Plan time field: class, not an inline flex the CSS cannot override.
+  assert.doesNotMatch(app, /planTime-[^>]*style="flex/);
+});
+
+test('mobile audit batch 2: two-line rows, chips, forms, strip CSS', () => {
+  const mobile = css.split('mobile audit batch 2')[1].split('@media print')[0];
+  assert.ok(mobile, 'batch 2 CSS block exists');
+  assert.match(mobile, /@media\(max-width:640px\)\{/);
+  // Name/description gets the top line; amount/actions wrap below,
+  // indented under the text (44px icon/avatar + 10px gap).
+  assert.match(mobile, /\.idea-row>\.grow\{flex:1 1 calc\(100% - 56px\)\}/);
+  assert.match(mobile, /\.member-row>\.grow/);
+  assert.ok(mobile.includes('.friend-row>.friend-actions,'));
+  assert.match(mobile, /\.idea-row select\{margin-left:54px\}/);
+  assert.match(mobile, /\.transfer-row>\.grow\{flex:1 1 100%\}/);
+  assert.match(mobile, /\.invite-picker-row>\.grow\{flex:1 1 calc\(100% - 110px\);/);
+  // Row buttons (icon-only deletes included) are 44px targets.
+  assert.match(mobile, /\.row \.btn,\.friend-actions \.btn\{min-width:44px;min-height:44px\}/);
+  // Long chips / TrxID / booking refs wrap instead of overflowing.
+  assert.match(mobile, /\.role-chip\{display:inline-block;max-width:100%;white-space:normal;/);
+  assert.match(mobile, /\.trx-chip\{[^}]*overflow-wrap:anywhere/);
+  assert.match(mobile, /\.booking-row \.grow \.muted[^{]*\{overflow-wrap:anywhere\}/);
+  // Trip list: one card per line, sub-line no longer ellipsised.
+  assert.match(mobile, /\.trip-grid\{grid-template-columns:1fr\}/);
+  assert.match(mobile, /\.trip-card \.spot-sub\{white-space:normal;/);
+  // Inline forms stack deliberately; booking fields + date shrink.
+  assert.match(mobile, /\.inline-form \.plan-time\{flex:1 1 100%;min-width:0;max-width:100%\}/);
+  assert.match(mobile, /\.inline-form \.field-mini\.grow\{flex:1 1 100%;/);
+  assert.match(mobile, /\.inline-form \.btn\{flex:1 1 100%;min-height:48px\}/);
+  assert.match(mobile, /input\[type=date\]\{min-width:0;max-width:100%\}/);
+  // Member strip invite button: deliberate full-width second line.
+  assert.match(mobile, /\.member-strip>\.btn\{flex:1 1 100%;min-height:48px\}/);
+  // Username scales to the phone instead of breaking mid-name.
+  assert.match(mobile, /\.username-big\{font-size:clamp\(19px,6\.2vw,28px\)/);
+  // Desktop plan-time width preserved outside the mobile block.
+  assert.match(css, /\.inline-form \.plan-time\{flex:0 1 130px\}/);
 });

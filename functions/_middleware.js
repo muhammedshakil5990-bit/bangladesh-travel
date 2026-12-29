@@ -87,7 +87,8 @@ const MAINTENANCE_HTML = `<!doctype html>
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100svh;display:flex;align-items:center;justify-content:center;
-    background:#FCF7EC;color:#17313F;padding:24px 16px;
+    background:#FCF7EC;color:#17313F;
+    padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
     font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif}
   .card{background:#FFFFFF;border:1px solid #E7DCC4;border-radius:16px;
     max-width:440px;width:100%;padding:36px 28px;text-align:center;
@@ -97,6 +98,10 @@ const MAINTENANCE_HTML = `<!doctype html>
   h1{font-size:28px;line-height:1.35;color:#0A4D2E;margin:0 0 12px}
   p{font-size:17px;line-height:1.7;color:#5B7180;margin:0 0 10px}
   .wave{margin:20px auto 4px;display:block}
+  .retry{display:inline-flex;align-items:center;justify-content:center;
+    min-height:52px;padding:10px 26px;margin-top:14px;border-radius:999px;
+    background:#007333;color:#FFFFFF;font-weight:700;text-decoration:none}
+  .retry:focus-visible{outline:3px solid #007333;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -105,6 +110,7 @@ const MAINTENANCE_HTML = `<!doctype html>
   <h1>কাজ চলছে, একটু পরেই ফিরছি</h1>
   <p>ওয়েবসাইটটা আরও ভালো করার কাজ চলছে। আপনার অ্যাকাউন্ট আর ট্রিপের হিসাব নিরাপদেই আছে — কিছুই মুছে যাবে না।</p>
   <p>একটু পরে আবার এসে দেখুন। ধন্যবাদ!</p>
+  <p><a class="retry" href="/">আবার চেষ্টা করুন</a></p>
   <svg class="wave" width="120" height="14" viewBox="0 0 120 14" aria-hidden="true">
     <path d="M2 8c10-7 20-7 30 0s20 7 30 0 20-7 30 0 16 6 26 2" fill="none" stroke="#007333" stroke-width="3" stroke-linecap="round"/>
   </svg>

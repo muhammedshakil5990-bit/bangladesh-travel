@@ -20,8 +20,8 @@
  *   503) fails the install, keeping one consistent old version.
  */
 /* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
-const CACHE_VERSION = '95aa21c5c9';
-const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg?v=f5af0caee2","/assets/logo-wide.svg?v=546dac7030","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=0185b6e762","/js/logic.js?v=3ed7db6340","/js/app.js?v=9a07102c14","/assets/chhuti-ai.svg?v=723941aa72","/data/spots-index.json"];
+const CACHE_VERSION = '4225d409b1';
+const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg?v=f5af0caee2","/assets/logo-wide.svg?v=546dac7030","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=af96e9ef03","/js/logic.js?v=3ed7db6340","/js/app.js?v=a495a48d98","/assets/chhuti-ai.svg?v=723941aa72","/data/spots-index.json"];
 /* version-assets:end */
 const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
 const DATA_CACHE = 'chhuti-data-' + CACHE_VERSION;
