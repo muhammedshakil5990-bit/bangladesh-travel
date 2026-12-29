@@ -604,7 +604,7 @@ a.mini-spot{color:inherit;text-decoration:none}
 }
 
 /* ছুটি AI branding icon + chat polish (2026-12-29) */
-.ai-avatar{border-radius:50%;object-fit:cover;flex:0 0 auto;background:#FCF9F3}
+.ai-avatar{border-radius:50%;object-fit:contain;flex:0 0 auto;background:#FCF9F3}
 .ai-avatar-bubble{width:40px;height:40px;border:2px solid rgba(255,255,255,.85)}
 .ai-avatar-head{width:48px;height:48px;border:2px solid rgba(255,255,255,.7)}
 .ai-avatar-msg{width:32px;height:32px;margin-top:2px;border:1px solid var(--line)}
