@@ -23,20 +23,20 @@ test('search: সাজেক / সেন্টমার্টিন / রাঙ
   assert.ok(rangamati.length >= 3 && rangamati.length <= 8,
     `রাঙামাটি -> ${rangamati.length}`);
   assert.ok(rangamati.every((s) =>
-    L.normalizeSearch(s.district + s.name_bn).includes(L.normalizeSearch('রাঙামাটি'))));
+    L.normalizeSearchText(L.spotSearchFields(s).join(' ')).includes(L.normalizeSearchText('রাঙামাটি'))));
 
   const cox = L.searchSpots(spots, 'কক্সবাজার');
   assert.ok(cox.length >= 5 && cox.length <= 12, `কক্সবাজার -> ${cox.length}`);
   assert.ok(cox.every((s) =>
-    L.normalizeSearch(s.district + s.name_bn).includes(L.normalizeSearch('কক্সবাজার'))));
+    L.normalizeSearchText(L.spotSearchFields(s).join(' ')).includes(L.normalizeSearchText('কক্সবাজার'))));
 });
 
 test('search: ঝর্ণা finds waterfalls via type/name', () => {
   const falls = L.searchSpots(spots, 'ঝর্ণা');
   assert.ok(falls.length > 0, 'ঝর্ণা must find waterfalls');
   assert.ok(falls.every((s) =>
-    L.normalizeSearch([s.name_bn, s.name_en, s.district, s.type].join(' '))
-      .includes(L.normalizeSearch('ঝর্ণা'))));
+    L.normalizeSearchText(L.spotSearchFields(s).join(' '))
+      .includes(L.normalizeSearchText('ঝর্ণা'))));
 });
 
 test('search: region_group mega-string is not searched', () => {
@@ -48,26 +48,85 @@ test('search: region_group mega-string is not searched', () => {
 /* ---------- filters / data rules ---------- */
 const base = { q: '', region: 'সব', budget: 'সব', season: 'সব', openOnly: false, sort: 'budget' };
 
+/* ---------- status enum: fail-closed (Batch A root fix) ----------
+   Original bug: free-text status parsed 4 ways, unknown defaulted to
+   OPEN — data edited to plain 'restricted' would promote a banned
+   place as go-now in recommendations/prerender while cards said closed. */
+test('status: enum counts in data are open 68 / closed 13 / caution 3', () => {
+  const counts = { open: 0, closed: 0, caution: 0 };
+  for (const s of spots) { L.validateSpotStatus(s); counts[s.status]++; }
+  assert.deepEqual(counts, { open: 68, closed: 13, caution: 3 });
+  assert.ok(spots.every((s) => !('status_dec_2026' in s)
+    && !('status_display_bn' in s)), 'legacy fields removed');
+});
+
+test('status: restricted-alone / missing / mistyped is CLOSED, never open', () => {
+  for (const bad of [{ status: 'restricted' }, { status: 'closed/restricted' },
+    { status: 'open (verify before going)' }, { status: 'opem' },
+    { status: '' }, {}, null, undefined]) {
+    assert.equal(L.statusKind(bad), 'closed', JSON.stringify(bad));
+    assert.equal(L.isClosed(bad), true);
+    assert.equal(L.isOpen(bad), false);
+  }
+  assert.equal(L.statusKind({ status: 'open' }), 'open');
+  assert.equal(L.statusKind({ status: 'caution' }), 'caution');
+  // Recommendations/filter must not promote an unknown-status spot.
+  const fake = { id: 'fake', name_bn: 'ভুয়া', name_en: 'Fake', district: 'x',
+    type: 'x', status: 'restricted', budget_min_bdt: 100, budget_max_bdt: 200,
+    best_months: [12], region_group: 'সব' };
+  const rec = L.recommend([fake, ...spots], 12);
+  assert.ok(![...rec.nowBest, ...rec.cheapest].some((s) => s.id === 'fake'));
+  const openOnly = L.filterGuideSpots([fake], { ...base, openOnly: true }, 12);
+  assert.equal(openOnly.length, 0);
+});
+
+test('status: validation throws on unknown/missing (build error)', () => {
+  assert.throws(() => L.validateSpotStatus({ id: 'x', status: 'restricted',
+    status_checked_at: '2026-12' }), /status must be/);
+  assert.throws(() => L.validateSpotStatus({ id: 'x',
+    status_checked_at: '2026-12' }), /status must be/);
+  assert.throws(() => L.validateSpotStatus({ id: 'x', status: 'open' }),
+    /status_checked_at/);
+  assert.equal(L.validateSpotStatus({ id: 'x', status: 'open',
+    status_checked_at: '2026-12' }), 'open');
+  assert.equal(L.statusCheckedLabelBn({ status_checked_at: '2026-12' }),
+    'ডিসেম্বর ২০২৬');
+  assert.equal(L.statusCheckedLabelBn({}), null);
+});
+
+test('shared logic: generated ESM copy for API has not drifted', () => {
+  const { buildEsm, SRC, OUT } = require('../scripts/generate-logic-esm.js');
+  const expected = buildEsm(fs.readFileSync(SRC, 'utf8'));
+  assert.equal(fs.readFileSync(OUT, 'utf8'), expected,
+    'run node scripts/generate-logic-esm.js');
+});
+
+test('imgUrl: comma-safe single implementation', () => {
+  const u = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Foo,_Bar.jpg/960px-Foo,_Bar.jpg';
+  assert.ok(!L.imgUrl(u, 330).includes(','));
+  assert.match(L.imgUrl(u, 330), /330px-Foo%2C_Bar\.jpg$/);
+  assert.ok(!L.imgSrcset(u, [330, 500]).split(', ').some((p) => !/ \d+w$/.test(p)));
+});
+
 test('শুধু খোলা = open only (caution and closed excluded)', () => {
-  const list = L.filterSpots(spots, { ...base, openOnly: true }, 12);
+  const list = L.filterGuideSpots(spots, { ...base, openOnly: true }, 12);
   assert.ok(list.length > 0);
   assert.ok(list.every((s) => L.statusKind(s) === 'open'));
 });
 
-test('budget filter uses budget_min, boundaries do not overlap, null excluded', () => {
-  const cheap = L.filterSpots(spots, { ...base, budget: 'কম' }, 12);
-  const mid = L.filterSpots(spots, { ...base, budget: 'মাঝারি' }, 12);
-  const high = L.filterSpots(spots, { ...base, budget: 'বেশি' }, 12);
-  assert.ok(cheap.every((s) => s.budget_min_bdt != null && s.budget_min_bdt <= 2000));
-  assert.ok(mid.every((s) => s.budget_min_bdt > 2000 && s.budget_min_bdt <= 5000));
-  assert.ok(high.every((s) => s.budget_min_bdt > 5000));
-  const ids = new Set([...cheap, ...mid, ...high].map((s) => s.id));
-  assert.equal(ids.size, cheap.length + mid.length + high.length, 'no overlap');
-  assert.ok(!ids.has('chhera-dwip-28'), 'null budget in no budget bucket');
+test('budget filter: within-amount semantics, null excluded', () => {
+  const within2k = L.filterGuideSpots(spots, { ...base, budget: '2000' }, 12);
+  const within5k = L.filterGuideSpots(spots, { ...base, budget: '5000' }, 12);
+  assert.ok(within2k.every((s) => s.budget_min_bdt != null && s.budget_min_bdt <= 2000));
+  assert.ok(within5k.every((s) => s.budget_min_bdt != null && s.budget_min_bdt <= 5000));
+  assert.ok(within5k.some((s) => s.id === 'sajek-valley-39'),
+    'Sajek 5000-7500 inside 5000 budget');
+  assert.ok(!within5k.some((s) => s.id === 'chhera-dwip-28'),
+    'null budget excluded, never 0');
 });
 
 test('cheapest sort: null budget (Chhera Dwip) is last, never ৳0 first', () => {
-  const list = L.filterSpots(spots, base, 12);
+  const list = L.filterGuideSpots(spots, base, 12);
   assert.ok(list[0].budget_min_bdt > 0);
   const chhera = list.findIndex((s) => s.id === 'chhera-dwip-28');
   assert.ok(chhera > 0);

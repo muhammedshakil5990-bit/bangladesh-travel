@@ -11,6 +11,12 @@ const $app = document.getElementById('app');
 const $auth = document.getElementById('authArea');
 /* Pure search/filter/settle logic (public/js/logic.js, Node-tested). */
 const L = window.TravelLogic;
+/* Shared pure logic lives in logic.js only (status/search/filter/img):
+   the app must not re-implement it — divergent copies are how a closed
+   place once read as open in one view and closed in another. */
+const { BUDGET_OPTIONS, filterGuideSpots, searchSuggestions,
+  durationLabel, budgetBasis, dhakaEstimate,
+  imgUrl, imgSrcset, photoKey } = L;
 const MONTHS_BN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const CATEGORIES = [['টিকিট','🎫'],['হোটেল','🏨'],['খাবার','🍛'],['যাতায়াত','🚌'],['কেনাকাটা','🛍️'],['অন্যান্য','🧾']];
 const DAY_NAMES = ['First Day','Second Day','Third Day','Fourth Day','Fifth Day','Sixth Day','Seventh Day'];
@@ -26,219 +32,6 @@ const state = { q:'', region:'সব', budget:'সব', season:'সব', openOnl
 
 /* pure-helpers:start — no DOM/fetch here; tests/frontend-ui.test.js
    extracts this block and unit-tests it directly. */
-/* Budget chips mean "within this amount": a spot is included when its
-   per-person budget STARTS at or below the amount (budget_min <= amount),
-   so Sajek (৳5,000–7,500) appears under "৳৫ হাজারের মধ্যে". */
-const BUDGET_OPTIONS = [['সব','সব বাজেট'],['2000','৳২ হাজারের মধ্যে'],
-  ['5000','৳৫ হাজারের মধ্যে'],['10000','৳১০ হাজারের মধ্যে']];
-function isClosedSpot(spot) {
-  return /closed|restricted/i.test(String(spot?.status_dec_2026 || spot?.status || ''));
-}
-function isCautionSpot(spot) {
-  return /caution|uncertain/i.test(String(spot?.status_dec_2026 || spot?.status || ''));
-}
-/* Search normalisation: case, spaces, apostrophes/punctuation, Bangla
-   digits and common Bangla spelling variants (রাঙ্গামাটি/রাঙামাটি,
-   ঝরনা/ঝর্ণা/জলপ্রপাত, য়/ড়/ঢ় composed vs decomposed) all fold together. */
-function normalizeSearchText(s) {
-  return String(s ?? '').toLowerCase()
-    .replace(/[০-৯]/g, (d) => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)])
-    .replace(/\u09df/g, '\u09af\u09bc').replace(/\u09dc/g, '\u09a1\u09bc').replace(/\u09dd/g, '\u09a2\u09bc')
-    .replace(/ঙ্গ/g, 'ঙ')
-    .replace(/ঝরনা/g, 'ঝর্ণা').replace(/জলপ্রপাত/g, 'ঝর্ণা')
-    .replace(/[\s\-_·,()\/'’‘`."“”]+/g, '');
-}
-function spotAliases(spot) {
-  const raw = spot?.aliases || spot?.search_aliases || [];
-  if (Array.isArray(raw)) return raw.filter(Boolean).map(String);
-  return String(raw).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
-}
-function spotSearchFields(spot) {
-  return [spot?.name_bn, spot?.name_en, spot?.district, spot?.type,
-    ...spotAliases(spot)].filter(Boolean);
-}
-/* Token match: every typed word must appear in the spot's fields, so
-   "Cox Bazar" matches "Cox's Bazar" and "saint martin" matches too.
-   region_group is deliberately NOT searched (its mega-string made one
-   query return 24 spots). */
-function spotMatchesSearch(spot, q) {
-  const tokens = String(q || '').trim().split(/\s+/)
-    .map(normalizeSearchText).filter(Boolean);
-  if (!tokens.length) return true;
-  const hay = normalizeSearchText(spotSearchFields(spot).join(' '));
-  return tokens.every((t) => hay.includes(t)
-    || (t.length > 3 && t.endsWith('s') && hay.includes(t.slice(0, -1))));
-}
-function editDistance(a, b) {
-  const x = [...a], y = [...b];
-  const dp = Array.from({ length: x.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= y.length; j++) dp[0][j] = j;
-  for (let i = 1; i <= x.length; i++)
-    for (let j = 1; j <= y.length; j++)
-      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
-  return dp[x.length][y.length];
-}
-/* "Did you mean" for a no-result search: prefix/substring/edit-distance
-   similarity against name/district/aliases, best first. */
-function searchSuggestions(spots, q, limit = 3) {
-  const needle = normalizeSearchText(q);
-  if (needle.length < 2) return [];
-  return (spots || []).map((spot) => {
-    let best = 0;
-    for (const field of [spot?.name_bn, spot?.name_en, spot?.district,
-      ...spotAliases(spot)]) {
-      const f = normalizeSearchText(field);
-      if (!f) continue;
-      let score = 0;
-      if (f.startsWith(needle) || needle.startsWith(f)) score = 0.92;
-      else if (f.includes(needle) || needle.includes(f)) score = 0.82;
-      else {
-        const head = f.slice(0, Math.min(f.length, needle.length + 2));
-        score = 1 - editDistance(needle, head)
-          / Math.max(needle.length, head.length);
-      }
-      if (score > best) best = score;
-    }
-    return { spot, score: best };
-  }).filter((x) => x.score >= 0.55)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit).map((x) => x.spot);
-}
-function budgetWithin(spot, amount) {
-  if (amount == null || amount === '' || amount === 'সব') return true;
-  const n = Number(amount);
-  if (!Number.isFinite(n)) return true;
-  return spot?.budget_min_bdt != null && spot.budget_min_bdt <= n;
-}
-const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
-const bnDigits = (s) => String(s).replace(/\d/g, (d) => BN_DIGITS[d]);
-/* Trip length, only from data: a dedicated field if the data worker adds
-   one (duration_label/duration/nights/days), else parsed from the
-   existing budget text ("২ দিন ১ রাত", "১ রাত", "হাফ-ডে"…). Null = the
-   card/detail must say জানা নেই instead of inventing a length. */
-function durationLabel(spot) {
-  const direct = spot?.duration_label || spot?.trip_duration
-    || spot?.duration || spot?.stay_duration;
-  if (direct) return String(direct);
-  const nights = spot?.nights ?? spot?.night_count;
-  const days = spot?.days ?? spot?.day_count;
-  if (nights != null || days != null) {
-    const parts = [];
-    if (days) parts.push(bnDigits(days) + ' দিন');
-    if (nights) parts.push(bnDigits(nights) + ' রাত');
-    return parts.length ? parts.join(' ') : 'একদিনের ট্রিপ';
-  }
-  const text = String(spot?.budget_basis_bn || spot?.est_budget_per_person_bdt || spot?.budget_note || '');
-  let m = text.match(/([০-৯\d]+)\s*দিন\s*([০-৯\d]+)\s*রাত/);
-  if (m) return `${m[1]} দিন ${m[2]} রাত`;
-  /* "ঢাকা থেকে দিনের ট্রিপ … (ঢাকায় ১ রাতসহ আলাদা হিসাব)": the day
-     trip is the headline budget when it is mentioned first. */
-  const dayTripAt = text.search(/হাফ[- ]?ডে|একদিন|দিনের ট্রিপ/);
-  const nightAt = text.search(/রাত/);
-  if (dayTripAt !== -1 && (nightAt === -1 || dayTripAt < nightAt))
-    return /হাফ[- ]?ডে/.test(text.slice(dayTripAt, dayTripAt + 8))
-      ? 'হাফ-ডে' : 'একদিনের ট্রিপ';
-  m = text.match(/([০-৯\d]+)\s*[–-]\s*([০-৯\d]+)\s*রাত/);
-  if (m) return `${m[1]}–${m[2]} রাত`;
-  m = text.match(/([০-৯\d]+)\s*রাত/);
-  if (m) return `${m[1]} রাত`;
-  m = text.match(/([০-৯\d]+)\s*[–-]\s*([০-৯\d]+)\s*দিন/);
-  if (m) return `${m[1]}–${m[2]} দিন`;
-  if (/হাফ[- ]?ডে/.test(text)) return 'হাফ-ডে';
-  if (/একদিন|দিনের ট্রিপ|একই দিন/.test(text)) return 'একদিনের ট্রিপ';
-  return null;
-}
-/* What the per-person budget is based on. City comes from a dedicated
-   field if present, else from the existing budget/how-to-go text
-   (detail pages are explicitly "চট্টগ্রাম থেকে"); add-on budgets
-   ("রাজশাহী ট্রিপের সাথে যোগ করলে বাড়তি…") say so. When neither is in
-   the data the card shows জানা নেই — no invented starting city. */
-function budgetBasis(spot) {
-  const fromField = spot?.budget_from_city || spot?.from_city
-    || spot?.start_city || spot?.base_city;
-  const text = String(spot?.est_budget_per_person_bdt || '');
-  let city = null, note = null;
-  if (fromField)
-    city = /chattogram|চট্টগ্রাম/i.test(fromField) ? 'চট্টগ্রাম'
-      : /dhaka|ঢাকা/i.test(fromField) ? 'ঢাকা' : String(fromField);
-  else if (/ট্রিপের সাথে যোগ|যোগ করলে বাড়তি/.test(text)
-    && !/^ঢাকা থেকে/.test(text.trim()))
-    note = 'অন্য ট্রিপের সাথে যোগ করলে বাড়তি খরচ';
-  else if (/^ঢাকা থেকে/.test(text.trim())) city = 'ঢাকা';
-  else if (spot?.budget_basis_bn?.includes('চট্টগ্রাম থেকে')) city = 'চট্টগ্রাম';
-  else if (spot?.how_to_go_from_chattogram || text) city = 'চট্টগ্রাম';
-  return { city, note, duration: durationLabel(spot) };
-}
-function dhakaEstimate(spot) {
-  const v = spot?.budget_from_dhaka || spot?.dhaka_estimate
-    || spot?.from_dhaka || spot?.dhaka_budget;
-  return v ? String(v) : null;
-}
-/* Default homepage order: headline destinations first (ordering only,
-   no data change). Closed spots are never promoted as go-now: in the
-   popular order they sit after every open/caution spot, popular closed
-   ones first among themselves. */
-const POPULAR_IDS = ['saint-martin-island-27',
-  'cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20', 'kuakata-sea-beach-60',
-  'jaflong-44', 'sundarbans-deep-cruise-kotka-kochikhali-hiron-point-65',
-  'rangamati-hanging-bridge-36', 'kaptai-lake-35',
-  'srimangal-sreemangal-tea-gardens-lawachara-48', 'tanguar-haor-51',
-  'nilachal-1', 'meghla-parjatan-complex-4', 'alutila-cave-40',
-  'risang-waterfall-41', 'himchari-21', 'inani-beach-22', 'marine-drive-24',
-  'patenga-sea-beach-29', 'chandranath-hill-temple-33',
-  'sitakunda-eco-park-suptadhara-sahasradhara-34', 'bholaganj-sada-pathor-54',
-  'ratargul-swamp-forest-46', 'lalakhal-47', 'bichanakandi-bisnakandi-45',
-  'sylhet-city-hazrat-shahjalal-mazar-malnichhara-tea-estate-53',
-  'madhabkunda-waterfall-49', 'sonargaon-and-panam-city-58',
-  'dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57',
-  'mainamati-shalban-vihara-and-museum-59',
-  'sundarbans-day-trip-karamjal-harbaria-66',
-  'sixty-dome-mosque-shat-gambuj-bagerhat-67', 'paharpur-somapura-mahavihara-73',
-  'rajshahi-city-padma-river-bank-varendra-museum-75',
-  'birishiri-susang-durgapur-netrokona-55', 'nikli-haor-64',
-  'marayan-tong-miringcha-mirinja-range-16', 'alikadam-15',
-  'shuvolong-waterfall-37', 'sajek-valley-39', 'nilgiri',
-  'keokradong-8', 'nafakhum-waterfall-11', 'boga-lake-7'];
-function popularRank(spot) {
-  const i = POPULAR_IDS.indexOf(spot?.id);
-  return i === -1 ? 999 : i;
-}
-function sortGuideSpots(list, sort) {
-  const byBudget = (a, b) => {
-    const am = a.budget_min_bdt, bm = b.budget_min_bdt;
-    if (am == null && bm == null) return popularRank(a) - popularRank(b);
-    if (am == null) return 1;   // unknown budget last, never "cheapest"
-    if (bm == null) return -1;
-    return am - bm || popularRank(a) - popularRank(b);
-  };
-  const tier = (s) => (isClosedSpot(s) ? 2 : isCautionSpot(s) ? 1 : 0);
-  return [...list].sort((a, b) => {
-    if (sort === 'budget') return byBudget(a, b);
-    if (sort === 'name') return a.name_bn.localeCompare(b.name_bn, 'bn');
-    return tier(a) - tier(b) || popularRank(a) - popularRank(b)
-      || byBudget(a, b);
-  });
-}
-function filterGuideSpots(spots, state, curMonth) {
-  const cur = curMonth || (new Date().getMonth() + 1);
-  const list = (spots || []).filter((s) => {
-    if (state.region && state.region !== 'সব' && s.region_group !== state.region)
-      return false;
-    if (state.openOnly && (isClosedSpot(s) || isCautionSpot(s))) return false;
-    if (!budgetWithin(s, state.budget)) return false;
-    /* "এখন যাওয়ার সেরা" never promotes closed/caution spots. */
-    if (state.season === 'এখন' && !(s.best_months?.includes(cur)
-      && !isClosedSpot(s) && !isCautionSpot(s))) return false;
-    if (state.season === 'শীত' && !s.best_months?.some((m) => [11, 12, 1, 2].includes(m)))
-      return false;
-    if (state.season === 'বর্ষা' && !s.best_months?.some((m) => [6, 7, 8, 9].includes(m)))
-      return false;
-    if (state.q && !spotMatchesSearch(s, state.q)) return false;
-    return true;
-  });
-  return sortGuideSpots(list, state.sort);
-}
 /* Bangla display for district/type values that still carry English in
    the data (data worker owns the data; this only fixes the label). */
 const PLACE_BN = { Sylhet:'সিলেট', Gowainghat:'গোয়াইনঘাট',
@@ -367,41 +160,6 @@ async function fetchWithTimeout(url, ms = 8000) {
   try { return await fetch(url, { signal: ctrl.signal }); }
   finally { clearTimeout(timer); }
 }
-
-/* ---------- images: right-size Wikimedia thumbs per context ----------
-   Only standard thumb widths work (250/330/500/960/1280); e.g. 400/800
-   return HTTP 400, which is what broke the Sixty Dome Mosque card.
-   Contexts: mini 250px, card 500px, gallery/detail 960px, hero srcset. */
-function imgUrl(url, width) {
-  if (!url) return '';
-  /* A literal comma in a filename breaks srcset parsing (the candidate
-     URL is truncated at the comma -> 404 -> broken card). */
-  url = url.replace(/,/g, '%2C');
-  // utm_* tracking params fragment the image cache; never ship them.
-  url = url.replace(/([?&])utm_[^=&#]+=[^&#]*&?/g, '$1').replace(/[?&]$/, '');
-  // thumb.wikimedia.org/.../thumb/a/ab/File.jpg/960px-File.jpg -> swap width
-  if (/^https:\/\/thumb\.wikimedia\.org\//.test(url))
-    return url.replace(/\/\d+px-([^/?#]+)(?=[?#]|$)/, `/${width}px-$1`);
-  // commons.wikimedia.org/wiki/Special:FilePath/File.jpg?width=960
-  if (/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(url))
-    return /[?&]width=\d+/.test(url)
-      ? url.replace(/([?&]width=)\d+/, `$1${width}`)
-      : url + (url.includes('?') ? '&' : '?') + 'width=' + width;
-  // upload.wikimedia.org/wikipedia/commons/a/ab/File.jpg (full-size original)
-  // -> build the equivalent thumb URL instead of shipping the original.
-  const up = url.match(/^https:\/\/upload\.wikimedia\.org\/(wikipedia\/[^/]+)\/([0-9a-f]\/[0-9a-f]{2})\/([^/?#]+)$/);
-  if (up && !/\.svg$/i.test(up[3]))
-    return `https://thumb.wikimedia.org/${up[1]}/thumb/${up[2]}/${up[3]}/${width}px-${up[3]}`;
-  return url; // non-Wikimedia photo: leave as-is
-}
-function imgSrcset(url, widths) {
-  const parts = widths.map((w) => `${imgUrl(url, w)} ${w}w`);
-  // Only useful if rewriting actually produced different URLs.
-  return new Set(widths.map((w) => imgUrl(url, w))).size > 1 ? parts.join(', ') : '';
-}
-/* Identity of a photo ignoring thumb width, for gallery de-duplication. */
-const photoKey = (url) => String(url || '')
-  .replace(/\/\d+px-/, '/').replace(/([?&])width=\d+&?/, '$1').replace(/[?&]$/, '');
 
 /* Broken image -> honest placeholder (never a fake/stock photo).
    Capture phase: error events on <img> do not bubble. */
@@ -741,12 +499,13 @@ async function loadGallery(spot, el) {
 /* H11: closed/caution badges are large, AA-contrast (see styles.css) and
    dated, so nobody mistakes a banned spot for an open one. */
 function statusBadge(spot) {
-  const kind = isClosedSpot(spot) ? 'closed'
-    : isCautionSpot(spot) ? 'caution' : 'open';
+  const kind = L.statusKind(spot);
+  const checked = L.statusCheckedLabelBn(spot);
+  const checkedNote = checked ? ` · শেষ যাচাই: ${checked}` : ' · শেষ যাচাই জানা নেই';
   if (kind === 'closed')
-    return `<span class="badge closed"><span aria-hidden="true">⛔</span> ${esc(spot.status_display_bn || 'বন্ধ / নিষেধাজ্ঞা')} · শেষ যাচাই: ডিসেম্বর ২০২৬</span>`;
+    return `<span class="badge closed"><span aria-hidden="true">⛔</span> ${esc(L.statusLabelBn(spot))}${checkedNote}</span>`;
   if (kind === 'caution')
-    return `<span class="badge caution"><span aria-hidden="true">⚠️</span> ${esc(spot.status_display_bn || 'সতর্ক — যাওয়ার আগে যাচাই করুন')} · শেষ যাচাই: ডিসেম্বর ২০২৬</span>`;
+    return `<span class="badge caution"><span aria-hidden="true">⚠️</span> ${esc(L.statusLabelBn(spot))}${checkedNote}</span>`;
   return '<span class="badge">খোলা</span>';
 }
 /* H12: every price is labelled an estimate with its check date; an
@@ -765,11 +524,11 @@ function seasonBadge(spot) {
   /* Closed/restricted (and caution) spots never get an "এখন ভালো সময়"
      badge — that would read as "go now". */
   const nowGood = spot.best_months?.includes(cur)
-    && !isClosedSpot(spot) && !isCautionSpot(spot);
-  const seasonPrefix = isClosedSpot(spot) ? 'খোলা থাকলে সেরা: ' : 'সেরা: ';
+    && !L.isClosed(spot) && !L.isCaution(spot);
+  const seasonPrefix = L.isClosed(spot) ? 'খোলা থাকলে সেরা: ' : 'সেরা: ';
   const label = spot.best_months?.length
     ? seasonPrefix + MONTHS_BN[spot.best_months[0] - 1] + (spot.best_months.length > 1 ? '–' + MONTHS_BN[spot.best_months[spot.best_months.length - 1] - 1] : '')
-    : (isClosedSpot(spot) ? 'খোলা থাকলে সেরা সময়: ' : 'সেরা সময়: ')
+    : (L.isClosed(spot) ? 'খোলা থাকলে সেরা সময়: ' : 'সেরা সময়: ')
       + (spot.best_season || '—');
   return `<span class="badge season">${esc(label)}</span>` + (nowGood ? '<span class="badge now">এখন ভালো সময়</span>' : '');
 }
@@ -777,7 +536,7 @@ function seasonBadge(spot) {
    basis/duration is labelled জানা নেই, never invented. */
 function budgetBasisLine(spot) {
   if (spot.budget_min_bdt == null)
-    return 'বাজেট জানা নেই' + (isClosedSpot(spot) ? ' — বন্ধ থাকায় হিসাব ধরা হয়নি' : '');
+    return 'বাজেট জানা নেই' + (L.isClosed(spot) ? ' — বন্ধ থাকায় হিসাব ধরা হয়নি' : '');
   const basis = budgetBasis(spot);
   const from = basis.note || (basis.city
     ? basis.city + ' থেকে' : 'শুরুর শহর জানা নেই');
@@ -824,7 +583,7 @@ function miniSpot(spot) {
       width="64" height="48" loading="lazy" decoding="async">` : '<span class="mini-no-photo" aria-hidden="true">🧭</span>'}
     <span class="grow"><strong>${esc(spot.name_bn)}</strong>
     <span class="muted small">${esc(districtBn(spot.district))}</span>
-    ${isClosedSpot(spot) || isCautionSpot(spot) ? statusBadge(spot) : ''}</span>
+    ${L.isClosed(spot) || L.isCaution(spot) ? statusBadge(spot) : ''}</span>
     <span class="mini-price"><span class="num mini-budget">${budgetBasisLine(spot)}</span>
     ${spot.budget_min_bdt != null ? `<span class="muted mini-price-note">${PRICE_NOTE}</span>` : ''}</span>
   </a>`;
@@ -1134,7 +893,7 @@ async function renderSpot(id) {
     return;
   }
   const cur = new Date().getMonth() + 1;
-  const closed = isClosedSpot(spot);
+  const closed = L.isClosed(spot);
   const shareUrl = location.origin + '/spot/' + spot.id; // clean URL, no 308 hop
   const basis = budgetBasis(spot);
   const dhaka = dhakaEstimate(spot);
@@ -1157,7 +916,7 @@ async function renderSpot(id) {
   ${closed ? `<div class="closedbox" role="alert"><span aria-hidden="true">⛔</span> <strong>এই জায়গা এখন বন্ধ / নিষেধাজ্ঞা আছে</strong>
     (শেষ যাচাই: ${esc(verified)})। যাওয়ার চেষ্টা করবেন না — নিচের তথ্য নিষেধাজ্ঞা ওঠার পরের
     পরিকল্পনার জন্য। যাওয়ার আগে জেলা প্রশাসনের সর্বশেষ নোটিশ যাচাই করুন।
-    ${condition ? `<p style="margin:8px 0 0"><strong>নিষেধাজ্ঞার বিবরণ:</strong> ${esc(condition)}</p>` : ''}</div>` : ''}
+    ${(spot.restriction_note_bn || condition) ? `<p style="margin:8px 0 0"><strong>নিষেধাজ্ঞার বিবরণ:</strong> ${esc(spot.restriction_note_bn || condition)}</p>` : ''}</div>` : ''}
   <p>${esc(spot.why_famous || '')}</p>
   ${!closed && condition ? `<div class="warnbox"><strong>এখনকার অবস্থা ও নিরাপত্তা</strong> (শেষ যাচাই: ${esc(verified)}): ${esc(condition)}</div>` : ''}
 
@@ -3560,7 +3319,7 @@ function initAiChat() {
   function spotActions(spots) {
     if (!spots?.length) return '';
     return '<div class="ai-spot-actions">' + spots.map((s) => {
-      const closed = String(s.status || '').startsWith('closed');
+      const closed = L.isClosed(s);
       const budget = s.budget_min_bdt != null
         ? ` · ৳${bnNum(s.budget_min_bdt)}–${bnNum(s.budget_max_bdt)}` : '';
       return `<span class="ai-spot-row"><a class="chip ai-spot-chip" href="/spot/${esc(s.id)}">`

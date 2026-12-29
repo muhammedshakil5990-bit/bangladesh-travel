@@ -27,7 +27,7 @@ test('one prerendered page per spot, with own title/OG/canonical', () => {
       spot.id + ' canonical');
     assert.ok(html.includes(`href="/#/spot/${spot.id}"`), spot.id + ' app link');
     assert.ok(html.includes('শেষ যাচাই: ডিসেম্বর ২০২৬'), spot.id + ' checked date');
-    if (String(spot.status_dec_2026).startsWith('closed'))
+    if (spot.status === 'closed')
       assert.ok(html.includes('বন্ধ / নিষেধাজ্ঞা'), spot.id + ' closed warning');
   }
 });
@@ -132,7 +132,10 @@ test('worker B: aliases on every spot + in index; Bangla district/region; status
     assert.ok(Array.isArray(spot.aliases) && spot.aliases.length >= 3,
       spot.id + ' aliases');
     assert.deepStrictEqual(byId[spot.id].aliases, spot.aliases, spot.id + ' index aliases');
-    assert.ok(spot.status_display_bn, spot.id + ' status_display_bn');
+    assert.ok(['open','caution','closed'].includes(spot.status), spot.id + ' status enum');
+    assert.match(spot.status_checked_at, /^\d{4}-\d{2}$/, spot.id + ' status_checked_at');
+    assert.ok(!('status_dec_2026' in spot) && !('status_display_bn' in spot),
+      spot.id + ' legacy status fields removed');
     assert.ok(spot.budget_basis_bn && spot.budget_basis_bn.includes('জনপ্রতি'),
       spot.id + ' budget_basis_bn');
     assert.ok(!/[A-Za-z]{3,}/.test(spot.district), spot.id + ' district Bangla: ' + spot.district);
@@ -164,7 +167,7 @@ test('worker B: spot pages print/nav/nearby distance/budget basis/named sources'
     assert.ok(html.includes('হিসাবের ভিত্তি:'), spot.id + ' budget basis');
     assert.ok(html.includes('তথ্যের সূত্র'), spot.id + ' sources');
     assert.ok(!html.includes('>https://'), spot.id + ' sources are named, not raw URLs');
-    if (String(spot.status_dec_2026).startsWith('closed')) {
+    if (spot.status === 'closed') {
       assert.ok(!html.includes('কখন যাবেন (সেরা সময়)'), spot.id + ' closed: no good-time');
       assert.ok(!html.includes('কোথায় থাকবেন'), spot.id + ' closed: no hotel section');
       assert.ok(!html.includes('ট্রিপ বানান'), spot.id + ' closed: no create-trip CTA');

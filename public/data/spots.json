@@ -29,7 +29,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 3300,
    "budget_max_bdt": 4500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। নীলগিরি রুমা উপজেলায় পড়ে, তাই এখন বন্ধ ধরে নিন।",
    "id": "nilgiri",
    "best_months": [
     9,
@@ -46,7 +48,6 @@
    "coord_source": "OSM (Nilgiri Heliport)",
    "photo_credit": "Hasan Mahmud",
    "photo_license": "CC BY 2.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Nilgiri",
@@ -79,7 +80,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 1800,
    "budget_max_bdt": 2800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "id": "nilachal-1",
    "best_months": [
     10,
@@ -96,7 +99,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Nahid Sultan",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Nilachal",
@@ -129,7 +131,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 2500,
    "budget_max_bdt": 3800,
-   "status_dec_2026": "caution/uncertain",
+   "status": "caution",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "সতর্ক (ডিসেম্বর ২০২৬-এ যাচাই করা): চিম্বুক সরাসরি নিষেধ নয়, কিন্তু ১০ ডিসেম্বর ২০২৬-এর বিজ্ঞপ্তিতে চিম্বুক ও চিম্বুক–থানচি সড়কের স্পটে যেতে নিরুৎসাহিত করা হয়েছে; তা তোলার খবর পাওয়া যায়নি। যাওয়ার আগে জেলা প্রশাসনে জেনে নিন।",
    "id": "chimbuk-hill-2",
    "best_months": [
     10,
@@ -146,7 +150,6 @@
    "coord_source": "Wikidata Q64517866",
    "photo_credit": "Biplob Rahaman",
    "photo_license": "CC BY 3.0",
-   "status_display_bn": "সতর্ক — যাওয়ার আগে যাচাই করুন",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Chimbuk Hill",
@@ -179,7 +182,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 1800,
    "budget_max_bdt": 2800,
-   "status_dec_2026": "caution/uncertain",
+   "status": "caution",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "সতর্ক (ডিসেম্বর ২০২৬-এ যাচাই করা): শহরের কাছে হলেও চিম্বুক–থানচি সড়কে; ১০ ডিসেম্বরের নিরুৎসাহ বিজ্ঞপ্তির আওতায় পড়ে কিনা স্পষ্ট নয় — আগে জেনে নিন। পাথর পিচ্ছিল, স্রোতে নামবেন না। প্রবেশ ফি জানা নেই (কিছু পুরনো গাইডে ফ্রি)।",
    "id": "shoilo-propat-3",
    "best_months": [
     6,
@@ -196,7 +201,6 @@
    "coord_source": "Wikidata Q137360613",
    "photo_credit": "Sabilaenun",
    "photo_license": "CC BY-SA 3.0",
-   "status_display_bn": "সতর্ক — যাওয়ার আগে যাচাই করুন",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Shoilo Propat",
@@ -229,7 +233,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 1800,
    "budget_max_bdt": 2800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "id": "meghla-parjatan-complex-4",
    "best_months": [
     10,
@@ -246,7 +252,6 @@
    "coord_source": "Wikidata Q55232254",
    "photo_credit": "Moheen Reeyad",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Meghla Parjatan Complex",
@@ -279,7 +284,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 1800,
    "budget_max_bdt": 2800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "id": "golden-temple-buddha-dhatu-jadi-5",
    "best_months": [
     1,
@@ -302,7 +309,6 @@
    "coord_source": "Wikidata Q4984151",
    "photo_credit": "Moheen Reeyad",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Golden Temple (Buddha Dhatu Jadi)",
@@ -336,7 +342,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 2000,
    "budget_max_bdt": 3000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "id": "prantik-lake-6",
    "best_months": [
     11,
@@ -351,7 +359,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "SM Sawash",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Prantik Lake",
@@ -384,7 +391,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 3600,
    "budget_max_bdt": 5000,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। স্বাভাবিক সময়ে গাইড ছাড়া যাওয়া যায় না, এনআইডি কপি লাগে।",
    "id": "boga-lake-7",
    "best_months": [
     10,
@@ -401,7 +410,6 @@
    "coord_source": "OSM (Boga lake)",
    "photo_credit": "Masum Ibn Musa",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ৩ দিন ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Boga Lake",
@@ -434,7 +442,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। কেওক্রাডং ১ অক্টোবর ২০২৫ খুলেছিল, কিন্তু ১৯ ডিসেম্বর ২০২৬-এর নিষেধাজ্ঞায় আবার বন্ধ।",
    "id": "keokradong-8",
    "best_months": [
     10,
@@ -451,7 +461,6 @@
    "coord_source": "Wikidata Q1515977",
    "photo_credit": "Rocky Masum",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ৩ দিন ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Keokradong",
@@ -484,7 +493,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 3500,
    "budget_max_bdt": 5000,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। থানচি–তিন্দু সংযোগ সড়কে অক্টোবর ২০২৬ থেকে পর্যটক যান বন্ধ (মেরামত), স্বাভাবিক সময়েও নৌকাই পথ। লাইফ জ্যাকেট নিন।",
    "id": "tindu-9",
    "best_months": [
     10,
@@ -501,7 +512,6 @@
    "coord_source": "OSM (Tindu village)",
    "photo_credit": "Rocky Masum",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ৩ দিন ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Tindu",
@@ -534,7 +544,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 4000,
    "budget_max_bdt": 5500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন।",
    "id": "remakri-10",
    "best_months": [
     10,
@@ -547,7 +559,6 @@
    "coord_source": "Wikidata Q24345971 (Remakri Union)",
    "photo_credit": "Asikul Islam Himel",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ৩ দিন ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Remakri",
@@ -580,7 +591,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আগস্ট ২০২৬-এ তিন্দুমুখ–নাফাখুম খোলার সিদ্ধান্ত হয়েছিল, কিন্তু ডিসেম্বরের নিষেধাজ্ঞায় এখন বন্ধ। ঝর্ণার নিচে সাঁতার/সেলফি বিপজ্জনক, পাথর পিচ্ছিল।",
    "id": "nafakhum-waterfall-11",
    "best_months": [
     9,
@@ -594,7 +607,6 @@
    "coord_source": "OSM (Nafakhum)",
    "photo_credit": "লাজ মাহমুদ",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ৩ দিন ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Nafakhum",
@@ -628,7 +640,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 7000,
    "budget_max_bdt": 10000,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আমিয়াখুম আগস্ট ২০২৬-এর খোলার তালিকাতেও ছিল না; অভিজ্ঞ ট্রেকার ছাড়া নয়। নেটওয়ার্ক/বিদ্যুৎ নেই ধরে নিন।",
    "id": "amiakhum-waterfall-12",
    "best_months": [
     9,
@@ -642,7 +656,6 @@
    "coord_source": "Wikidata Q55232299",
    "photo_credit": "Rocky Masum",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Amiakhum",
@@ -676,7 +689,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 2500,
    "budget_max_bdt": 3500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। ভারী বৃষ্টির পর খুম বন্ধ হয়, স্রোত বিপজ্জনক; লাইফ জ্যাকেট ছাড়া নয়।",
    "id": "debotakhum-13",
    "best_months": [
     11,
@@ -691,7 +706,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Mahjuja Islam",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Debotakhum",
@@ -723,7 +737,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 3000,
    "budget_max_bdt": 4500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন।",
    "id": "thanchi-14",
    "best_months": [
     10,
@@ -740,7 +756,6 @@
    "coord_source": "Wikidata Q4466853 (Thanchi settlement)",
    "photo_credit": "A.K.M Monjurul Hoque Topu",
    "photo_license": "CC BY 2.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Thanchi",
@@ -773,7 +788,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 2000,
    "budget_max_bdt": 3200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "id": "alikadam-15",
    "best_months": [
     10,
@@ -789,7 +806,6 @@
    "coord_source": "Wikidata Q3347518 (Ali Kadam Upazila)",
    "photo_credit": "Tanweer Morshed",
    "photo_license": "CC BY-SA 3.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Alikadam",
@@ -822,7 +838,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 2000,
    "budget_max_bdt": 3000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "id": "marayan-tong-miringcha-mirinja-range-16",
    "best_months": [
     11,
@@ -837,7 +855,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Tanvir Rahat",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Marayan Tong (Miringcha/Mirinja Range)",
@@ -873,7 +890,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 2500,
    "budget_max_bdt": 4000,
-   "status_dec_2026": "caution/uncertain",
+   "status": "caution",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "অনিশ্চিত/সতর্ক (ডিসেম্বর ২০২৬-এ যাচাই করা): ডিম পাহাড় আলীকদম–থানচি সীমান্তে এবং থানচি বন্ধ; কোন পর্যন্ত যাওয়া যাবে তা প্রশাসন/চেকপোস্টে নিশ্চিত না হয়ে রওনা দেবেন না বা টাকা দেবেন না।",
    "id": "dim-pahar-17",
    "best_months": [
     10,
@@ -890,7 +909,6 @@
    "coord_source": "Wikidata Q55232297",
    "photo_credit": "Rocky Masum",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "সতর্ক — যাওয়ার আগে যাচাই করুন",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Dim Pahar",
@@ -922,7 +940,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 4000,
    "budget_max_bdt": 6000,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। বর্ষায় স্রোত বেশি হলে নৌকা বন্ধ হয়; লাইফ জ্যাকেট বাধ্যতামূলক ধরে নিন।",
    "id": "upper-sangu-river-rupmuhuri-upper-sangu-area-18",
    "best_months": [
     10,
@@ -935,7 +955,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Minhas Kamal",
    "photo_license": "CC0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ৩ দিন ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Upper Sangu River (Rupmuhuri/upper Sangu area)",
@@ -973,7 +992,9 @@
    "region_group": "বান্দরবান (বিস্তারিত)",
    "budget_min_bdt": 3000,
    "budget_max_bdt": 4500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ১৯ ডিসেম্বর ২০২৬ থেকে পরবর্তী নির্দেশ না দেওয়া পর্যন্ত রুমা, থানচি ও রোয়াংছড়ি উপজেলায় পর্যটক/বহিরাগত যাওয়া নিষেধ। নিচের খরচ নিষেধাজ্ঞা ওঠার পরের স্বাভাবিক সময়ের হিসাব (আনুমানিক)। যাওয়ার আগে জেলা প্রশাসনের নোটিশ দেখুন। আগস্ট ২০২৬-এ খুলেছিল, ডিসেম্বরের নিষেধাজ্ঞায় আবার বন্ধ। বর্ষায় নদীর স্রোতে কাছে যাওয়া কঠিন।",
    "id": "rijuk-waterfall-19",
    "best_months": [
     11,
@@ -988,7 +1009,6 @@
    "coord_source": "Wikidata Q18987309",
    "photo_credit": "Nipun Paul(nx4338)",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Rijuk Waterfall",
@@ -1022,7 +1042,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 3200,
    "budget_max_bdt": 4500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20",
    "best_months": [
@@ -1040,7 +1062,6 @@
    "coord_source": "Wikidata Q949746 (Cox's Bazar town)",
    "photo_credit": "Tanweer Morshed",
    "photo_license": "CC BY-SA 3.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Cox Bazar",
@@ -1085,7 +1106,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 700,
    "budget_max_bdt": 1200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "himchari-21",
    "best_months": [
@@ -1101,7 +1124,6 @@
    "coord_source": "Wikidata Q34360466 (Himchari National Park)",
    "photo_credit": "Moheen Reeyad",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · হাফ-ডে ট্রিপ ধরে (রাত থাকা ধরা হয়নি) · চট্টগ্রাম যাতায়াত এই হিসাবের বাইরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Himchari",
@@ -1139,7 +1161,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 800,
    "budget_max_bdt": 1500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "inani-beach-22",
    "best_months": [
@@ -1157,7 +1181,6 @@
    "coord_source": "Wikidata Q6013546",
    "photo_credit": "Arjit Chowdhury",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · হাফ-ডে ট্রিপ ধরে (রাত থাকা ধরা হয়নি) · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Inani",
@@ -1195,7 +1218,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 1000,
    "budget_max_bdt": 1800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "patuartek-beach-23",
    "best_months": [
@@ -1213,7 +1238,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Shafidhaka",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Patuartek",
@@ -1250,7 +1274,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 1200,
    "budget_max_bdt": 2000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "marine-drive-24",
    "best_months": [
@@ -1268,7 +1294,6 @@
    "coord_source": "OSM (Marine Drive road point)",
    "photo_credit": "Rocky Masum",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Marine Drive",
@@ -1303,7 +1328,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 600,
    "budget_max_bdt": 1000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "ramu-25",
    "best_months": [
@@ -1321,7 +1348,6 @@
    "coord_source": "OSM (Ramu town)",
    "photo_credit": "MOHAMMAD SHAJAHAN Bangladesh",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Ramu",
@@ -1357,7 +1383,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 800,
    "budget_max_bdt": 1400,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "maheshkhali-26",
    "best_months": [
@@ -1375,7 +1403,6 @@
    "coord_source": "Wikidata Q15243738 (Maheshkhali Island)",
    "photo_credit": "Ayman Nakib Badhan",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · হাফ-ডে ট্রিপ ধরে (রাত থাকা ধরা হয়নি) · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Maheshkhali",
@@ -1412,7 +1439,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "saint-martin-island-27",
    "best_months": [
@@ -1429,7 +1458,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "ROCKY",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Saint Martin",
@@ -1469,7 +1497,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": null,
    "budget_max_bdt": null,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বর্তমানে পুরো মৌসুমে বন্ধ বলে জানা গেছে (ডিসেম্বর ২০২৬-এ যাচাই করা) — যাওয়ার চেষ্টা করবেন না, সর্বশেষ নোটিশ যাচাই করুন।",
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "chhera-dwip-28",
    "best_months": [],
@@ -1480,7 +1510,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Syed Sajidul Islam",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Chhera Dwip",
@@ -1519,7 +1548,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 300,
    "budget_max_bdt": 600,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "patenga-sea-beach-29",
    "best_months": [
@@ -1537,7 +1568,6 @@
    "coord_source": "Wikidata Q63154683 (Patenga Sea Beach Road)",
    "photo_credit": "Moheen Reeyad",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Patenga",
@@ -1573,7 +1603,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 800,
    "budget_max_bdt": 1400,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "foy-s-lake-30",
    "best_months": [
@@ -1597,7 +1629,6 @@
    "coord_source": "Wikidata Q3348078 (Foy's Lake)",
    "photo_credit": "Moheen Reeyad",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Foy's Lake",
@@ -1633,7 +1664,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 400,
    "budget_max_bdt": 800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "bhatiary-lake-sunset-point-31",
    "best_months": [
@@ -1650,7 +1683,6 @@
    "coord_source": "Wikidata Q18988569 (Bhatiary)",
    "photo_credit": "Owais Al Qarni",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Bhatiary",
@@ -1689,7 +1721,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 400,
    "budget_max_bdt": 700,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "dc-park-chattogram-32",
    "best_months": [
@@ -1704,7 +1738,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": null,
    "photo_license": null,
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "photo_note_bn": "যাচাই করা ছবি পাওয়া যায়নি — তাই ছবি দেওয়া হয়নি।",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
@@ -1745,7 +1778,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 500,
    "budget_max_bdt": 900,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "chandranath-hill-temple-33",
    "best_months": [
@@ -1763,7 +1798,6 @@
    "coord_source": "Wikidata Q857380 (Chandranath Temple)",
    "photo_credit": "Kazi Md. Jahirul Islam",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Chandranath",
@@ -1803,7 +1837,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 600,
    "budget_max_bdt": 1000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "sitakunda-eco-park-suptadhara-sahasradhara-34",
    "best_months": [
@@ -1819,7 +1855,6 @@
    "coord_source": "OSM (Sitakunda Eco Park)",
    "photo_credit": "Owais Al Qarni",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Sitakunda",
@@ -1865,7 +1900,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 1800,
    "budget_max_bdt": 2800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "kaptai-lake-35",
    "best_months": [
@@ -1880,7 +1917,6 @@
    "coord_source": "Wikidata Q10995968 (Kaptai Lake)",
    "photo_credit": "Shakhawat Hossen Shafat",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Kaptai Lake",
@@ -1913,7 +1949,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 800,
    "budget_max_bdt": 1200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "rangamati-hanging-bridge-36",
    "best_months": [
@@ -1931,7 +1969,6 @@
    "coord_source": "OSM (Hanging Bridge Road)",
    "photo_credit": "Tuhinn at English Wikipedia",
    "photo_license": "CC BY-SA 3.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · দিনের ট্রিপ ধরে (রাত থাকা ধরা হয়নি) · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Rangamati",
@@ -1966,7 +2003,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 1500,
    "budget_max_bdt": 2500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "shuvolong-waterfall-37",
    "best_months": [
@@ -1983,7 +2022,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Salim_Khandoker",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Shuvolong",
@@ -2018,7 +2056,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 700,
    "budget_max_bdt": 1100,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "rajban-bihar-38",
    "best_months": [
@@ -2042,7 +2082,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Rick Joseph",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Rajban Bihar",
@@ -2076,7 +2115,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 5000,
    "budget_max_bdt": 7500,
-   "status_dec_2026": "closed/restricted",
+   "status": "closed",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": "বন্ধ (ডিসেম্বর ২০২৬-এ যাচাই করা): ২২ অক্টোবর ২০২৬ থেকে রাঙামাটি জেলা প্রশাসন পর্যটক যাতায়াত অনির্দিষ্টকালের জন্য বন্ধ রেখেছে; ডিসেম্বর ২০২৬ পর্যন্ত খোলার তারিখ ঘোষণা হয়নি। খোলার খবর না পেয়ে বুকিং দেবেন না। ফেব্রুয়ারি ২০২৫-এর আগুনে ৩০+ কটেজ পুড়েছিল — পুরনো তালিকা দেখে বুক করবেন না।",
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "sajek-valley-39",
    "best_months": [
@@ -2093,7 +2134,6 @@
    "coord_source": "OSM (Sajek Valley)",
    "photo_credit": "Rocky Masum",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "বন্ধ / নিষেধাজ্ঞা",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Sajek",
@@ -2129,7 +2169,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 1200,
    "budget_max_bdt": 1800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "alutila-cave-40",
    "best_months": [
@@ -2146,7 +2188,6 @@
    "coord_source": "Wikidata Q19881899",
    "photo_credit": "Moheen Reeyad",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · দিনের ট্রিপ ধরে (রাত থাকা ধরা হয়নি) · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Alutila",
@@ -2181,7 +2222,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 1200,
    "budget_max_bdt": 1800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "risang-waterfall-41",
    "best_months": [
@@ -2197,7 +2240,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Risang Yuwono tobong",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Risang",
@@ -2232,7 +2274,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 900,
    "budget_max_bdt": 1400,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "horticulture-heritage-park-42",
    "best_months": [
@@ -2250,7 +2294,6 @@
    "coord_source": "Wikimedia Commons photo GPS",
    "photo_credit": "Skmalamgir",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Horticulture Heritage Park",
@@ -2283,7 +2326,9 @@
    "region_group": "কক্সবাজার, সেন্টমার্টিন, চট্টগ্রাম, রাঙামাটি, সাজেক",
    "budget_min_bdt": 900,
    "budget_max_bdt": 1500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "kaptai-dam-town-43",
    "best_months": [
@@ -2301,7 +2346,6 @@
    "coord_source": "Wikidata Q4213239 (Kaptai settlement)",
    "photo_credit": "Iftysphere",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Kaptai (Dam & Town)",
@@ -2337,7 +2381,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 3000,
    "budget_max_bdt": 3800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "jaflong-44",
    "best_months": [
@@ -2353,7 +2399,6 @@
    "coord_source": "Wikidata Q3350390",
    "photo_credit": "Derived Constant",
    "photo_license": "CC BY 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Jaflong",
@@ -2386,7 +2431,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 2900,
    "budget_max_bdt": 3700,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "bichanakandi-bisnakandi-45",
    "best_months": [
@@ -2404,7 +2451,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Syed Sajidul Islam",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Bichanakandi",
@@ -2440,7 +2486,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 2800,
    "budget_max_bdt": 3600,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "ratargul-swamp-forest-46",
    "best_months": [
@@ -2455,7 +2503,6 @@
    "coord_source": "Wikidata Q7295485",
    "photo_credit": "Original: Abdulmominbd Derivative work: Aristeas Derivative work: Iifar",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Ratargul",
@@ -2490,7 +2537,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 2900,
    "budget_max_bdt": 3700,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "lalakhal-47",
    "best_months": [
@@ -2508,7 +2557,6 @@
    "coord_source": "Wikidata Q55232267",
    "photo_credit": "Kamrul Hasan",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Lalakhal",
@@ -2541,7 +2589,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 3200,
    "budget_max_bdt": 4200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "srimangal-sreemangal-tea-gardens-lawachara-48",
    "best_months": [
@@ -2565,7 +2615,6 @@
    "coord_source": "Wikidata Q1025629 (Sreemangal Upazila)",
    "photo_credit": "Xahidur Reza from Dhaka, Bangladesh",
    "photo_license": "CC BY 2.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Srimangal",
@@ -2604,7 +2653,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 3400,
    "budget_max_bdt": 4400,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "madhabkunda-waterfall-49",
    "best_months": [
@@ -2621,7 +2672,6 @@
    "coord_source": "Wikidata Q3348667",
    "photo_credit": "Saifulissohel",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Madhabkunda",
@@ -2657,7 +2707,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 3800,
    "budget_max_bdt": 5200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "ham-ham-hum-hum-waterfall-50",
    "best_months": [
@@ -2673,7 +2725,6 @@
    "coord_source": "OSM (Hum Ham Waterfall)",
    "photo_credit": "Asikul Islam Himel",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Ham Ham",
@@ -2711,7 +2762,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 6500,
    "budget_max_bdt": 8500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "tanguar-haor-51",
    "best_months": [
@@ -2728,7 +2781,6 @@
    "coord_source": "Wikidata Q7683165 (Tanguar Haor)",
    "photo_credit": "Abdul Momin",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Tanguar Haor",
@@ -2762,7 +2814,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 3200,
    "budget_max_bdt": 4200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "hakaluki-haor-52",
    "best_months": [
@@ -2777,7 +2831,6 @@
    "coord_source": "Wikidata Q3350278 (Hakaluki Haor)",
    "photo_credit": "Khowshik Bhowmik",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Hakaluki Haor",
@@ -2816,7 +2869,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 2400,
    "budget_max_bdt": 3200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "sylhet-city-hazrat-shahjalal-mazar-malnichhara-tea-estate-53",
    "best_months": [
@@ -2840,7 +2895,6 @@
    "coord_source": "Wikidata Q466221 (Sylhet)",
    "photo_credit": "Kryesmin",
    "photo_license": "CC0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Sylhet",
@@ -2881,7 +2935,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 2900,
    "budget_max_bdt": 3700,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "bholaganj-sada-pathor-54",
    "best_months": [
@@ -2897,7 +2953,6 @@
    "coord_source": "Wikidata Q55232239 (Bholaganj)",
    "photo_credit": "Firuz Ahmmed",
    "photo_license": "CC0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Bholaganj",
@@ -2935,7 +2990,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 3500,
    "budget_max_bdt": 4800,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "birishiri-susang-durgapur-netrokona-55",
    "best_months": [
@@ -2952,7 +3009,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Md. Tanvirul Islam",
    "photo_license": "GFDL",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Birishiri",
@@ -2989,7 +3045,9 @@
    "region_group": "সিলেট ও ময়মনসিংহ",
    "budget_min_bdt": 3800,
    "budget_max_bdt": 5000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "madhupur-national-park-56",
    "best_months": [
@@ -3005,7 +3063,6 @@
    "coord_source": "Wikidata Q13059186",
    "photo_credit": "S.M.Tanim",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Madhupur",
@@ -3042,7 +3099,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 2600,
    "budget_max_bdt": 3600,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57",
    "best_months": [
@@ -3059,7 +3118,6 @@
    "coord_source": "Wikidata Q1354 (Dhaka)",
    "photo_credit": "Tanvir Rahat",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ দিন ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Dhaka",
@@ -3104,7 +3162,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 2200,
    "budget_max_bdt": 3200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "sonargaon-and-panam-city-58",
    "best_months": [
@@ -3122,7 +3182,6 @@
    "coord_source": "OSM (Panam City)",
    "photo_credit": "Wasiul Bahar",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে",
    "aliases": [
     "Sonargaon",
@@ -3158,7 +3217,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 900,
    "budget_max_bdt": 1400,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "mainamati-shalban-vihara-and-museum-59",
    "best_months": [
@@ -3176,7 +3237,6 @@
    "coord_source": "Wikidata Q6736254",
    "photo_credit": "CAPTAIN RAJU",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · দিনের ট্রিপ ধরে (রাত থাকা ধরা হয়নি) · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Mainamati",
@@ -3214,7 +3274,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 5500,
    "budget_max_bdt": 7000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "kuakata-sea-beach-60",
    "best_months": [
@@ -3230,7 +3292,6 @@
    "coord_source": "Wikidata Q107212290 (Kuakata Beach)",
    "photo_credit": "Lonely Explorer",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Kuakata",
@@ -3265,7 +3326,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 5000,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "barishal-bhimruli-floating-guava-market-and-durga-sagar-61",
    "best_months": [
@@ -3280,7 +3343,6 @@
    "coord_source": "Wikidata Q747840 (Barishal)",
    "photo_credit": "Lonely Explorer",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Barishal",
@@ -3319,7 +3381,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "char-kukri-mukri-62",
    "best_months": [
@@ -3335,7 +3399,6 @@
    "coord_source": "Wikidata Q16345411 (Char Kukri-Mukri Wildlife Sanctuary)",
    "photo_credit": "Munmun.13",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Char Kukri Mukri",
@@ -3368,7 +3431,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 800,
    "budget_max_bdt": 1200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "padma-bridge-and-mawa-ghat-63",
    "best_months": [
@@ -3386,7 +3451,6 @@
    "coord_source": "Wikidata Q7123825 (Padma Bridge)",
    "photo_credit": "Azim Khan Ronnie",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে",
    "aliases": [
     "Padma Bridge",
@@ -3423,7 +3487,9 @@
    "region_group": "ঢাকা ও বরিশাল/কুয়াকাটা",
    "budget_min_bdt": 3500,
    "budget_max_bdt": 5000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "nikli-haor-64",
    "best_months": [
@@ -3438,7 +3504,6 @@
    "coord_source": "Wikidata Q110331668 (Nikli Haor)",
    "photo_credit": "Frameofashik",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Nikli Haor",
@@ -3474,7 +3539,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 11500,
    "budget_max_bdt": 16000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "sundarbans-deep-cruise-kotka-kochikhali-hiron-point-65",
    "best_months": [
@@ -3490,7 +3557,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Fabian Roudra Baroi",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Sundarbans",
@@ -3536,7 +3602,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 5300,
    "budget_max_bdt": 7000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "sundarbans-day-trip-karamjal-harbaria-66",
    "best_months": [
@@ -3552,7 +3620,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Fabian Roudra Baroi",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · গ্রুপ ৩–৪ জন ধরে খরচ ভাগ করা · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Sundarbans",
@@ -3594,7 +3661,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 4300,
    "budget_max_bdt": 5500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "sixty-dome-mosque-shat-gambuj-bagerhat-67",
    "best_months": [
@@ -3612,7 +3681,6 @@
    "coord_source": "Wikidata Q2834259",
    "photo_credit": "মোয়ায মাহমুদ",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Sixty Dome Mosque",
@@ -3650,7 +3718,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 4300,
    "budget_max_bdt": 5500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "khan-jahan-ali-tomb-thakur-dighi-68",
    "best_months": [
@@ -3668,7 +3738,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Md.Mijanur Rahman1985",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · দিনের ট্রিপ ধরে (রাত থাকা ধরা হয়নি) · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Khan Jahan Ali Tomb & Thakur Dighi",
@@ -3701,7 +3770,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 4200,
    "budget_max_bdt": 5400,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "mongla-port-69",
    "best_months": [
@@ -3719,7 +3790,6 @@
    "coord_source": "Wikidata Q1025642 (Port of Mongla)",
    "photo_credit": "Abdullah Al Noman",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Mongla",
@@ -3753,7 +3823,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 4000,
    "budget_max_bdt": 5200,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "khulna-city-rupsha-river-khan-jahan-ali-bridge-70",
    "best_months": [
@@ -3771,7 +3843,6 @@
    "coord_source": "Wikidata Q17136216 (Khulna)",
    "photo_credit": "Leonkazi007",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Khulna",
@@ -3811,7 +3882,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "lalon-shah-shrine-lalon-akhra-cheuria-kushtia-71",
    "best_months": [
@@ -3829,7 +3902,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Zaheed Sarwer Khan",
    "photo_license": "CC BY 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Lalon Shah",
@@ -3871,7 +3943,9 @@
    "region_group": "খুলনা ও সুন্দরবন",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "id": "shilaidaha-rabindra-kuthibari-kumarkhali-kushtia-72",
    "best_months": [
@@ -3887,7 +3961,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "ফওজিয়া তাসনীম",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Shilaidaha",
@@ -3929,7 +4002,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 5000,
    "budget_max_bdt": 7000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -3946,7 +4021,6 @@
    "coord_source": "Wikidata Q305044 (Somapura Mahavihara)",
    "photo_credit": "Abdulmominbd",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Paharpur",
@@ -3983,7 +4057,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -4000,7 +4076,6 @@
    "coord_source": "Wikidata Q3085127",
    "photo_credit": "Picture taken by P.K.Niyogi, people removed by GreenComputer",
    "photo_license": "CC0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১–২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Mahasthangarh",
@@ -4035,7 +4110,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -4051,7 +4128,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Nahid.rajbd",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Rajshahi",
@@ -4091,7 +4167,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 300,
    "budget_max_bdt": 600,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -4108,7 +4186,6 @@
    "coord_source": "Wikidata Q1187601",
    "photo_credit": "Rangan Datta Wiki",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Puthia",
@@ -4143,7 +4220,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 5000,
    "budget_max_bdt": 7000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -4160,7 +4239,6 @@
    "coord_source": "Wikidata Q7560724",
    "photo_credit": "Rocky Masum",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১–২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Chhoto Sona Mosque",
@@ -4194,7 +4272,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 4500,
    "budget_max_bdt": 6500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     11,
@@ -4210,7 +4290,6 @@
    "coord_source": "Wikidata Q61364833",
    "photo_credit": "Vaza12",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১–২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Uttara Ganabhaban",
@@ -4248,7 +4327,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 5500,
    "budget_max_bdt": 8000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -4264,7 +4345,6 @@
    "coord_source": "Wikidata Q3347158",
    "photo_credit": "Shuvajit BD",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Kantajew",
@@ -4302,7 +4382,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 200,
    "budget_max_bdt": 400,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     11,
@@ -4317,7 +4399,6 @@
    "coord_source": "Wikidata Q7290101",
    "photo_credit": "Salim_Khandoker",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Ramsagar",
@@ -4352,7 +4433,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 5000,
    "budget_max_bdt": 7500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -4369,7 +4452,6 @@
    "coord_source": "Wikidata Q3661445",
    "photo_credit": "Badal Chandra Sarker",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ১–২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Tajhat Palace",
@@ -4403,7 +4485,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 6500,
    "budget_max_bdt": 9000,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     10,
@@ -4416,7 +4500,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Sajjad hossain photography",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে",
    "aliases": [
     "Panchagarh",
@@ -4456,7 +4539,9 @@
    "region_group": "রাজশাহী ও রংপুর",
    "budget_min_bdt": 6000,
    "budget_max_bdt": 8500,
-   "status_dec_2026": "open (verify before going)",
+   "status": "open",
+   "status_checked_at": "2026-12",
+   "restriction_note_bn": null,
    "prices_checked": "ডিসেম্বর ২০২৬-এ যাচাই করা",
    "best_months": [
     11,
@@ -4471,7 +4556,6 @@
    "coord_source": "আনুমানিক — জেলা/এলাকা পর্যায়ে (সঠিক অবস্থান যাচাই করা নয়)",
    "photo_credit": "Tanvir Rahat",
    "photo_license": "CC BY-SA 4.0",
-   "status_display_bn": "খোলা (যাওয়ার আগে যাচাই করুন)",
    "budget_basis_bn": "জনপ্রতি আনুমানিক · ২ রাত ধরে · মূল হিসাব চট্টগ্রাম থেকে যাত্রা ধরে · ঢাকা থেকে বাজেটের আলাদা হিসাব দেওয়া নেই",
    "aliases": [
     "Kurigram",

@@ -154,7 +154,7 @@ test('grounding: closed Sajek record + rules go into the prompt', async () => {
     const sys = g.body.systemInstruction.parts[0].text;
     assert.match(sys, /ছুটি AI/);
     assert.match(sys, /সাজেক ভ্যালি/);
-    assert.match(sys, /closed\/restricted/);
+    assert.match(sys, /"অবস্থা": "closed"/);
     assert.match(sys, /ডিসেম্বর ২০২৬/);
     assert.equal(g.body.generationConfig.maxOutputTokens, 600);
   } finally { restore(); }
@@ -398,7 +398,7 @@ test('closed place: no go-now/hotel/create-trip suggestion, open alternative gro
     // A real open alternative is grounded in context (chips stay Sajek-only
     // for the asked spot; alternatives are context, not chips).
     assert.match(sys, /বিকল্প খোলা জায়গা/);
-    assert.ok(r.data.spots.every((s) => s.status.startsWith('closed')),
+    assert.ok(r.data.spots.every((s) => s.status === 'closed'),
       JSON.stringify(r.data.spots));
   } finally { restore(); }
 });

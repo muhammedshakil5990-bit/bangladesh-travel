@@ -27,38 +27,20 @@ const PUBLIC = path.join(ROOT, 'public');
 const SITE = (process.env.SITE_URL || 'https://bangladesh-travel.pages.dev').replace(/\/$/, '');
 const CHECKED = 'শেষ যাচাই: ডিসেম্বর ২০২৬';
 
+const L = require('../public/js/logic.js');
 const data = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'data', 'spots.json'), 'utf8'));
 const spots = data.spots || [];
 if (!spots.length) throw new Error('spots.json has no spots');
+/* Fail the build on unknown status: bad data must never ship as "open". */
+for (const spot of spots) L.validateSpotStatus(spot);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 const taka = (n) => '৳' + bnNum(Number(n || 0).toLocaleString('en-IN'));
 
-/* Same Wikimedia width rewrite as public/js/app.js (standard widths only). */
-function imgUrl(url, width) {
-  if (!url) return '';
-  // utm_* tracking params fragment the image cache; never ship them.
-  url = url.replace(/([?&])utm_[^=&#]+=[^&#]*&?/g, '$1').replace(/[?&]$/, '');
-  if (/^https:\/\/thumb\.wikimedia\.org\//.test(url))
-    return url.replace(/\/\d+px-([^/?#]+)(?=[?#]|$)/, `/${width}px-$1`);
-  if (/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(url))
-    return /[?&]width=\d+/.test(url)
-      ? url.replace(/([?&]width=)\d+/, `$1${width}`)
-      : url + (url.includes('?') ? '&' : '?') + 'width=' + width;
-  const up = url.match(/^https:\/\/upload\.wikimedia\.org\/(wikipedia\/[^/]+)\/([0-9a-f]\/[0-9a-f]{2})\/([^/?#]+)$/);
-  if (up && !/\.svg$/i.test(up[3]))
-    return `https://thumb.wikimedia.org/${up[1]}/thumb/${up[2]}/${up[3]}/${width}px-${up[3]}`;
-  return url;
-}
+const { imgUrl, statusKind } = L;
 
-function statusKind(spot) {
-  const s = String(spot.status_dec_2026 || '');
-  if (s.startsWith('closed')) return 'closed';
-  if (s.startsWith('caution')) return 'caution';
-  return 'open';
-}
 function budgetRange(spot) {
   if (spot.budget_min_bdt == null) return 'বাজেট জানা নেই';
   return `জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}`;
@@ -221,9 +203,9 @@ function spotPage(spot) {
   const photo = spot.photo_url ? imgUrl(spot.photo_url, 960) : '';
   const title = pageTitle(spot);
   const badge = kind === 'closed'
-    ? '<span class="badge closed">⛔ বন্ধ / নিষেধাজ্ঞা · ডিসেম্বর ২০২৬ যাচাই</span>'
+    ? `<span class="badge closed">⛔ ${esc(L.statusLabelBn(spot))} · ${esc(L.statusCheckedLabelBn(spot) || 'শেষ যাচাই জানা নেই')} যাচাই</span>`
     : kind === 'caution'
-      ? '<span class="badge caution">⚠️ সতর্ক — যাওয়ার আগে যাচাই করুন · ডিসেম্বর ২০২৬</span>'
+      ? `<span class="badge caution">⚠️ ${esc(L.statusLabelBn(spot))} · ${esc(L.statusCheckedLabelBn(spot) || 'শেষ যাচাই জানা নেই')}</span>`
       : '<span class="badge">খোলা</span>';
   const section = (heading, body) => body
     ? `<section class="section"><h2>${heading}</h2>${body}</section>` : '';
@@ -314,7 +296,8 @@ for (const spot of spots) {
 
 /* ---- card-only index for the home grid (H13) ---- */
 const INDEX_FIELDS = ['id', 'name_bn', 'name_en', 'district', 'type', 'region_group',
-  'budget_min_bdt', 'budget_max_bdt', 'status_dec_2026', 'status_display_bn',
+  'budget_min_bdt', 'budget_max_bdt', 'status', 'status_checked_at',
+  'restriction_note_bn',
   'best_months', 'best_season', 'aliases', 'budget_basis_bn',
   'photo_url', 'photo_credit', 'photo_license', 'photo_note_bn'];
 const index = {

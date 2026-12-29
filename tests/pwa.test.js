@@ -148,7 +148,7 @@ test('photos: SW never intercepts/caches cross-origin images (opaque poison)', (
   assert.match(sw, /request\.destination === 'image' && url\.origin === self\.location\.origin/);
   assert.match(sw, /chhuti-img-v2/); // v1 cache purged on activate
   const app = read('public/js/app.js');
-  assert.match(app, /replace\(\/,\/g, '%2C'\)/); // srcset comma-safe
+  assert.match(read('public/js/logic.js'), /replace\(\/,\/g, '%2C'\)/); // srcset comma-safe (shared logic)
   assert.match(app, /dataset\.retried/); // onerror retry without srcset
   assert.match(app, /idx < 4/); // first cards eager
   assert.doesNotMatch(read('public/css/styles.css'), /\.spot-card\{content-visibility/);

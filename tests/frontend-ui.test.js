@@ -13,13 +13,15 @@ const spots = JSON.parse(fs.readFileSync(
   path.join(ROOT, 'public/data/spots.json'), 'utf8')).spots;
 const byId = (id) => spots.find((s) => s.id === id);
 
+/* Search/filter/status/img helpers live in shared logic.js (the real
+   implementation the app uses); remaining display helpers are extracted
+   from app.js between the pure-helpers markers. */
+const L = require('../public/js/logic.js');
 const block = app.match(
   /\/\* pure-helpers:start[\s\S]*?\*\/([\s\S]*?)\/\* pure-helpers:end/)[1];
-const H = new Function(block + `; return { BUDGET_OPTIONS, isClosedSpot,
-  normalizeSearchText, spotAliases, spotMatchesSearch, searchSuggestions,
-  budgetWithin, durationLabel, budgetBasis, dhakaEstimate, popularRank,
-  sortGuideSpots, filterGuideSpots, districtBn, typeBn, sourceName,
-  mapLinks, bookingUrl, lastVerifiedLabel, fieldText };`)();
+const H = { ...L, isClosedSpot: L.isClosed,
+  ...new Function(block + `; return { districtBn, typeBn, sourceName,
+  mapLinks, bookingUrl, lastVerifiedLabel, fieldText };`)() };
 
 test('search: Cox Bazar / aliases / Bangla variants match', () => {
   assert.ok(H.spotMatchesSearch(
