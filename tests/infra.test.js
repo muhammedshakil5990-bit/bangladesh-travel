@@ -106,6 +106,17 @@ test('JS/CSS references are content-hash versioned and current', () => {
       for (const ref of refs) assert.equal(ref, expected, `${page}: ${ref}`);
     }
   }
+  // Inline assets (AI icon) referenced from app.js are versioned too:
+  // an unversioned icon URL let browsers keep showing the old artwork.
+  const { INLINE_ASSETS, INLINE_HOST } = require('../scripts/version-assets.js');
+  const host = read(`public/${INLINE_HOST}`);
+  for (const [url, rel] of Object.entries(INLINE_ASSETS)) {
+    const expected = `${url}?v=${hashOf(path.join(ROOT, 'public', rel))}`;
+    const refs = host.match(new RegExp(
+      url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\?v=[A-Za-z0-9_-]+)?', 'g')) || [];
+    assert.ok(refs.length >= 1, `${INLINE_HOST} references ${url}`);
+    for (const ref of refs) assert.equal(ref, expected, `${INLINE_HOST}: ${ref}`);
+  }
   // The app shell must load both scripts + stylesheet, versioned.
   const index = read('public/index.html');
   for (const url of Object.keys(ASSETS))

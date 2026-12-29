@@ -3269,10 +3269,10 @@ function initAiChat() {
   const wrap = document.createElement('div');
   wrap.innerHTML = `
   <button id="aiBubble" class="ai-bubble" aria-label="ছুটি AI-কে প্রশ্ন করুন" aria-expanded="false">
-    <img class="ai-avatar ai-avatar-bubble" src="/assets/chhuti-ai.svg" alt="" aria-hidden="true" width="40" height="40"><span class="ai-bubble-label">ছুটি AI</span></button>
+    <img class="ai-avatar ai-avatar-bubble" src="/assets/chhuti-ai.svg?v=723941aa72" alt="" aria-hidden="true" width="40" height="40"><span class="ai-bubble-label">ছুটি AI</span></button>
   <section id="aiPanel" class="ai-panel" role="dialog" aria-label="ছুটি AI-এর সঙ্গে কথা" hidden>
     <header class="ai-head">
-      <img class="ai-avatar ai-avatar-head" src="/assets/chhuti-ai.svg" alt="" aria-hidden="true" width="48" height="48">
+      <img class="ai-avatar ai-avatar-head" src="/assets/chhuti-ai.svg?v=723941aa72" alt="" aria-hidden="true" width="48" height="48">
       <div class="ai-head-text"><strong>ছুটি AI</strong>
         <div class="ai-sub">AI সহকারী — উত্তর যাচাই করে নিন</div></div>
       <button class="ai-icon-btn" id="aiNew" aria-label="নতুন কথা শুরু করুন">↺<span class="sr-only">নতুন কথা</span></button>
@@ -3302,7 +3302,7 @@ function initAiChat() {
     if (!role.includes('user')) {
       const av = document.createElement('img');
       av.className = 'ai-avatar ai-avatar-msg';
-      av.src = '/assets/chhuti-ai.svg'; av.alt = ''; av.setAttribute('aria-hidden', 'true');
+      av.src = '/assets/chhuti-ai.svg?v=723941aa72'; av.alt = ''; av.setAttribute('aria-hidden', 'true');
       av.width = 32; av.height = 32;
       row.appendChild(av);
     }
@@ -3318,7 +3318,7 @@ function initAiChat() {
     msgs.innerHTML = '';
     const hero = document.createElement('div');
     hero.className = 'ai-empty';
-    hero.innerHTML = '<img class="ai-avatar ai-avatar-empty" src="/assets/chhuti-ai.svg" alt="" aria-hidden="true" width="72" height="72">';
+    hero.innerHTML = '<img class="ai-avatar ai-avatar-empty" src="/assets/chhuti-ai.svg?v=723941aa72" alt="" aria-hidden="true" width="72" height="72">';
     msgs.appendChild(hero);
     addMsg('model', 'আসসালামু আলাইকুম! আমি <strong>ছুটি AI</strong> '
       + 'কোথায় যাবেন, কত খরচ, কোন জায়গা এখন খোলা, ট্রিপ কীভাবে বানাবেন — জিজ্ঞেস করুন।');

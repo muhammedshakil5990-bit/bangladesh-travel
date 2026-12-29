@@ -96,10 +96,10 @@ test('service worker: API never cached, offline fallback, update flow', () => {
 });
 
 test('sw.js precache stamp matches current asset hashes', () => {
-  const { ASSETS, hashOf, swVersion, shellAssets } =
+  const { ASSETS, INLINE_ASSETS, hashOf, swVersion, shellAssets } =
     require('../scripts/version-assets.js');
   const hashes = {};
-  for (const [url, rel] of Object.entries(ASSETS))
+  for (const [url, rel] of Object.entries({ ...ASSETS, ...INLINE_ASSETS }))
     hashes[url] = hashOf(path.join(ROOT, 'public', rel));
   const sw = read('public/sw.js');
   assert.ok(sw.includes(`const CACHE_VERSION = '${swVersion(hashes, sw)}';`),

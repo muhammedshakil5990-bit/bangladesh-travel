@@ -24,6 +24,14 @@ const ASSETS = {
   '/js/logic.js': 'js/logic.js',
   '/css/styles.css': 'css/styles.css',
 };
+/* Assets referenced from inside app.js (not HTML): stamped in app.js
+ * itself before app.js is hashed, so a changed icon gets a new URL and
+ * browsers/SW can never serve the previous icon from cache (the
+ * unversioned /assets/chhuti-ai.svg kept showing the old artwork). */
+const INLINE_ASSETS = {
+  '/assets/chhuti-ai.svg': 'assets/chhuti-ai.svg',
+};
+const INLINE_HOST = 'js/app.js';
 // Hand-written pages that reference the assets. Prerendered spot/404
 // pages use inline CSS and no JS, so they need no versioning.
 const PAGES = ['index.html', 'privacy.html', 'about.html', 'terms.html'];
@@ -63,6 +71,7 @@ function shellAssets(hashes) {
     `/css/styles.css?v=${hashes['/css/styles.css']}`,
     `/js/logic.js?v=${hashes['/js/logic.js']}`,
     `/js/app.js?v=${hashes['/js/app.js']}`,
+    `/assets/chhuti-ai.svg?v=${hashes['/assets/chhuti-ai.svg']}`,
     '/data/spots-index.json'];
 }
 function stampSw(sw, hashes) {
@@ -89,6 +98,19 @@ function versionHtml(html, hashes) {
 
 function main() {
   const hashes = {};
+  for (const [url, rel] of Object.entries(INLINE_ASSETS))
+    hashes[url] = hashOf(path.join(PUBLIC, rel));
+  { // Stamp inline references first: app.js content (and its hash) must
+    // already carry the current icon URL.
+    const host = path.join(PUBLIC, INLINE_HOST);
+    const before = fs.readFileSync(host, 'utf8');
+    const after = versionHtml(before, hashes);
+    for (const url of Object.keys(INLINE_ASSETS))
+      if (!versionHtml.lastCounts[url])
+        throw new Error(`${INLINE_HOST}: expected asset reference ${url} not found — stamp would no-op`);
+    if (after !== before) fs.writeFileSync(host, after);
+    console.log(`version-assets: ${INLINE_HOST} inline ${after === before ? 'unchanged' : 'updated'}`);
+  }
   for (const [url, rel] of Object.entries(ASSETS))
     hashes[url] = hashOf(path.join(PUBLIC, rel));
   for (const page of PAGES) {
@@ -115,5 +137,5 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { ASSETS, PAGES, EXPECTED_REFS, SW_FILE, hashOf, versionHtml,
+module.exports = { ASSETS, INLINE_ASSETS, INLINE_HOST, PAGES, EXPECTED_REFS, SW_FILE, hashOf, versionHtml,
   swVersion, shellAssets, stampSw };
