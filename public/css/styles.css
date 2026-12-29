@@ -1,6 +1,6 @@
 :root{
   --bg:#FCF7EC; --surface:#FFFFFF; --ink:#17313F; --muted:#5B7180;
-  --primary:#104565; --accent:#007B70; --accent-ink:#FFFFFF;
+  --primary:#0A4D2E; --accent:#007333; --brand-orange:#FF8200; --accent-ink:#FFFFFF;
   --line:#E7DCC4; --warn:#B7791F; --warn-bg:#FFF3D6; --bad:#B3261E; --bad-bg:#FDECEA;
   --ok:#0B6E4F; --ok-bg:#E3F4EC; --radius:16px;
 }
@@ -16,7 +16,9 @@ img{max-width:100%;display:block}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
   padding:10px 16px;background:rgba(252,247,236,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .brand{font-weight:700;font-size:20px;color:var(--primary);margin-right:auto;display:inline-flex;align-items:center;gap:8px}
-.brand-logo{width:30px;height:30px;border-radius:8px}
+.brand-logo{width:76px;height:40px;object-fit:contain}
+.footer-logo{width:170px;height:auto;margin-bottom:8px}
+.about-logo{width:220px;max-width:70vw;height:auto;margin:8px 0 4px}
 .topnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .topnav-link{padding:8px 10px;min-height:44px;display:inline-flex;align-items:center;color:var(--primary);font-weight:700}
 
@@ -485,7 +487,7 @@ input[aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
   /* topbar fits 320px: brand + login/bell + menu, no overflow */
   .topbar{gap:4px;padding:8px 10px}
   .brand{font-size:17px;gap:6px}
-  .brand-logo{width:26px;height:26px}
+  .brand-logo{width:66px;height:35px}
   .auth-area{min-width:0}
   .auth-area .btn-small{padding:6px 12px;font-size:15px}
   .menu-btn{padding:8px 10px;font-size:15px}
@@ -597,7 +599,7 @@ a.mini-spot{color:inherit;text-decoration:none}
   /* 320/360px topbar: brand + login/bell + menu, nothing overflows */
   .topbar{gap:4px;padding-left:8px;padding-right:8px}
   .brand{font-size:16px;gap:5px}
-  .brand-logo{width:24px;height:24px}
+  .brand-logo{width:60px;height:32px}
   .menu-btn{padding:8px 8px;font-size:14px}
   .auth-area .btn-small{padding:6px 10px;font-size:14px}
   .bell-btn{padding:0 2px}

@@ -92,28 +92,21 @@ const MAINTENANCE_HTML = `<!doctype html>
   .card{background:#FFFFFF;border:1px solid #E7DCC4;border-radius:16px;
     max-width:440px;width:100%;padding:36px 28px;text-align:center;
     box-shadow:0 8px 30px rgba(16,69,101,.08)}
-  .logo{width:72px;height:72px;margin:0 auto 14px;display:block}
-  .brand{font-size:15px;font-weight:700;color:#007B70;letter-spacing:.02em;margin:0 0 6px}
-  h1{font-size:28px;line-height:1.35;color:#104565;margin:0 0 12px}
+  .logo{width:220px;max-width:80%;height:auto;margin:0 auto 14px;display:block}
+  .brand{font-size:15px;font-weight:700;color:#007333;letter-spacing:.02em;margin:0 0 6px}
+  h1{font-size:28px;line-height:1.35;color:#0A4D2E;margin:0 0 12px}
   p{font-size:17px;line-height:1.7;color:#5B7180;margin:0 0 10px}
   .wave{margin:20px auto 4px;display:block}
 </style>
 </head>
 <body>
 <main class="card">
-  <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="ছুটি প্ল্যান">
-    <rect width="64" height="64" rx="14" fill="#007B70"/>
-    <circle cx="44" cy="20" r="8" fill="#FFC94D"/>
-    <path d="M8 44c7-7 14-7 21 0s14 7 21 0l6-5v13a14 14 0 0 1-14 14H22A14 14 0 0 1 8 52z" fill="#104565" opacity="0.92"/>
-    <path d="M10 42c7-6 13-6 20 0s13 6 20 0" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
-    <path d="M14 30a12 12 0 0 1 20-8" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-  </svg>
-  <p class="brand">ছুটি প্ল্যান</p>
+  <img class="logo" src="/assets/logo-wide.svg" alt="ছুটি প্ল্যান" width="220" height="116">
   <h1>কাজ চলছে, একটু পরেই ফিরছি</h1>
   <p>ওয়েবসাইটটা আরও ভালো করার কাজ চলছে। আপনার অ্যাকাউন্ট আর ট্রিপের হিসাব নিরাপদেই আছে — কিছুই মুছে যাবে না।</p>
   <p>একটু পরে আবার এসে দেখুন। ধন্যবাদ!</p>
   <svg class="wave" width="120" height="14" viewBox="0 0 120 14" aria-hidden="true">
-    <path d="M2 8c10-7 20-7 30 0s20 7 30 0 20-7 30 0 16 6 26 2" fill="none" stroke="#007B70" stroke-width="3" stroke-linecap="round"/>
+    <path d="M2 8c10-7 20-7 30 0s20 7 30 0 20-7 30 0 16 6 26 2" fill="none" stroke="#007333" stroke-width="3" stroke-linecap="round"/>
   </svg>
 </main>
 </body>

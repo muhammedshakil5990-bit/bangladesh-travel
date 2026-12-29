@@ -43,7 +43,8 @@ test('unknown status and missing required field fail validation', () => {
 test('asset stamp counts: expected refs present, missing ref is detectable', () => {
   const { versionHtml, EXPECTED_REFS, PAGES } = require('../scripts/version-assets.js');
   const hashes = { '/js/app.js': 'aaaaaaaaaa', '/js/logic.js': 'bbbbbbbbbb',
-    '/css/styles.css': 'cccccccccc' };
+    '/css/styles.css': 'cccccccccc', '/assets/logo-wide.svg': 'dddddddddd',
+    '/favicon.svg': 'eeeeeeeeee' };
   for (const page of PAGES) {
     const html = fs.readFileSync(path.join(root, 'public', page), 'utf8');
     versionHtml(html, hashes);
@@ -56,7 +57,8 @@ test('asset stamp counts: expected refs present, missing ref is detectable', () 
 
 test('sw stamp throws when markers are missing', () => {
   const { stampSw } = require('../scripts/version-assets.js');
-  const hashes = { '/js/app.js': 'a', '/js/logic.js': 'b', '/css/styles.css': 'c' };
+  const hashes = { '/js/app.js': 'a', '/js/logic.js': 'b', '/css/styles.css': 'c',
+    '/assets/logo-wide.svg': 'd', '/favicon.svg': 'e' };
   assert.throws(() => stampSw('const x = 1;', hashes), /markers missing/);
 });
 

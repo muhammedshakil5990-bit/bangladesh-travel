@@ -20,6 +20,7 @@
  *   SITE_URL=https://example.com node scripts/prerender.js
  */
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
@@ -42,6 +43,12 @@ const bnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭�
 const taka = (n) => '৳' + bnNum(Number(n || 0).toLocaleString('en-IN'));
 
 const { imgUrl, statusKind } = L;
+/* Brand assets are content-hash versioned like JS/CSS so a new logo
+   can never be masked by a stale cached copy. */
+const assetV = (rel) => crypto.createHash('sha256')
+  .update(fs.readFileSync(path.join(PUBLIC, rel))).digest('hex').slice(0, 10);
+const FAVICON_URL = `/favicon.svg?v=${assetV('favicon.svg')}`;
+const LOGO_WIDE_URL = `/assets/logo-wide.svg?v=${assetV('assets/logo-wide.svg')}`;
 
 function budgetRange(spot) {
   if (spot.budget_min_bdt == null) return 'বাজেট জানা নেই';
@@ -81,8 +88,8 @@ function pageTitle(spot) {
 }
 
 const CSS = `
-:root{--bg:#FCF7EC;--surface:#fff;--ink:#17313F;--muted:#5B7180;--primary:#104565;
---accent:#007B70;--line:#E7DCC4;--bad:#B3261E;--bad-bg:#FDECEA;--warn-bg:#FFF3D6}
+:root{--bg:#FCF7EC;--surface:#fff;--ink:#17313F;--muted:#5B7180;--primary:#0A4D2E;
+--accent:#007333;--line:#E7DCC4;--bad:#B3261E;--bad-bg:#FDECEA;--warn-bg:#FFF3D6}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font-family:"Hind Siliguri",system-ui,sans-serif;font-size:17px;line-height:1.7}
 main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
@@ -145,9 +152,9 @@ ${image ? `<meta name="twitter:image" content="${esc(image)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&amp;display=swap" rel="stylesheet">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="${FAVICON_URL}">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#007B70">
+<meta name="theme-color" content="#007333">
 <style>${CSS}</style>`;
 }
 
@@ -232,7 +239,7 @@ ${head({ title, desc: description(spot), canonical, image: photo,
 </head>
 <body>
 <header><nav class="topnav" aria-label="প্রধান">
-<a class="brand" href="/">ছুটি প্ল্যান</a>
+<a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="76" height="40" style="display:block"></a>
 <a href="/">🧭 সব জায়গা (গাইড)</a>
 <a href="/about">আমাদের সম্পর্কে</a>
 <button class="print-btn" type="button" onclick="window.print()">🖨️ ছাপুন / PDF</button>

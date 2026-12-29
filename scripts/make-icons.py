@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Generate PWA PNG icons from the ছুটি প্ল্যান logo (public/favicon.svg).
+"""Generate PWA PNG icons from the ছুটি প্ল্যান logo.
 
-No SVG rasterizer is available in this environment, so the logo shapes
-(teal rounded square, yellow sun, dark-blue wave, white strokes) are
-redrawn with Pillow at 4x and downscaled for smooth edges. Keep the
-coordinates in sync with public/favicon.svg (viewBox 0 0 64 64).
+Source artwork: public/assets/logo-icon-green.svg (the designer's
+green-background icon variant, byte-for-byte original). No SVG
+rasterizer is available in this environment, so this script parses
+that file's simple shapes (rect/circle/path with M/L/l/c/s/h/v/Z)
+and rasterizes them with Pillow at 3x supersampling. The SVG files
+themselves are never modified.
 
 Outputs:
   public/icons/*.png (local only, gitignored) and
@@ -12,114 +14,162 @@ Outputs:
   The repo is pushed through a UTF-8-only snapshot tool, so binary
   PNGs cannot be committed; functions/icons/[name].js serves them
   from the base64 data at /icons/<name>.png instead.
-  icon-192.png           purpose "any"      (rounded corners, transparent)
+  icon-192.png           purpose "any"
   icon-512.png           purpose "any"
-  icon-maskable-512.png  purpose "maskable" (full-bleed, safe-zone padding)
+  icon-maskable-512.png  purpose "maskable" (artwork in safe zone)
   apple-touch-icon.png   180x180, full-bleed (iOS applies its own mask)
 
 Run: python3 scripts/make-icons.py
 """
 import base64
 import io
-import math
 import os
+import re
 
 from PIL import Image, ImageDraw
 
-TEAL = (0, 123, 112, 255)      # #007B70
-SUN = (255, 201, 77, 255)      # #FFC94D
-WAVE = (16, 69, 101, 235)      # #104565 at 0.92 opacity
-WHITE = (255, 255, 255, 255)
-SS = 4                          # supersample factor
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+SOURCE = os.path.join(ROOT, "public", "assets", "logo-icon-green.svg")
+GREEN = (0, 115, 51, 255)  # #007333 brand green
+SS = 3
 
 
-def wave_points(scale, ox, oy):
-    """Dark wave silhouette: M8 44 c7-7 14-7 21 0 s14 7 21 0 l6-5 v13
-    a14 14 0 0 1-14 14 H22 A14 14 0 0 1 8 52 z  (bottom corners follow
-    the rounded square, approximated by the clip mask)."""
-    pts = []
-    # top edge: two sine humps from x=8..50 at y=44, amplitude 7
-    for i in range(0, 101):
-        t = i / 100
-        x = 8 + 42 * t
-        y = 44 - 7 * abs(math.sin(math.pi * t)) * (1 if t < 0.5 else 1)
-        # smooth single-curve look: sin over the whole span, two humps
-        y = 44 - 7 * abs(math.sin(2 * math.pi * t)) ** 0.9
-        pts.append((ox + x * scale, oy + y * scale))
-    pts.append((ox + 56 * scale, oy + 39 * scale))   # l6-5
-    pts.append((ox + 56 * scale, oy + 64 * scale))   # down (clipped)
-    pts.append((ox + 8 * scale, oy + 64 * scale))
-    return pts
+def parse_svg(path):
+    s = open(path, encoding="utf-8").read()
+    styles = dict(re.findall(r"\.(st\d+)\s*\{\s*fill:\s*([^;]+);", s))
+    view_box = [float(x) for x in
+                re.search(r'viewBox="([^"]+)"', s).group(1).split()]
+    elements = []
+    for m in re.finditer(r'<(rect|circle|path)\s+class="(st\d+)"([^>]*)/>', s):
+        attrs = dict(re.findall(r'(\w+)="([^"]*)"', m.group(3)))
+        elements.append((m.group(1), styles[m.group(2)].strip(), attrs))
+    if not elements:
+        raise ValueError(f"no drawable elements parsed from {path}")
+    return view_box, elements
 
 
-def stroke_points(x0, x1, y_base, amp, humps, scale, ox, oy):
-    pts = []
-    for i in range(0, 101):
-        t = i / 100
-        x = x0 + (x1 - x0) * t
-        y = y_base - amp * abs(math.sin(humps * math.pi * t)) ** 0.9
-        pts.append((ox + x * scale, oy + y * scale))
-    return pts
+def flatten_path(d):
+    """Flatten an SVG path (M/L/l/c/s/h/v/Z) into polygon subpaths."""
+    toks = re.findall(r"[MLlcshvZz]|-?\d*\.?\d+(?:e-?\d+)?", d)
+    i = 0
+    cur = start = (0.0, 0.0)
+    sub, subs, cmd, prev_c2 = [], [], None, None
+
+    def num():
+        nonlocal i
+        v = float(toks[i])
+        i += 1
+        return v
+
+    while i < len(toks):
+        if re.match(r"[A-Za-z]", toks[i]):
+            cmd = toks[i]
+            i += 1
+        if cmd in "Zz":
+            if sub:
+                subs.append(sub)
+                sub = []
+            cur, cmd = start, None
+            continue
+        if cmd == "M":
+            if sub:
+                subs.append(sub)
+            cur = start = (num(), num())
+            sub, cmd, prev_c2 = [cur], "l", None
+            continue
+        if cmd == "L":
+            cur = (num(), num())
+        elif cmd == "l":
+            cur = (cur[0] + num(), cur[1] + num())
+        elif cmd == "h":
+            cur = (cur[0] + num(), cur[1])
+        elif cmd == "v":
+            cur = (cur[0], cur[1] + num())
+        elif cmd in ("c", "s"):
+            if cmd == "c":
+                c1 = (cur[0] + num(), cur[1] + num())
+            elif prev_c2:
+                c1 = (2 * cur[0] - prev_c2[0], 2 * cur[1] - prev_c2[1])
+            else:
+                c1 = cur
+            c2 = (cur[0] + num(), cur[1] + num())
+            end = (cur[0] + num(), cur[1] + num())
+            p0 = cur
+            for k in range(1, 25):
+                t = k / 24
+                mt = 1 - t
+                sub.append((
+                    mt**3 * p0[0] + 3 * mt * mt * t * c1[0]
+                    + 3 * mt * t * t * c2[0] + t**3 * end[0],
+                    mt**3 * p0[1] + 3 * mt * mt * t * c1[1]
+                    + 3 * mt * t * t * c2[1] + t**3 * end[1]))
+            prev_c2, cur = c2, end
+            continue
+        else:
+            raise ValueError(f"unsupported path command {cmd!r}")
+        sub.append(cur)
+        prev_c2 = None
+    if sub:
+        subs.append(sub)
+    return subs
 
 
-def draw_logo(size, full_bleed, pad_frac=0.0):
-    """Draw the logo on a size x size canvas.
+def colour(value):
+    c = value.lstrip("#")
+    if len(c) == 3:
+        c = "".join(ch * 2 for ch in c)
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
-    full_bleed: teal fills the whole canvas (maskable / apple-touch).
-    pad_frac:   shrink the artwork into the centre (maskable safe zone).
-    Otherwise the teal square is rounded (rx=14/64) with transparency
-    outside, matching favicon.svg.
-    """
+
+def render(size, pad_frac=0.0):
+    """Render the square logo at size x size. pad_frac shrinks the
+    artwork into the centre over brand green (maskable safe zone)."""
+    view_box, elements = parse_svg(SOURCE)
     big = size * SS
-    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
+    img = Image.new("RGBA", (big, big), GREEN)
+    draw = ImageDraw.Draw(img)
     pad = big * pad_frac
-    inner = big - 2 * pad
-    scale = inner / 64.0
-    ox = oy = pad
+    scale = (big - 2 * pad) / view_box[2]
 
-    if full_bleed:
-        d.rectangle([0, 0, big, big], fill=TEAL)
-        clip = Image.new("L", (big, big), 255)
-    else:
-        d.rounded_rectangle([0, 0, big - 1, big - 1],
-                            radius=14 * scale, fill=TEAL)
-        clip = Image.new("L", (big, big), 0)
-        ImageDraw.Draw(clip).rounded_rectangle(
-            [0, 0, big - 1, big - 1], radius=14 * scale, fill=255)
+    def x(v):
+        return pad + (v - view_box[0]) * scale
 
-    art = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    a = ImageDraw.Draw(art)
-    # sun: circle cx=44 cy=20 r=8
-    r = 8 * scale
-    a.ellipse([ox + 44 * scale - r, oy + 20 * scale - r,
-               ox + 44 * scale + r, oy + 20 * scale + r], fill=SUN)
-    # dark wave
-    a.polygon(wave_points(scale, ox, oy), fill=WAVE)
-    # white wave stroke: M10 42 c7-6 13-6 20 0 s13 6 20 0, width 4
-    a.line(stroke_points(10, 50, 42, 6, 2, scale, ox, oy),
-           fill=WHITE, width=max(1, round(4 * scale)), joint="curve")
-    # white arc: M14 30 a12 12 0 0 1 20-8, width 5
-    # ellipse centred (24,30) rx=12 ry=12, from angle 180..~318 degrees
-    bbox = [ox + 12 * scale, oy + 18 * scale,
-            ox + 36 * scale, oy + 42 * scale]
-    a.arc(bbox, start=180, end=320, fill=WHITE,
-          width=max(1, round(5 * scale)))
+    def y(v):
+        return pad + (v - view_box[1]) * scale
 
-    img.paste(Image.composite(art, Image.new("RGBA", (big, big), (0, 0, 0, 0)), clip),
-              (0, 0), Image.composite(art, Image.new("RGBA", (big, big), (0, 0, 0, 0)), clip))
+    for tag, fill, attrs in elements:
+        if tag == "rect":
+            rx, ry = float(attrs["x"]), float(attrs["y"])
+            # The full-bleed background rect always covers the canvas,
+            # even when the artwork is padded for maskable.
+            if float(attrs["width"]) >= view_box[2]:
+                draw.rectangle([0, 0, big, big], fill=colour(fill))
+            else:
+                draw.rectangle([x(rx), y(ry),
+                                x(rx + float(attrs["width"])),
+                                y(ry + float(attrs["height"]))],
+                               fill=colour(fill))
+        elif tag == "circle":
+            cx, cy, r = (float(attrs["cx"]), float(attrs["cy"]),
+                         float(attrs["r"]))
+            draw.ellipse([x(cx - r), y(cy - r), x(cx + r), y(cy + r)],
+                         fill=colour(fill))
+        else:
+            for sub in flatten_path(attrs["d"]):
+                draw.polygon([(x(px), y(py)) for px, py in sub],
+                             fill=colour(fill))
     return img.resize((size, size), Image.LANCZOS)
 
 
 def main():
-    out = os.path.join(os.path.dirname(__file__), "..", "public", "icons")
+    out = os.path.join(ROOT, "public", "icons")
     os.makedirs(out, exist_ok=True)
     jobs = [
-        ("icon-192.png", draw_logo(192, full_bleed=False)),
-        ("icon-512.png", draw_logo(512, full_bleed=False)),
-        # Maskable: artwork inside the centre 80% safe zone, teal to edges.
-        ("icon-maskable-512.png", draw_logo(512, full_bleed=True, pad_frac=0.10)),
-        ("apple-touch-icon.png", draw_logo(180, full_bleed=True)),
+        ("icon-192.png", render(192)),
+        ("icon-512.png", render(512)),
+        # Maskable: artwork inside the centre 80% safe zone.
+        ("icon-maskable-512.png", render(512, pad_frac=0.10)),
+        ("apple-touch-icon.png", render(180)),
     ]
     data = {}
     for name, img in jobs:
@@ -129,7 +179,7 @@ def main():
         img.save(buf, "PNG", optimize=True)
         data[name] = base64.b64encode(buf.getvalue()).decode()
         print(f"{name}: {img.size[0]}x{img.size[1]} {os.path.getsize(path)} bytes")
-    fn_dir = os.path.join(os.path.dirname(__file__), "..", "functions", "icons")
+    fn_dir = os.path.join(ROOT, "functions", "icons")
     os.makedirs(fn_dir, exist_ok=True)
     with open(os.path.join(fn_dir, "_icons-data.js"), "w", encoding="utf-8") as f:
         f.write("'use strict';\n")

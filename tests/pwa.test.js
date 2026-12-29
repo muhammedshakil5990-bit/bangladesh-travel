@@ -27,7 +27,7 @@ test('manifest has installability fields in Bangla', () => {
   assert.equal(m.display, 'standalone');
   assert.equal(m.lang, 'bn');
   assert.ok(m.description && m.description.length > 20);
-  assert.equal(m.theme_color, '#007B70');
+  assert.equal(m.theme_color, '#007333');
   assert.ok(m.background_color);
   assert.ok(m.categories.includes('travel'));
   const byPurpose = (p) => m.icons.filter((i) => i.purpose === p);
