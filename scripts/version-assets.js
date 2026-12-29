@@ -24,6 +24,7 @@ const ASSETS = {
   '/js/logic.js': 'js/logic.js',
   '/css/styles.css': 'css/styles.css',
   '/assets/logo-wide.svg': 'assets/logo-wide.svg',
+  '/assets/logo-wide-green.svg': 'assets/logo-wide-green.svg',
   '/favicon.svg': 'favicon.svg',
 };
 /* Assets referenced from inside app.js (not HTML): stamped in app.js
@@ -41,10 +42,10 @@ const PAGES = ['index.html', 'privacy.html', 'about.html', 'terms.html'];
  * that makes a replace silently no-op now fails the build instead of
  * shipping an unversioned (stale-cache-prone) reference. */
 const EXPECTED_REFS = {
-  'index.html': ['/js/app.js', '/js/logic.js', '/css/styles.css', '/assets/logo-wide.svg', '/favicon.svg'],
-  'privacy.html': ['/css/styles.css', '/assets/logo-wide.svg', '/favicon.svg'],
-  'about.html': ['/css/styles.css', '/assets/logo-wide.svg', '/favicon.svg'],
-  'terms.html': ['/css/styles.css', '/assets/logo-wide.svg', '/favicon.svg'],
+  'index.html': ['/js/app.js', '/js/logic.js', '/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
+  'privacy.html': ['/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
+  'about.html': ['/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
+  'terms.html': ['/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
 };
 
 const hashOf = (file) => crypto.createHash('sha256')
@@ -71,6 +72,7 @@ function shellAssets(hashes) {
   return ['/', '/offline.html', '/manifest.webmanifest',
     `/favicon.svg?v=${hashes['/favicon.svg']}`,
     `/assets/logo-wide.svg?v=${hashes['/assets/logo-wide.svg']}`,
+    `/assets/logo-wide-green.svg?v=${hashes['/assets/logo-wide-green.svg']}`,
     '/icons/icon-192.png', '/icons/icon-512.png',
     `/css/styles.css?v=${hashes['/css/styles.css']}`,
     `/js/logic.js?v=${hashes['/js/logic.js']}`,

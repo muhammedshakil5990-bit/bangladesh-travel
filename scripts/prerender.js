@@ -49,6 +49,7 @@ const assetV = (rel) => crypto.createHash('sha256')
   .update(fs.readFileSync(path.join(PUBLIC, rel))).digest('hex').slice(0, 10);
 const FAVICON_URL = `/favicon.svg?v=${assetV('favicon.svg')}`;
 const LOGO_WIDE_URL = `/assets/logo-wide.svg?v=${assetV('assets/logo-wide.svg')}`;
+const LOGO_GREEN_URL = `/assets/logo-wide-green.svg?v=${assetV('assets/logo-wide-green.svg')}`;
 
 function budgetRange(spot) {
   if (spot.budget_min_bdt == null) return 'বাজেট জানা নেই';
@@ -123,19 +124,88 @@ margin:0 auto;padding:8px max(16px,env(safe-area-inset-right)) 0 max(16px,env(sa
 border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
 .no-photo{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;
 border-radius:16px;background:#E9DFC8;color:var(--muted);font-weight:700}
+
+/* Footer redesign (2026-12-29): same brand-green footer as SPA.
+   #007333 matches logo-wide-green.svg bg; white 6.0:1, #E6F2E9 5.2:1. */
+.footer{background:#007333;color:#fff;margin-top:48px;border-top:4px solid #FF8200;font-size:16px}
+.footer-inner{max-width:1100px;margin:0 auto;padding:36px 16px 8px}
+.footer-main{display:grid;grid-template-columns:minmax(240px,1.2fr) 2fr;gap:32px}
+.footer-logo-link{display:inline-flex;min-height:44px;align-items:center}
+.footer-logo{width:190px;height:87px;object-fit:cover}
+.footer-tagline{margin:4px 0 14px;font-size:17px;font-weight:700;line-height:1.5}
+.footer-trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.footer-trust li{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;line-height:1.5}
+.footer-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.footer-col h2{margin:6px 0 10px;font-size:16px;color:#fff;padding-bottom:8px;border-bottom:2px solid rgba(255,255,255,.35)}
+.footer-col ul{list-style:none;margin:0;padding:0}
+.footer-col a{display:flex;align-items:center;min-height:44px;padding:4px 2px;color:#E6F2E9;font-size:16px;line-height:1.45;text-decoration:none}
+.footer-col a:hover{color:#fff;text-decoration:underline}
+.footer-note{margin:28px 0 20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.35);color:#E6F2E9;font-size:14px;line-height:1.6}
+.footer-bottom{background:#0A4D2E}
+.footer-bottom-inner{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-size:14px;color:#E6F2E9}
+.footer-made{font-weight:700;color:#fff}
+.footer-top{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid rgba(255,255,255,.5);border-radius:999px;color:#fff;font-weight:700;text-decoration:none}
+.footer a:focus-visible{outline:3px solid #FF8200;outline-offset:2px}
+@media(max-width:760px){.footer-main{grid-template-columns:1fr;gap:24px}.footer-inner{padding:28px 16px 4px}}
+@media(max-width:640px){.footer-cols{grid-template-columns:1fr 1fr;gap:8px 20px}.footer-col:last-child{grid-column:1/-1}.footer-col:last-child ul{display:flex;flex-wrap:wrap;gap:0 20px}.footer-logo{width:170px;height:78px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{
 body{background:#fff;font-size:13pt}
-.topnav,.print-btn,.btn,.no-print{display:none!important}
+.topnav,.print-btn,.btn,.no-print,.footer{display:none!important}
 main{max-width:none;padding:0}
 .section{border:none;border-top:1px solid #ccc;border-radius:0;padding:10px 0;margin:10px 0;
 break-inside:auto}
 h2{break-after:avoid}
 .photo{height:auto;max-height:240px;object-fit:contain;background:#fff}
 a{color:#000;text-decoration:none}
-footer{border-top:1px solid #ccc}
 @page{margin:14mm}
 }`;
+
+
+/* Shared footer (2026-12-29 redesign) — same markup as SPA/static
+   pages: brand anchor, grouped links, trust line, legal bottom bar. */
+function footerHtml() {
+  return `<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="footer-logo-link" href="/" aria-label="ছুটি প্ল্যান — হোম"><img class="footer-logo" src="${LOGO_GREEN_URL}" alt="ছুটি প্ল্যান" width="190" height="87" loading="lazy"></a>
+        <p class="footer-tagline">কম খরচে বাংলাদেশ ঘুরুন, হিসাব থাকুক হাতে।</p>
+        <ul class="footer-trust">
+          <li>🧭 ${bnNum(spots.length)}টি জায়গার গাইড</li>
+          <li>🌦️ সরাসরি আবহাওয়া</li>
+          <li>🧳 ফ্রি ট্রিপ ট্র্যাকার</li>
+        </ul>
+      </div>
+      <nav class="footer-cols" aria-label="ফুটার">
+        <div class="footer-col"><h2>ঘুরতে যান</h2><ul>
+          <li><a href="/">জায়গা খুঁজুন</a></li>
+          <li><a href="/trips">আমার ট্রিপ</a></li>
+          <li><a href="/friends">বন্ধুরা</a></li>
+          <li><a href="/login">অ্যাকাউন্ট খুলুন (ফ্রি)</a></li>
+        </ul></div>
+        <div class="footer-col"><h2>ছুটি প্ল্যান</h2><ul>
+          <li><a href="/about">আমাদের সম্পর্কে</a></li>
+          <li><a href="/about#team">আমাদের টিম</a></li>
+          <li><a href="/terms">শর্তাবলি</a></li>
+          <li><a href="/privacy">গোপনীয়তা নীতি</a></li>
+        </ul></div>
+        <div class="footer-col"><h2>সাহায্য</h2><ul>
+          <li><a href="/">💬 ছুটি AI-কে জিজ্ঞেস করুন</a></li>
+          <li><a href="https://github.com/muhammedshakil5990-bit/bangladesh-travel/issues" target="_blank" rel="noopener">যোগাযোগ</a></li>
+          <li><a href="https://github.com/muhammedshakil5990-bit/bangladesh-travel/issues" target="_blank" rel="noopener">ভুল তথ্য জানান</a></li>
+        </ul></div>
+      </nav>
+    </div>
+    <p class="footer-note">দামগুলো আনুমানিক — ${CHECKED}। যাওয়ার আগে নিজে যাচাই করে নিন। আবহাওয়া: Open-Meteo (সরাসরি)।</p>
+  </div>
+  <div class="footer-bottom"><div class="footer-bottom-inner">
+    <span>© ২০২৬ ছুটি প্ল্যান</span>
+    <span class="footer-made">🇧🇩 বাংলাদেশে তৈরি</span>
+    <a class="footer-top" href="#top">↑ উপরে যান</a>
+  </div></div>
+</footer>`;
+}
 
 function head({ title, desc, canonical, image, imageAlt }) {
   return `<meta charset="utf-8">
@@ -243,7 +313,7 @@ ${head({ title, desc: description(spot), canonical, image: photo,
       ? { geo: { '@type': 'GeoCoordinates', latitude: spot.lat, longitude: spot.lng } } : {}),
   }).replace(/</g, '\\u003c')}</script>
 </head>
-<body>
+<body id="top">
 <header><nav class="topnav" aria-label="প্রধান">
 <a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="118" height="54" style="display:block;object-fit:cover"></a>
 <a href="/">🧭 সব জায়গা (গাইড)</a>
@@ -289,10 +359,7 @@ ${nearbySpots(spot).length ? section('আশেপাশের জায়গ�
     : 'অ্যাপে খুলুন — আবহাওয়া দেখুন, ট্রিপ বানান'}</a></p>
 <p class="muted small">এই পাতার তথ্য ${CHECKED}। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
-<footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড।
-দামগুলো আনুমানিক, ${CHECKED}।</p>
-<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/about#team">আমাদের টিম</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
-<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
+${footerHtml()}
 </body>
 </html>
 `;
@@ -367,7 +434,7 @@ ${head({
 })}
 <meta name="robots" content="noindex">
 </head>
-<body>
+<body id="top">
 <header><nav class="topnav" aria-label="প্রধান">
 <a class="brand" href="/" aria-label="ছুটি প্ল্যান — হোম"><img src="${LOGO_WIDE_URL}" alt="ছুটি প্ল্যান" width="118" height="54" style="display:block;object-fit:cover"></a>
 <a href="/">🧭 সব জায়গা (গাইড)</a>
@@ -383,9 +450,7 @@ ${head({
 <a class="btn" href="/login">লগইন</a></p>
 <p class="muted small">দামগুলো আনুমানিক — ${CHECKED}।</p>
 </main>
-<footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড।</p>
-<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
-<a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
+${footerHtml()}
 </body>
 </html>
 `);

@@ -3307,6 +3307,16 @@ window.addEventListener('appinstalled', () => {
 });
 document.getElementById('footerInstall')
   ?.addEventListener('click', () => promptInstall());
+/* Footer help column: open ছুটি AI from the footer, back to top
+   without touching the hash router (a #top link would 404-route). */
+document.getElementById('footerAi')?.addEventListener('click', () => {
+  const bubble = document.getElementById('aiBubble');
+  if (bubble && document.getElementById('aiPanel')?.hidden) bubble.click();
+});
+document.getElementById('footerTop')?.addEventListener('click', () => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+});
 refreshInstallUi();
 
 /* Service worker: offline guide + update bar. Registration failure

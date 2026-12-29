@@ -44,6 +44,7 @@ test('asset stamp counts: expected refs present, missing ref is detectable', () 
   const { versionHtml, EXPECTED_REFS, PAGES } = require('../scripts/version-assets.js');
   const hashes = { '/js/app.js': 'aaaaaaaaaa', '/js/logic.js': 'bbbbbbbbbb',
     '/css/styles.css': 'cccccccccc', '/assets/logo-wide.svg': 'dddddddddd',
+    '/assets/logo-wide-green.svg': 'ffffffffff',
     '/favicon.svg': 'eeeeeeeeee' };
   for (const page of PAGES) {
     const html = fs.readFileSync(path.join(root, 'public', page), 'utf8');
@@ -58,7 +59,7 @@ test('asset stamp counts: expected refs present, missing ref is detectable', () 
 test('sw stamp throws when markers are missing', () => {
   const { stampSw } = require('../scripts/version-assets.js');
   const hashes = { '/js/app.js': 'a', '/js/logic.js': 'b', '/css/styles.css': 'c',
-    '/assets/logo-wide.svg': 'd', '/favicon.svg': 'e' };
+    '/assets/logo-wide.svg': 'd', '/assets/logo-wide-green.svg': 'f', '/favicon.svg': 'e' };
   assert.throws(() => stampSw('const x = 1;', hashes), /markers missing/);
 });
 

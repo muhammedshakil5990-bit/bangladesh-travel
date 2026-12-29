@@ -215,7 +215,7 @@ test('mobile audit batch 1: bubble/tabs/chips/mini-spot/scroll/print CSS', () =>
   assert.match(css, /\.mini-price-note\{white-space:normal\}/);
   // Tabs match the 12px mobile padding; footer clears bubble+tabs.
   assert.match(css, /\.tabs\{margin:24px -12px -32px\}/);
-  assert.match(css, /body:has\(\.tabs\) \.footer\{padding-bottom:calc\(148px/);
+  assert.match(css, /body:has\(\.tabs\) \.footer-bottom-inner\{padding-bottom:calc\(148px/);
   // Jump targets clear the sticky topbar.
   assert.match(css, /#guide,\.guide,section\[id\],\.section\[id\]\{scroll-margin-top:84px\}/);
   // SPA print: chrome hidden, content sections kept together.
@@ -287,4 +287,32 @@ test('mobile audit batch 2: two-line rows, chips, forms, strip CSS', () => {
   assert.match(mobile, /\.username-big\{font-size:clamp\(19px,6\.2vw,28px\)/);
   // Desktop plan-time width preserved outside the mobile block.
   assert.match(css, /\.inline-form \.plan-time\{flex:0 1 130px\}/);
+});
+
+test('footer redesign: brand anchor, link columns, trust, bottom bar everywhere', () => {
+  const index = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  for (const page of ['index.html', 'about.html', 'privacy.html', 'terms.html']) {
+    const html = fs.readFileSync(path.join(ROOT, 'public', page), 'utf8');
+    assert.match(html, /class="footer"/, page);
+    assert.match(html, /logo-wide-green\.svg\?v=[0-9a-f]{10}/, page + ' green logo versioned');
+    assert.match(html, /৮৪টি জায়গার গাইড/, page);
+    assert.match(html, /সরাসরি আবহাওয়া/, page);
+    for (const h of ['ঘুরতে যান', 'ছুটি প্ল্যান', 'সাহায্য'])
+      assert.ok(html.includes(`<h2>${h}</h2>`), page + ' col ' + h);
+    assert.match(html, /© ২০২৬ ছুটি প্ল্যান/, page);
+    assert.match(html, /বাংলাদেশে তৈরি/, page);
+    assert.match(html, /href="\/about#team">আমাদের টিম/, page);
+  }
+  assert.match(index, /id="footerInstall"/);
+  assert.match(index, /id="footerAi"/);
+  assert.match(index, /id="footerTop"/);
+  assert.match(app, /footerAi.*aiBubble|aiBubble.*footerAi/s);
+  assert.match(css, /\.footer\{background:#007333/);
+  assert.match(css, /\.footer-cols\{display:grid;grid-template-columns:repeat\(3,1fr\)/);
+  assert.match(css, /\.footer-col a,\.footer-link-btn\{display:flex;align-items:center;min-height:44px/);
+  // Bubble clearance moved to bottom bar inner.
+  assert.match(css, /body:has\(\.tabs\) \.footer-bottom-inner\{padding-bottom:calc\(148px/);
+  const pre = fs.readFileSync(path.join(ROOT, 'scripts/prerender.js'), 'utf8');
+  assert.match(pre, /function footerHtml\(\)/);
+  assert.equal((pre.match(/\$\{footerHtml\(\)\}/g) || []).length, 2);
 });

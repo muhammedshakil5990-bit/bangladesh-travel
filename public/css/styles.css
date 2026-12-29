@@ -1034,3 +1034,63 @@ body:has(.sheet) .toast,body:has(.ai-panel:not([hidden])) .toast{
   .section h2{break-after:avoid}
   .dots{display:none!important}
 }
+
+/* --- footer redesign (2026-12-29): brand anchor + grouped link
+   columns + trust line + legal bottom bar (Airbnb/Booking pattern,
+   kept simple). Brand green bg matches logo-wide-green.svg's own
+   background (#007333) so the logo sits seamlessly; white text on
+   it is 6.0:1, soft text #E6F2E9 is 5.2:1 (WCAG AA). Orange is
+   decoration/focus only (2.4:1, never body text). --- */
+.footer{background:#007333;color:#fff;margin-top:48px;padding:0;
+  max-width:none;font-size:16px;border-top:4px solid var(--brand-orange)}
+.footer-inner{max-width:1100px;margin:0 auto;padding:36px 16px 8px}
+.footer-main{display:grid;grid-template-columns:minmax(240px,1.2fr) 2fr;gap:32px}
+.footer-logo-link{display:inline-flex;min-height:44px;align-items:center}
+.footer-logo{width:190px;height:87px;object-fit:cover;margin:0}
+.footer-tagline{margin:4px 0 14px;font-size:17px;font-weight:700;line-height:1.5}
+.footer-trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.footer-trust li{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+  border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;line-height:1.5}
+.footer .footer-install{margin-top:16px;padding:8px 18px;border:2px solid #fff;
+  border-radius:999px;color:#fff;background:transparent;font-weight:700}
+.footer .footer-install:active{background:rgba(255,255,255,.16)}
+.footer-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.footer-col h2{margin:6px 0 10px;font-size:16px;color:#fff;
+  padding-bottom:8px;border-bottom:2px solid rgba(255,255,255,.35)}
+.footer-col ul{list-style:none;margin:0;padding:0}
+.footer-col li{margin:0}
+.footer-col a,.footer-link-btn{display:flex;align-items:center;min-height:44px;
+  padding:4px 2px;color:#E6F2E9;font-size:16px;line-height:1.45}
+.footer-col a:hover,.footer-link-btn:hover{color:#fff;text-decoration:underline}
+.footer-link-btn{border:none;background:none;font:inherit;cursor:pointer;text-align:left;width:100%}
+.footer-note{margin:28px 0 20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.35);
+  color:#E6F2E9;font-size:14px;line-height:1.6}
+.footer-bottom{background:var(--primary)}
+.footer-bottom-inner{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;
+  align-items:center;gap:6px 20px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  font-size:14px;color:#E6F2E9}
+.footer-made{font-weight:700;color:#fff}
+.footer-top{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;
+  padding:4px 14px;border:1px solid rgba(255,255,255,.5);border-radius:999px;
+  background:none;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.footer a:focus-visible,.footer button:focus-visible{
+  outline:3px solid var(--brand-orange);outline-offset:2px}
+@media(max-width:760px){
+  .footer-main{grid-template-columns:1fr;gap:24px}
+  .footer-inner{padding:28px 16px 4px}
+}
+@media(max-width:640px){
+  /* Clean 2-col link grid on phones (no accordion JS needed for
+     11 links); brand block stays full width on top. Bottom bar
+     clears the fixed ছুটি AI bubble. */
+  .footer-cols{grid-template-columns:1fr 1fr;gap:8px 20px}
+  .footer-col:last-child{grid-column:1/-1}
+  .footer-col:last-child ul{display:flex;flex-wrap:wrap;gap:0 20px}
+  .footer-logo{width:170px;height:78px}
+  .footer-bottom-inner{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  body:has(.tabs) .footer-bottom-inner{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
+}
+/* Old footer padding-clearance rules targeted .footer itself; the
+   clearance now lives on .footer-bottom-inner, so reset them. */
+.footer,body:has(.tabs) .footer{padding-bottom:0}
+@media(max-width:640px){.footer{padding:0}}
