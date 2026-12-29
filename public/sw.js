@@ -19,8 +19,8 @@
  *   503) fails the install, keeping one consistent old version.
  */
 /* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
-const CACHE_VERSION = '9cd7716885';
-const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=a4de80eca7","/js/logic.js?v=3ed7db6340","/js/app.js?v=8aa09f813a","/data/spots-index.json"];
+const CACHE_VERSION = '491f57f5b3';
+const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=3572990f09","/js/logic.js?v=3ed7db6340","/js/app.js?v=27381afbc1","/data/spots-index.json"];
 /* version-assets:end */
 const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
 const DATA_CACHE = 'chhuti-data-' + CACHE_VERSION;

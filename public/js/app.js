@@ -3269,10 +3269,11 @@ function initAiChat() {
   const wrap = document.createElement('div');
   wrap.innerHTML = `
   <button id="aiBubble" class="ai-bubble" aria-label="ছুটি AI-কে প্রশ্ন করুন" aria-expanded="false">
-    <span aria-hidden="true">💬</span><span class="ai-bubble-label">ছুটি AI</span></button>
+    <img class="ai-avatar ai-avatar-bubble" src="/assets/chhuti-ai.svg" alt="" aria-hidden="true" width="40" height="40"><span class="ai-bubble-label">ছুটি AI</span></button>
   <section id="aiPanel" class="ai-panel" role="dialog" aria-label="ছুটি AI-এর সঙ্গে কথা" hidden>
     <header class="ai-head">
-      <div><strong>ছুটি AI</strong>
+      <img class="ai-avatar ai-avatar-head" src="/assets/chhuti-ai.svg" alt="" aria-hidden="true" width="48" height="48">
+      <div class="ai-head-text"><strong>ছুটি AI</strong>
         <div class="ai-sub">AI সহকারী — উত্তর যাচাই করে নিন</div></div>
       <button class="ai-icon-btn" id="aiNew" aria-label="নতুন কথা শুরু করুন">↺<span class="sr-only">নতুন কথা</span></button>
       <button class="ai-icon-btn" id="aiClose" aria-label="ছুটি AI বন্ধ করুন">✕<span class="sr-only">বন্ধ করুন</span></button>
@@ -3296,16 +3297,30 @@ function initAiChat() {
   const chipsBox = document.getElementById('aiChips');
 
   function addMsg(role, html) {
+    const row = document.createElement('div');
+    row.className = 'ai-row ' + (role.includes('user') ? 'user' : 'model');
+    if (!role.includes('user')) {
+      const av = document.createElement('img');
+      av.className = 'ai-avatar ai-avatar-msg';
+      av.src = '/assets/chhuti-ai.svg'; av.alt = ''; av.setAttribute('aria-hidden', 'true');
+      av.width = 32; av.height = 32;
+      row.appendChild(av);
+    }
     const div = document.createElement('div');
     div.className = 'ai-msg ' + role;
     div.innerHTML = html;
-    msgs.appendChild(div);
+    row.appendChild(div);
+    msgs.appendChild(row);
     msgs.scrollTop = msgs.scrollHeight;
-    return div;
+    return row;
   }
   function welcome() {
     msgs.innerHTML = '';
-    addMsg('model', 'আসসালামু আলাইকুম! আমি <strong>ছুটি AI</strong> 🏖️ '
+    const hero = document.createElement('div');
+    hero.className = 'ai-empty';
+    hero.innerHTML = '<img class="ai-avatar ai-avatar-empty" src="/assets/chhuti-ai.svg" alt="" aria-hidden="true" width="72" height="72">';
+    msgs.appendChild(hero);
+    addMsg('model', 'আসসালামু আলাইকুম! আমি <strong>ছুটি AI</strong> '
       + 'কোথায় যাবেন, কত খরচ, কোন জায়গা এখন খোলা, ট্রিপ কীভাবে বানাবেন — জিজ্ঞেস করুন।');
     /* Logged out, the trip-creation chip hints that login is needed;
        the question sent to ছুটি AI stays the plain one. */
@@ -3338,7 +3353,7 @@ function initAiChat() {
     aiBusy = true;
     chipsBox.innerHTML = '';
     addMsg('user', aiFormat(q));
-    const typing = addMsg('model ai-typing', 'লিখছে…');
+    const typing = addMsg('model ai-typing', '<span class="ai-typing-label">লিখছে</span><span class="ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>');
     try {
       const data = await api('/ai/chat', { method: 'POST', timeoutMs: 35000,
         body: { message: q, history: aiHistory.slice(-6) } });
