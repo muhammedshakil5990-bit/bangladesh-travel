@@ -177,6 +177,42 @@ test('cache: same standalone question answered without second Gemini call', asyn
   } finally { restore(); }
 });
 
+test('cache fingerprint: condition/food edit busts cached answer (re-audit)', async () => {
+  const db = makeDb();
+  const ask = async (spotsJson, tag) => {
+    // Fresh module per ask: aiSpotsCache is module-level (hourly), so a
+    // data edit only reaches the fingerprint on a fresh isolate/deploy.
+    const mod = await import(pathToFileURL(
+      path.join(ROOT, 'functions/api/[[route]].js')).href + '?fp=' + tag);
+    const { seen, restore } = stubAi({ spots: spotsJson });
+    try {
+      const request = new Request(`${ORIGIN}/api/ai/chat`, {
+        method: 'POST',
+        headers: { 'cf-connecting-ip': '1.2.3.4', origin: ORIGIN,
+          'content-type': 'application/json' },
+        body: JSON.stringify({ message: 'রাঙামাটি কীভাবে যাব?' }),
+      });
+      const res = await mod.onRequest({
+        request, env: { DB: db, ...AI_ENV }, params: { route: ['ai', 'chat'] } });
+      return { data: await res.json(), geminiCalls: seen.gemini.length };
+    } finally { restore(); }
+  };
+  const a = await ask(SPOTS, 'a');
+  assert.equal(a.data.cached, false);
+  const b = await ask(SPOTS, 'b');
+  assert.equal(b.data.cached, true, 'unchanged context still hits cache');
+  assert.equal(b.geminiCalls, 0);
+  // Edit ONLY condition + food (id/status/budget unchanged): the old
+  // fingerprint would have served the stale answer for 6 hours.
+  const edited = JSON.parse(SPOTS);
+  const spot = edited.spots.find((x) => x.id === 'rangamati-hanging-bridge-36');
+  spot.condition = 'নতুন অবস্থার বিবরণ — পরীক্ষা';
+  spot.famous_food_nearby = 'নতুন খাবারের তথ্য — পরীক্ষা';
+  const c = await ask(JSON.stringify(edited), 'c');
+  assert.equal(c.data.cached, false, 'context edit must bust the cache');
+  assert.equal(c.geminiCalls, 1);
+});
+
 test('guest quota 10/day, user quota 30/day, site cap 450/day', async () => {
   const db = makeDb();
   const { restore } = stubAi();

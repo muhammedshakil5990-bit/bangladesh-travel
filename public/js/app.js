@@ -253,9 +253,16 @@ async function api(path, opts = {}) {
     if (attempt > 1)
       await new Promise((r) => setTimeout(r, attempt === 2 ? 400 : 1200));
     let res;
+    // Per-attempt timeout (re-audit): a hung request must fail with an
+    // honest Bangla message so guard() re-enables the button, instead
+    // of leaving it disabled forever. AI chat passes a longer timeout
+    // (server Gemini budget is 25s).
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs || 15000);
     try {
       res = await fetch('/api' + path, {
         method,
+        signal: ctrl.signal,
         headers: {
           ...(opts.body ? { 'content-type':'application/json' } : {}),
           ...(opts.idempotencyKey
@@ -264,10 +271,12 @@ async function api(path, opts = {}) {
         body: opts.body ? JSON.stringify(opts.body) : undefined,
       });
     } catch (ex) {
-      lastError = new Error('ইন্টারনেট সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+      lastError = new Error(ex?.name === 'AbortError'
+        ? 'সার্ভার উত্তর দিতে দেরি করছে। একটু পরে আবার চেষ্টা করুন।'
+        : 'ইন্টারনেট সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
       lastError.cause = ex;
-      continue; // network error: retry if attempts remain
-    }
+      continue; // network error/timeout: retry if attempts remain
+    } finally { clearTimeout(timer); }
     const data = await res.json().catch(() => ({}));
     if (res.ok) return data;
     const error = new Error(data.error || 'কিছু একটা সমস্যা হয়েছে।');
@@ -3331,7 +3340,7 @@ function initAiChat() {
     addMsg('user', aiFormat(q));
     const typing = addMsg('model ai-typing', 'লিখছে…');
     try {
-      const data = await api('/ai/chat', { method: 'POST',
+      const data = await api('/ai/chat', { method: 'POST', timeoutMs: 35000,
         body: { message: q, history: aiHistory.slice(-6) } });
       typing.remove();
       const div = addMsg('model', aiFormat(data.reply) + spotActions(data.spots));
