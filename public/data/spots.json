@@ -90,7 +90,10 @@
     "Nilgiri",
     "নীলগিরি",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "nilachal-1",
@@ -152,7 +155,10 @@
     "Nilachal",
     "নীলাচল",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "chimbuk-hill-2",
@@ -214,7 +220,10 @@
     "Chimbuk Hill",
     "চিম্বুক পাহাড়",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "shoilo-propat-3",
@@ -276,7 +285,10 @@
     "Shoilo Propat",
     "শৈলপ্রপাত",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "meghla-parjatan-complex-4",
@@ -338,7 +350,10 @@
     "Meghla Parjatan Complex",
     "মেঘলা পর্যটন কমপ্লেক্স",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": false
   },
   {
    "id": "golden-temple-buddha-dhatu-jadi-5",
@@ -407,7 +422,10 @@
     "Golden Temple",
     "স্বর্ণমন্দির",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "prantik-lake-6",
@@ -467,7 +485,10 @@
     "Prantik Lake",
     "প্রান্তিক লেক",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "boga-lake-7",
@@ -529,7 +550,10 @@
     "Boga Lake",
     "বগা লেক",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "keokradong-8",
@@ -591,7 +615,10 @@
     "Keokradong",
     "কেওক্রাডং",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "tindu-9",
@@ -653,7 +680,10 @@
     "Tindu",
     "তিন্দু",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "remakri-10",
@@ -711,7 +741,10 @@
     "Remakri",
     "রেমাক্রি",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "nafakhum-waterfall-11",
@@ -771,7 +804,10 @@
     "নাফাখুম",
     "Nafakhum Waterfall",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "amiakhum-waterfall-12",
@@ -831,7 +867,10 @@
     "আমিয়াখুম",
     "Amiakhum Waterfall",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "debotakhum-13",
@@ -891,7 +930,10 @@
     "Debotakhum",
     "দেবতাখুম",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "thanchi-14",
@@ -952,7 +994,10 @@
     "Thanchi",
     "থানচি",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "alikadam-15",
@@ -1013,7 +1058,10 @@
     "Alikadam",
     "আলীকদম",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "marayan-tong-miringcha-mirinja-range-16",
@@ -1076,7 +1124,10 @@
     "Mirinja Range)",
     "মারায়ন তং",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "dim-pahar-17",
@@ -1138,7 +1189,10 @@
     "Dim Pahar",
     "ডিম পাহাড়",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "upper-sangu-river-rupmuhuri-upper-sangu-area-18",
@@ -1200,7 +1254,10 @@
     "আপার সাঙ্গু (রূপমুহুরী",
     "ঊর্ধ্ব সাঙ্গু এলাকা)",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "rijuk-waterfall-19",
@@ -1260,7 +1317,10 @@
     "Rijuk Waterfall",
     "রিজুক ঝর্ণা",
     "Bandarban"
-   ]
+   ],
+   "booking_dest": "Bandarban, Bangladesh",
+   "booking_dest_bn": "বান্দরবান শহর",
+   "booking_nearby": true
   },
   {
    "id": "cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20",
@@ -1337,7 +1397,10 @@
     "Kolatoli)",
     "Coxs Bazar Sea Beach (Laboni/Sugandha/Kolatoli)",
     "Cox Bazar Sea Beach (Laboni/Sugandha/Kolatoli)"
-   ]
+   ],
+   "booking_dest": "Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "কক্সবাজার",
+   "booking_nearby": false
   },
   {
    "id": "himchari-21",
@@ -1402,7 +1465,10 @@
     "Cox Bazar",
     "Coxs Bazar",
     "Ramu"
-   ]
+   ],
+   "booking_dest": "Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "কক্সবাজার",
+   "booking_nearby": false
   },
   {
    "id": "inani-beach-22",
@@ -1471,7 +1537,10 @@
     "Cox Bazar",
     "Coxs Bazar",
     "Ukhiya"
-   ]
+   ],
+   "booking_dest": "Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "কক্সবাজার",
+   "booking_nearby": false
   },
   {
    "id": "patuartek-beach-23",
@@ -1539,7 +1608,10 @@
     "Cox Bazar",
     "Coxs Bazar",
     "Ukhiya"
-   ]
+   ],
+   "booking_dest": "Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "কক্সবাজার",
+   "booking_nearby": false
   },
   {
    "id": "marine-drive-24",
@@ -1603,7 +1675,10 @@
     "Cox's Bazar",
     "Cox Bazar",
     "Coxs Bazar"
-   ]
+   ],
+   "booking_dest": "Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "কক্সবাজার",
+   "booking_nearby": false
   },
   {
    "id": "ramu-25",
@@ -1668,7 +1743,10 @@
     "Cox's Bazar",
     "Cox Bazar",
     "Coxs Bazar"
-   ]
+   ],
+   "booking_dest": "Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "কক্সবাজার",
+   "booking_nearby": false
   },
   {
    "id": "maheshkhali-26",
@@ -1734,7 +1812,10 @@
     "Cox's Bazar",
     "Cox Bazar",
     "Coxs Bazar"
-   ]
+   ],
+   "booking_dest": "Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "কক্সবাজার",
+   "booking_nearby": false
   },
   {
    "id": "saint-martin-island-27",
@@ -1806,7 +1887,10 @@
     "Cox Bazar",
     "Coxs Bazar",
     "Teknaf"
-   ]
+   ],
+   "booking_dest": "Saint Martin's Island, Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "সেন্টমার্টিন দ্বীপ",
+   "booking_nearby": false
   },
   {
    "id": "chhera-dwip-28",
@@ -1867,7 +1951,10 @@
     "Cox Bazar",
     "Coxs Bazar",
     "Teknaf"
-   ]
+   ],
+   "booking_dest": "Saint Martin's Island, Cox's Bazar, Bangladesh",
+   "booking_dest_bn": "সেন্টমার্টিন দ্বীপ",
+   "booking_nearby": true
   },
   {
    "id": "patenga-sea-beach-29",
@@ -1933,7 +2020,10 @@
     "চিটাগাং",
     "Chattogram",
     "Chittagong"
-   ]
+   ],
+   "booking_dest": "Chattogram, Bangladesh",
+   "booking_dest_bn": "চট্টগ্রাম শহর",
+   "booking_nearby": false
   },
   {
    "id": "foy-s-lake-30",
@@ -2005,7 +2095,10 @@
     "চিটাগাং",
     "Chattogram",
     "Chittagong"
-   ]
+   ],
+   "booking_dest": "Chattogram, Bangladesh",
+   "booking_dest_bn": "চট্টগ্রাম শহর",
+   "booking_nearby": false
   },
   {
    "id": "bhatiary-lake-sunset-point-31",
@@ -2072,7 +2165,10 @@
     "Chattogram",
     "Chittagong",
     "Sitakunda"
-   ]
+   ],
+   "booking_dest": "Chattogram, Bangladesh",
+   "booking_dest_bn": "চট্টগ্রাম শহর",
+   "booking_nearby": true
   },
   {
    "id": "dc-park-chattogram-32",
@@ -2141,7 +2237,10 @@
     "Chattogram",
     "Chittagong",
     "Sitakunda"
-   ]
+   ],
+   "booking_dest": "Chattogram, Bangladesh",
+   "booking_dest_bn": "চট্টগ্রাম শহর",
+   "booking_nearby": true
   },
   {
    "id": "chandranath-hill-temple-33",
@@ -2211,7 +2310,10 @@
     "চিটাগাং",
     "Chattogram",
     "Chittagong"
-   ]
+   ],
+   "booking_dest": "Chattogram, Bangladesh",
+   "booking_dest_bn": "চট্টগ্রাম শহর",
+   "booking_nearby": true
   },
   {
    "id": "sitakunda-eco-park-suptadhara-sahasradhara-34",
@@ -2284,7 +2386,10 @@
     "চিটাগাং",
     "Chattogram",
     "Chittagong"
-   ]
+   ],
+   "booking_dest": "Chattogram, Bangladesh",
+   "booking_dest_bn": "চট্টগ্রাম শহর",
+   "booking_nearby": true
   },
   {
    "id": "kaptai-lake-35",
@@ -2345,7 +2450,10 @@
     "কাপ্তাই লেক",
     "রাঙ্গামাটি",
     "Rangamati"
-   ]
+   ],
+   "booking_dest": "Rangamati, Bangladesh",
+   "booking_dest_bn": "রাঙামাটি শহর",
+   "booking_nearby": false
   },
   {
    "id": "rangamati-hanging-bridge-36",
@@ -2410,7 +2518,10 @@
     "রাঙ্গামাটি",
     "Rangamati Hanging Bridge",
     "রাঙামাটি ঝুলন্ত সেতু"
-   ]
+   ],
+   "booking_dest": "Rangamati, Bangladesh",
+   "booking_dest_bn": "রাঙামাটি শহর",
+   "booking_nearby": false
   },
   {
    "id": "shuvolong-waterfall-37",
@@ -2475,7 +2586,10 @@
     "রাঙ্গামাটি",
     "Rangamati",
     "Barkal"
-   ]
+   ],
+   "booking_dest": "Rangamati, Bangladesh",
+   "booking_dest_bn": "রাঙামাটি শহর",
+   "booking_nearby": false
   },
   {
    "id": "rajban-bihar-38",
@@ -2543,7 +2657,10 @@
     "রাজবন বিহার",
     "রাঙ্গামাটি",
     "Rangamati"
-   ]
+   ],
+   "booking_dest": "Rangamati, Bangladesh",
+   "booking_dest_bn": "রাঙামাটি শহর",
+   "booking_nearby": false
   },
   {
    "id": "sajek-valley-39",
@@ -2609,7 +2726,10 @@
     "রাঙ্গামাটি",
     "Rangamati",
     "Baghaichhari"
-   ]
+   ],
+   "booking_dest": "Sajek, Rangamati, Bangladesh",
+   "booking_dest_bn": "সাজেক",
+   "booking_nearby": false
   },
   {
    "id": "alutila-cave-40",
@@ -2673,7 +2793,10 @@
     "আলুটিলা গুহা",
     "Khagrachhari",
     "Khagrachari"
-   ]
+   ],
+   "booking_dest": "Khagrachhari, Bangladesh",
+   "booking_dest_bn": "খাগড়াছড়ি শহর",
+   "booking_nearby": false
   },
   {
    "id": "risang-waterfall-41",
@@ -2737,7 +2860,10 @@
     "Khagrachhari",
     "Khagrachari",
     "Matiranga"
-   ]
+   ],
+   "booking_dest": "Khagrachhari, Bangladesh",
+   "booking_dest_bn": "খাগড়াছড়ি শহর",
+   "booking_nearby": false
   },
   {
    "id": "horticulture-heritage-park-42",
@@ -2799,7 +2925,10 @@
     "হর্টিকালচার হেরিটেজ পার্ক",
     "Khagrachhari",
     "Khagrachari"
-   ]
+   ],
+   "booking_dest": "Khagrachhari, Bangladesh",
+   "booking_dest_bn": "খাগড়াছড়ি শহর",
+   "booking_nearby": false
   },
   {
    "id": "kaptai-dam-town-43",
@@ -2865,7 +2994,10 @@
     "কাপ্তাই",
     "রাঙ্গামাটি",
     "Rangamati"
-   ]
+   ],
+   "booking_dest": "Rangamati, Bangladesh",
+   "booking_dest_bn": "রাঙামাটি শহর",
+   "booking_nearby": true
   },
   {
    "id": "jaflong-44",
@@ -2926,7 +3058,10 @@
     "জাফলং",
     "Sylhet",
     "Gowainghat"
-   ]
+   ],
+   "booking_dest": "Sylhet, Bangladesh",
+   "booking_dest_bn": "সিলেট শহর",
+   "booking_nearby": true
   },
   {
    "id": "bichanakandi-bisnakandi-45",
@@ -2992,7 +3127,10 @@
     "বিছানাকান্দি",
     "Sylhet",
     "Gowainghat"
-   ]
+   ],
+   "booking_dest": "Sylhet, Bangladesh",
+   "booking_dest_bn": "সিলেট শহর",
+   "booking_nearby": true
   },
   {
    "id": "ratargul-swamp-forest-46",
@@ -3054,7 +3192,10 @@
     "রাতারগুল জলাবন",
     "Sylhet",
     "Gowainghat"
-   ]
+   ],
+   "booking_dest": "Sylhet, Bangladesh",
+   "booking_dest_bn": "সিলেট শহর",
+   "booking_nearby": true
   },
   {
    "id": "lalakhal-47",
@@ -3117,7 +3258,10 @@
     "লালাখাল",
     "Sylhet",
     "Jaintiapur"
-   ]
+   ],
+   "booking_dest": "Sylhet, Bangladesh",
+   "booking_dest_bn": "সিলেট শহর",
+   "booking_nearby": true
   },
   {
    "id": "srimangal-sreemangal-tea-gardens-lawachara-48",
@@ -3192,7 +3336,10 @@
     "Moulvibazar",
     "Moulvi Bazar",
     "Kamalganj"
-   ]
+   ],
+   "booking_dest": "Srimangal, Bangladesh",
+   "booking_dest_bn": "শ্রীমঙ্গল",
+   "booking_nearby": false
   },
   {
    "id": "madhabkunda-waterfall-49",
@@ -3257,7 +3404,10 @@
     "Moulvibazar",
     "Moulvi Bazar",
     "Barlekha"
-   ]
+   ],
+   "booking_dest": "Srimangal, Bangladesh",
+   "booking_dest_bn": "শ্রীমঙ্গল",
+   "booking_nearby": true
   },
   {
    "id": "ham-ham-hum-hum-waterfall-50",
@@ -3323,7 +3473,10 @@
     "Moulvibazar",
     "Moulvi Bazar",
     "Kamalganj"
-   ]
+   ],
+   "booking_dest": "Srimangal, Bangladesh",
+   "booking_dest_bn": "শ্রীমঙ্গল",
+   "booking_nearby": true
   },
   {
    "id": "tanguar-haor-51",
@@ -3386,7 +3539,10 @@
     "Sunamganj",
     "Tahirpur",
     "Madhyanagar"
-   ]
+   ],
+   "booking_dest": "Sunamganj, Bangladesh",
+   "booking_dest_bn": "সুনামগঞ্জ শহর",
+   "booking_nearby": true
   },
   {
    "id": "hakaluki-haor-52",
@@ -3452,7 +3608,10 @@
     "Juri",
     "Fenchuganj",
     "Golapganj"
-   ]
+   ],
+   "booking_dest": "Moulvibazar, Bangladesh",
+   "booking_dest_bn": "মৌলভীবাজার শহর",
+   "booking_nearby": true
   },
   {
    "id": "sylhet-city-hazrat-shahjalal-mazar-malnichhara-tea-estate-53",
@@ -3528,7 +3687,10 @@
     "Sylhet city (Hazrat Shahjalal Mazar",
     "Malnichhara Tea Estate)",
     "সিলেট শহর"
-   ]
+   ],
+   "booking_dest": "Sylhet, Bangladesh",
+   "booking_dest_bn": "সিলেট শহর",
+   "booking_nearby": false
   },
   {
    "id": "bholaganj-sada-pathor-54",
@@ -3594,7 +3756,10 @@
     "ভোলাগঞ্জ সাদা পাথর",
     "Sylhet",
     "Companiganj"
-   ]
+   ],
+   "booking_dest": "Sylhet, Bangladesh",
+   "booking_dest_bn": "সিলেট শহর",
+   "booking_nearby": true
   },
   {
    "id": "birishiri-susang-durgapur-netrokona-55",
@@ -3661,7 +3826,10 @@
     "Netrokona",
     "বিরিশিরি / সুসং দুর্গাপুর",
     "Durgapur"
-   ]
+   ],
+   "booking_dest": "Mymensingh, Bangladesh",
+   "booking_dest_bn": "ময়মনসিংহ শহর",
+   "booking_nearby": true
   },
   {
    "id": "madhupur-national-park-56",
@@ -3725,7 +3893,10 @@
     "মধুপুর জাতীয় উদ্যান",
     "Tangail",
     "Dhaka"
-   ]
+   ],
+   "booking_dest": "Mymensingh, Bangladesh",
+   "booking_dest_bn": "ময়মনসিংহ শহর",
+   "booking_nearby": true
   },
   {
    "id": "dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57",
@@ -3800,7 +3971,10 @@
     "ঢাকা (লালবাগ কেল্লা",
     "পুরান ঢাকার খাবার",
     "জাতীয় জাদুঘর)"
-   ]
+   ],
+   "booking_dest": "Dhaka, Bangladesh",
+   "booking_dest_bn": "ঢাকা",
+   "booking_nearby": false
   },
   {
    "id": "sonargaon-and-panam-city-58",
@@ -3870,7 +4044,10 @@
     "Sonargaon and Panam City",
     "সোনারগাঁও ও পানাম নগর",
     "Narayanganj"
-   ]
+   ],
+   "booking_dest": "Dhaka, Bangladesh",
+   "booking_dest_bn": "ঢাকা",
+   "booking_nearby": true
   },
   {
    "id": "mainamati-shalban-vihara-and-museum-59",
@@ -3936,7 +4113,10 @@
     "Mainamati (Shalban Vihara and Museum)",
     "Cumilla",
     "Comilla"
-   ]
+   ],
+   "booking_dest": "Cumilla, Bangladesh",
+   "booking_dest_bn": "কুমিল্লা শহর",
+   "booking_nearby": true
   },
   {
    "id": "kuakata-sea-beach-60",
@@ -4000,7 +4180,10 @@
     "Kuakata Sea Beach",
     "কুয়াকাটা সমুদ্র সৈকত",
     "Patuakhali"
-   ]
+   ],
+   "booking_dest": "Kuakata, Bangladesh",
+   "booking_dest_bn": "কুয়াকাটা",
+   "booking_nearby": false
   },
   {
    "id": "barishal-bhimruli-floating-guava-market-and-durga-sagar-61",
@@ -4067,7 +4250,10 @@
     "Jhalokati",
     "Jhalokathi",
     "Durga Sagar"
-   ]
+   ],
+   "booking_dest": "Barishal, Bangladesh",
+   "booking_dest_bn": "বরিশাল শহর",
+   "booking_nearby": false
   },
   {
    "id": "char-kukri-mukri-62",
@@ -4128,7 +4314,10 @@
     "চর কুকরি মুকরি",
     "Bhola",
     "Char Fasson"
-   ]
+   ],
+   "booking_dest": "Barishal, Bangladesh",
+   "booking_dest_bn": "বরিশাল শহর",
+   "booking_nearby": true
   },
   {
    "id": "padma-bridge-and-mawa-ghat-63",
@@ -4195,7 +4384,10 @@
     "পদ্মা সেতু ও মাওয়া ঘাট",
     "Munshiganj",
     "Louhajang"
-   ]
+   ],
+   "booking_dest": "Dhaka, Bangladesh",
+   "booking_dest_bn": "ঢাকা",
+   "booking_nearby": true
   },
   {
    "id": "nikli-haor-64",
@@ -4254,7 +4446,10 @@
     "Nikli Haor",
     "নিকলী হাওর",
     "Kishoreganj"
-   ]
+   ],
+   "booking_dest": "Kishoreganj, Bangladesh",
+   "booking_dest_bn": "কিশোরগঞ্জ শহর",
+   "booking_nearby": true
   },
   {
    "id": "sundarbans-deep-cruise-kotka-kochikhali-hiron-point-65",
@@ -4331,7 +4526,10 @@
     "Bagerhat",
     "Khulna",
     "Satkhira"
-   ]
+   ],
+   "booking_dest": "Khulna, Bangladesh",
+   "booking_dest_bn": "খুলনা শহর",
+   "booking_nearby": true
   },
   {
    "id": "sundarbans-day-trip-karamjal-harbaria-66",
@@ -4401,7 +4599,10 @@
     "করমজল ও হারবাড়িয়া",
     "Bagerhat",
     "Mongla"
-   ]
+   ],
+   "booking_dest": "Khulna, Bangladesh",
+   "booking_dest_bn": "খুলনা শহর",
+   "booking_nearby": true
   },
   {
    "id": "sixty-dome-mosque-shat-gambuj-bagerhat-67",
@@ -4470,7 +4671,10 @@
     "ষাট গম্বুজ মসজিদ, বাগেরহাট",
     "ষাট গম্বুজ মসজিদ",
     "বাগেরহাট"
-   ]
+   ],
+   "booking_dest": "Khulna, Bangladesh",
+   "booking_dest_bn": "খুলনা শহর",
+   "booking_nearby": true
   },
   {
    "id": "khan-jahan-ali-tomb-thakur-dighi-68",
@@ -4534,7 +4738,10 @@
     "Thakur Dighi",
     "খান জাহান আলীর মাজার ও ঠাকুর দিঘি",
     "Bagerhat"
-   ]
+   ],
+   "booking_dest": "Khulna, Bangladesh",
+   "booking_dest_bn": "খুলনা শহর",
+   "booking_nearby": true
   },
   {
    "id": "mongla-port-69",
@@ -4597,7 +4804,10 @@
     "Mongla Port",
     "মোংলা বন্দর",
     "Bagerhat"
-   ]
+   ],
+   "booking_dest": "Khulna, Bangladesh",
+   "booking_dest_bn": "খুলনা শহর",
+   "booking_nearby": true
   },
   {
    "id": "khulna-city-rupsha-river-khan-jahan-ali-bridge-70",
@@ -4667,7 +4877,10 @@
     "খুলনা শহর — রূপসা নদী ও রূপসা সেতু",
     "খুলনা শহর",
     "রূপসা নদী ও রূপসা সেতু"
-   ]
+   ],
+   "booking_dest": "Khulna, Bangladesh",
+   "booking_dest_bn": "খুলনা শহর",
+   "booking_nearby": false
   },
   {
    "id": "lalon-shah-shrine-lalon-akhra-cheuria-kushtia-71",
@@ -4739,7 +4952,10 @@
     "লালন শাহের মাজার",
     "ছেঁউড়িয়া",
     "কুষ্টিয়া"
-   ]
+   ],
+   "booking_dest": "Kushtia, Bangladesh",
+   "booking_dest_bn": "কুষ্টিয়া শহর",
+   "booking_nearby": false
   },
   {
    "id": "shilaidaha-rabindra-kuthibari-kumarkhali-kushtia-72",
@@ -4808,7 +5024,10 @@
     "শিলাইদহ রবীন্দ্র কুঠিবাড়ি",
     "কুমারখালী",
     "কুষ্টিয়া"
-   ]
+   ],
+   "booking_dest": "Kushtia, Bangladesh",
+   "booking_dest_bn": "কুষ্টিয়া শহর",
+   "booking_nearby": false
   },
   {
    "id": "paharpur-somapura-mahavihara-73",
@@ -4873,7 +5092,10 @@
     "সোমপুর মহাবিহার",
     "Paharpur (Somapura Mahavihara)",
     "Naogaon"
-   ]
+   ],
+   "booking_dest": "Naogaon, Bangladesh",
+   "booking_dest_bn": "নওগাঁ শহর",
+   "booking_nearby": true
   },
   {
    "id": "mahasthangarh-74",
@@ -4937,7 +5159,10 @@
     "মহাস্থানগড়",
     "Bogura",
     "Bogra"
-   ]
+   ],
+   "booking_dest": "Bogura, Bangladesh",
+   "booking_dest_bn": "বগুড়া শহর",
+   "booking_nearby": true
   },
   {
    "id": "rajshahi-city-padma-river-bank-varendra-museum-75",
@@ -5006,7 +5231,10 @@
     "রাজশাহী শহর — পদ্মার পাড় ও বরেন্দ্র জাদুঘর",
     "রাজশাহী শহর",
     "পদ্মার পাড় ও বরেন্দ্র জাদুঘর"
-   ]
+   ],
+   "booking_dest": "Rajshahi, Bangladesh",
+   "booking_dest_bn": "রাজশাহী শহর",
+   "booking_nearby": false
   },
   {
    "id": "puthia-temple-complex-76",
@@ -5070,7 +5298,10 @@
     "Puthia Temple Complex",
     "পুঠিয়া মন্দির চত্বর ও রাজবাড়ি",
     "Rajshahi"
-   ]
+   ],
+   "booking_dest": "Rajshahi, Bangladesh",
+   "booking_dest_bn": "রাজশাহী শহর",
+   "booking_nearby": true
   },
   {
    "id": "chhoto-sona-mosque-77",
@@ -5133,7 +5364,10 @@
     "ছোট সোনা মসজিদ",
     "Chapainawabganj",
     "Chapai Nawabganj"
-   ]
+   ],
+   "booking_dest": "Rajshahi, Bangladesh",
+   "booking_dest_bn": "রাজশাহী শহর",
+   "booking_nearby": true
   },
   {
    "id": "uttara-ganabhaban-natore-78",
@@ -5199,7 +5433,10 @@
     "Natore",
     "উত্তরা গণভবন (দিঘাপতিয়া রাজবাড়ি",
     "নাটোর)"
-   ]
+   ],
+   "booking_dest": "Rajshahi, Bangladesh",
+   "booking_dest_bn": "রাজশাহী শহর",
+   "booking_nearby": true
   },
   {
    "id": "kantajew-temple-79",
@@ -5266,7 +5503,10 @@
     "কান্তজিউ মন্দির (কান্তনগর",
     "দিনাজপুর)",
     "Dinajpur"
-   ]
+   ],
+   "booking_dest": "Dinajpur, Bangladesh",
+   "booking_dest_bn": "দিনাজপুর শহর",
+   "booking_nearby": false
   },
   {
    "id": "ramsagar-national-park-80",
@@ -5327,7 +5567,10 @@
     "Ramsagar National Park",
     "রামসাগর জাতীয় উদ্যান",
     "Dinajpur"
-   ]
+   ],
+   "booking_dest": "Dinajpur, Bangladesh",
+   "booking_dest_bn": "দিনাজপুর শহর",
+   "booking_nearby": false
   },
   {
    "id": "tajhat-palace-rangpur-81",
@@ -5390,7 +5633,10 @@
     "তাজহাট রাজবাড়ি",
     "Tajhat Palace, Rangpur",
     "Rangpur"
-   ]
+   ],
+   "booking_dest": "Rangpur, Bangladesh",
+   "booking_dest_bn": "রংপুর শহর",
+   "booking_nearby": false
   },
   {
    "id": "panchagarh-tetulia-banglabandha-tea-gardens-82",
@@ -5459,7 +5705,10 @@
     "Tea Gardens",
     "পঞ্চগড় — তেঁতুলিয়া, বাংলাবান্ধা ও চা বাগান",
     "বাংলাবান্ধা ও চা বাগান"
-   ]
+   ],
+   "booking_dest": "Panchagarh, Bangladesh",
+   "booking_dest_bn": "পঞ্চগড় শহর",
+   "booking_nearby": true
   },
   {
    "id": "kurigram-chilmari-port-teesta-brahmaputra-chars-83",
@@ -5525,7 +5774,10 @@
     "Teesta-Brahmaputra Chars",
     "কুড়িগ্রাম — চিলমারী বন্দর ও তিস্তা-ব্রহ্মপুত্রের চর",
     "চিলমারী বন্দর ও তিস্তা-ব্রহ্মপুত্রের চর"
-   ]
+   ],
+   "booking_dest": "Rangpur, Bangladesh",
+   "booking_dest_bn": "রংপুর শহর",
+   "booking_nearby": true
   }
  ]
 }

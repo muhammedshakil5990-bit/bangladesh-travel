@@ -109,6 +109,16 @@ function validateSpots(data) {
       if (spot.from_city_bn === 'ঢাকা')
         errors.push(`${at}: main budget already from Dhaka; dhaka_estimate must be null`);
     }
+    /* Booking.com destination: structured nearest-hotel-town, never
+       derived from the spot name (Saint Martin -> Chattogram hotel). */
+    if (typeof spot.booking_dest !== 'string'
+      || !/, Bangladesh$/.test(spot.booking_dest.trim()))
+      errors.push(`${at}: booking_dest must be "<town>, Bangladesh"`);
+    if (typeof spot.booking_dest_bn !== 'string' || !spot.booking_dest_bn.trim()
+      || /[A-Za-z]{3,}/.test(spot.booking_dest_bn))
+      errors.push(`${at}: booking_dest_bn must be a Bangla town name`);
+    if (typeof spot.booking_nearby !== 'boolean')
+      errors.push(`${at}: booking_nearby must be true/false`);
     if (!('popularity_rank' in spot) || (spot.popularity_rank !== null
       && (!Number.isInteger(spot.popularity_rank) || spot.popularity_rank < 1)))
       errors.push(`${at}: popularity_rank must be a positive integer or null`);

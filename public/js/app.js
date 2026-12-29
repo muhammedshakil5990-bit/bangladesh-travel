@@ -50,21 +50,34 @@ function mapLinks(spot) {
     google: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
   };
 }
-/* Booking.com search with destination prefilled; dates/guests only when
-   the caller really knows them (never invented). No affiliate id. */
+/* Booking.com search. Destination is the structured booking_dest
+   (nearest hotel town for remote spots — the spot name alone resolves
+   wrong, e.g. "Saint Martin" -> a Chattogram hotel). Without dates
+   Booking shows a calendar and no prices, which looks blank/broken,
+   so example dates are prefilled at click time (today+14, 2 nights,
+   2 guests); the UI labels them example/changeable, never as
+   availability. No affiliate id. */
+function bookingExampleDates(today = new Date()) {
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const checkin = new Date(today); checkin.setDate(checkin.getDate() + 14);
+  const checkout = new Date(checkin); checkout.setDate(checkout.getDate() + 2);
+  return { checkin: iso(checkin), checkout: iso(checkout) };
+}
 function bookingUrl(spot, opts = {}) {
-  const dest = String(spot?.name_en || spot?.name_bn || '')
-    .replace(/\(.*?\)/g, '').trim();
-  const params = new URLSearchParams({ ss: (dest + ' Bangladesh').trim() });
+  const dest = String(spot?.booking_dest
+    || ((spot?.name_en || spot?.name_bn || '').replace(/\(.*?\)/g, '').trim()
+      + ' Bangladesh')).trim();
+  const params = new URLSearchParams({ ss: dest });
   const dateOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
-  if (dateOk(opts.checkin)) params.set('checkin', opts.checkin);
-  if (dateOk(opts.checkout)) params.set('checkout', opts.checkout);
+  const ex = bookingExampleDates(opts.today);
+  params.set('checkin', dateOk(opts.checkin) ? opts.checkin : ex.checkin);
+  params.set('checkout', dateOk(opts.checkout) ? opts.checkout : ex.checkout);
   const adults = Number(opts.adults);
-  if (Number.isInteger(adults) && adults >= 1 && adults <= 30)
-    params.set('group_adults', String(adults));
+  params.set('group_adults',
+    String(Number.isInteger(adults) && adults >= 1 && adults <= 30 ? adults : 2));
   const rooms = Number(opts.rooms);
-  if (Number.isInteger(rooms) && rooms >= 1 && rooms <= 30)
-    params.set('no_rooms', String(rooms));
+  params.set('no_rooms',
+    String(Number.isInteger(rooms) && rooms >= 1 && rooms <= 30 ? rooms : 1));
   return 'https://www.booking.com/searchresults.html?' + params.toString();
 }
 /* pure-helpers:end */
@@ -912,8 +925,13 @@ async function renderSpot(id) {
       ? `<p><button class="btn" disabled aria-disabled="true"><span aria-hidden="true">🏨</span> হোটেল দেখা যাচ্ছে না — জায়গাটা এখন বন্ধ</button></p>
          <p class="muted small">নিষেধাজ্ঞা উঠলে এখান থেকে হোটেল দেখা যাবে। এখন বুকিং দেবেন না।</p>`
       : `<p><a class="btn" target="_blank" rel="noopener" href="${esc(bookingUrl(spot))}"><span aria-hidden="true">🏨</span> Booking.com-এ হোটেল দেখুন</a></p>
-         <p class="muted small">বাইরের সাইটে (Booking.com) খুলবে — জায়গার নাম বসানো আছে,
-         তারিখ আর অতিথির সংখ্যা ওখানে বেছে নিন। এটা affiliate লিংক নয়, আমরা কমিশন পাই না।</p>`}
+         <p class="muted small">বাইরের সাইটে (Booking.com) খুলবে — ${spot.booking_nearby
+           ? 'এই জায়গার কাছের শহর ' + esc(spot.booking_dest_bn || '') + '-এর হোটেল দেখাবে, '
+           : esc(spot.booking_dest_bn || '') + '-এর হোটেল দেখাবে, '}
+         উদাহরণ হিসেবে ১৪ দিন পরের তারিখে ২ রাত, ২ জন অতিথি বসানো আছে —
+         তারিখ বদলে নিতে পারবেন, এটা খালি থাকার নিশ্চয়তা নয়।
+         Booking.com-এ সব জায়গার হোটেল নাও থাকতে পারে।
+         এটা affiliate লিংক নয়, আমরা কমিশন পাই না।</p>`}
   </section>
 
   <section class="section"><h2><span aria-hidden="true">ℹ️</span> দরকারি তথ্য</h2>

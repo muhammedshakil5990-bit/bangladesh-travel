@@ -20,7 +20,7 @@ const L = require('../public/js/logic.js');
 const block = app.match(
   /\/\* pure-helpers:start[\s\S]*?\*\/([\s\S]*?)\/\* pure-helpers:end/)[1];
 const H = { ...L, isClosedSpot: L.isClosed,
-  ...new Function(block + `; return { sourceName, mapLinks, bookingUrl };`)() };
+  ...new Function(block + `; return { sourceName, mapLinks, bookingUrl, bookingExampleDates };`)() };
 
 test('search: Cox Bazar / aliases / Bangla variants match', () => {
   assert.ok(H.spotMatchesSearch(
@@ -104,14 +104,37 @@ test('budget basis/duration from structured fields, missing labelled', () => {
 });
 
 test('booking/map/source helpers: honest, no affiliate, named sources', () => {
-  const url = H.bookingUrl(byId('saint-martin-island-27'));
+  const today = new Date('2026-12-29T00:00:00Z');
+  const url = H.bookingUrl(byId('saint-martin-island-27'), { today });
   assert.match(url, /booking\.com\/searchresults\.html\?ss=/);
   assert.doesNotMatch(url, /aid=|affiliate/);
+  // Destination: island itself, never bare "Saint Martin" (Chattogram hotel).
+  assert.match(decodeURIComponent(url.replace(/\+/g,' ')), /ss=Saint Martin's Island, Cox's Bazar, Bangladesh/);
+  // Example dates prefilled so Booking shows prices, not a blank calendar.
+  assert.match(url, /checkin=2027-01-12/);
+  assert.match(url, /checkout=2027-01-14/);
+  assert.match(url, /group_adults=2/);
+  assert.match(url, /no_rooms=1/);
+  assert.deepEqual(H.bookingExampleDates(today),
+    { checkin: '2027-01-12', checkout: '2027-01-14' });
   const dated = H.bookingUrl(byId('saint-martin-island-27'),
     { checkin: '2027-01-10', checkout: '2027-01-12', adults: 3 });
   assert.match(dated, /checkin=2027-01-10/);
   assert.match(dated, /group_adults=3/);
+  // Nearest hotel town mapping for remote/other spots.
+  assert.match(decodeURIComponent(H.bookingUrl(
+    byId('cox-s-bazar-sea-beach-laboni-sugandha-kolatoli-20'), { today }).replace(/\+/g, ' ')),
+    /ss=Cox's Bazar, Bangladesh/);
+  assert.match(decodeURIComponent(H.bookingUrl(
+    byId('dhaka-lalbagh-fort-ahsan-manzil-old-dhaka-food-hatirjheel-na-57'), { today }).replace(/\+/g, ' ')),
+    /ss=Dhaka, Bangladesh/);
+  assert.match(decodeURIComponent(H.bookingUrl(byId('nilachal-1'), { today }).replace(/\+/g, ' ')),
+    /ss=Bandarban, Bangladesh/);
+  assert.ok(spots.every((s) => /, Bangladesh$/.test(s.booking_dest)
+    && s.booking_dest_bn && typeof s.booking_nearby === 'boolean'));
   assert.match(app, /Booking\.com-এ হোটেল দেখুন/);
+  assert.match(app, /তারিখ বদলে নিতে পারবেন, এটা খালি থাকার নিশ্চয়তা নয়/);
+  assert.match(app, /কাছের শহর/);
   assert.match(app, /affiliate লিংক নয়, আমরা কমিশন পাই না/);
   const maps = H.mapLinks(byId('sajek-valley-39'));
   assert.match(maps.osm, /openstreetmap\.org/);
