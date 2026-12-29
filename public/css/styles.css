@@ -1303,3 +1303,85 @@ body.chat-open .ai-bubble{bottom:calc(150px + env(safe-area-inset-bottom))}
   .request-actions{flex-direction:row}
   .segmented>*{font-size:15px}
 }
+
+/* --- header chat + inbox + full-screen chat (WhatsApp/Messenger
+   pattern, brand green): 💬 beside 🔔 on every page, inbox rows,
+   grouped bubbles with tails/ticks, no footer in chat view. --- */
+.hdr-chat-btn{color:var(--primary);text-decoration:none}
+.mobile-menu .bell-badge{margin-left:8px;vertical-align:2px}
+.chat-inbox{display:flex;flex-direction:column;background:var(--surface);
+  border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.chat-inbox-row{display:flex;gap:12px;align-items:center;padding:14px;
+  min-height:72px;color:var(--ink);text-decoration:none;
+  border-bottom:1px solid var(--line)}
+.chat-inbox-row:last-child{border-bottom:none}
+.chat-inbox-row:active{background:var(--bg)}
+.chat-inbox-ava{flex:0 0 auto}
+.chat-inbox-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chat-inbox-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.chat-inbox-top strong{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-inbox-time{flex:0 0 auto;font-size:13px;color:var(--muted)}
+.chat-inbox-row.unread .chat-inbox-time{color:var(--accent);font-weight:800}
+.chat-inbox-sub{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.chat-inbox-last{flex:1;min-width:0;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;color:var(--muted);font-size:15px}
+.chat-inbox-row.unread .chat-inbox-last{color:var(--ink);font-weight:700}
+.chat-inbox-sub .chat-badge{flex:0 0 auto;background:var(--accent)}
+/* Full-screen chat: no footer, no AI bubble, composer at the very
+   bottom (keyboard lift still applies via visualViewport). */
+body.chat-fullscreen .footer,body.chat-fullscreen .ai-bubble{display:none}
+body.chat-fullscreen main{padding-bottom:0}
+.chat-full-head{display:flex;align-items:center;gap:10px;padding:8px 0 10px;
+  border-bottom:1px solid var(--line)}
+.chat-back{display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;font-size:22px;font-weight:800;
+  color:var(--primary);text-decoration:none}
+.chat-full-title{min-width:0}
+.chat-full-title h1{font-size:19px;margin:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.chat-full-title p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.chat-fullscreen .chat-wrap{height:calc(100dvh - 190px);min-height:320px}
+body.chat-fullscreen .chat-form{bottom:env(safe-area-inset-bottom)}
+body.chat-fullscreen .chat-new-btn{bottom:calc(84px + env(safe-area-inset-bottom))}
+/* Bubbles: WhatsApp tails + grouped runs + time/ticks inside. */
+.chat-list{gap:3px;background:
+  radial-gradient(circle at 20% 10%,rgba(0,115,51,.05) 0 90px,transparent 91px),
+  radial-gradient(circle at 85% 70%,rgba(255,130,0,.05) 0 70px,transparent 71px)}
+.chat-row{margin-top:7px}
+.chat-row.grouped{margin-top:0}
+.chat-bubble{border-radius:8px 14px 14px 14px;position:relative}
+.chat-row.mine .chat-bubble{border-radius:14px 8px 14px 14px;background:#D9F2DF;
+  color:var(--ink);border-color:#BFE6C9}
+.chat-row.grouped .chat-bubble{border-radius:14px}
+.avatar-gap{visibility:hidden}
+.chat-text::after{content:'';display:inline-block;width:74px;height:1px}
+.chat-meta{float:right;margin:10px -4px -4px 10px;font-size:11px;
+  color:var(--muted);opacity:1;white-space:nowrap}
+.chat-ticks{font-weight:800;letter-spacing:-3px;color:#8a97a3}
+.chat-ticks.read{color:#1B9AAA}
+.chat-acts{display:flex;justify-content:flex-end;gap:2px}
+.chat-unread-sep{display:flex;justify-content:center;margin:10px 0 4px}
+.chat-unread-sep span{background:#FFF3D6;color:#7A4d00;font-size:13px;
+  font-weight:800;border-radius:999px;padding:3px 12px;
+  box-shadow:0 1px 3px rgba(16,69,101,.15)}
+.chat-emoji-btn{flex:0 0 auto;width:48px;height:52px;border:none;background:none;
+  font-size:24px;cursor:pointer;border-radius:50%}
+.chat-emoji-row{display:flex;gap:2px;flex-wrap:wrap;padding:6px 2px}
+.chat-emoji{min-width:44px;min-height:44px;border:none;background:none;
+  font-size:24px;cursor:pointer;border-radius:10px}
+.chat-emoji:active{background:var(--surface)}
+@media (max-width:640px){
+  body.chat-fullscreen .chat-wrap{height:calc(100dvh - 178px)}
+  .chat-inbox-row{padding:12px 10px}
+}
+
+/* No footer in app areas + trip tab bar fixed at the bottom. */
+body.no-footer .footer{display:none}
+body:has(.tabs) main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:16;
+  max-width:1100px;margin:0 auto;background:var(--surface);
+  border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -4px 18px rgba(16,69,101,.10)}
+body:has(.tabs) .ai-bubble{bottom:calc(84px + env(safe-area-inset-bottom))}
+body.chat-open .ai-bubble{bottom:calc(160px + env(safe-area-inset-bottom))}

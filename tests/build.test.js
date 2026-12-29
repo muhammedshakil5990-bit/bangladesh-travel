@@ -45,7 +45,7 @@ test('asset stamp counts: expected refs present, missing ref is detectable', () 
   const hashes = { '/js/app.js': 'aaaaaaaaaa', '/js/logic.js': 'bbbbbbbbbb',
     '/css/styles.css': 'cccccccccc', '/assets/logo-wide.svg': 'dddddddddd',
     '/assets/logo-wide-green.svg': 'ffffffffff',
-    '/favicon.svg': 'eeeeeeeeee' };
+    '/favicon.svg': 'eeeeeeeeee', '/js/header-icons.js': 'gggggggggg' };
   for (const page of PAGES) {
     const html = fs.readFileSync(path.join(root, 'public', page), 'utf8');
     versionHtml(html, hashes);

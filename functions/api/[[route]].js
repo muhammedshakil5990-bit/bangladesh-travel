@@ -2227,7 +2227,17 @@ export async function onRequest(context) {
         const row = await db.prepare(
           'SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0')
           .bind(user.id).first();
-        return json({ unread: row?.n ?? 0 });
+        // Total unread chat across every trip the user is in — drives
+        // the header 💬 badge on every page.
+        const chatRow = await db.prepare(
+          `SELECT COUNT(*) AS n FROM trip_messages msg
+           JOIN trip_members m ON m.trip_id = msg.trip_id AND m.user_id = ?
+           WHERE msg.deleted_at IS NULL AND msg.sender_id != ?
+             AND msg.created_at > COALESCE((SELECT last_read_at
+               FROM trip_message_reads r
+               WHERE r.trip_id = msg.trip_id AND r.user_id = ?), 0)`)
+          .bind(user.id, user.id, user.id).first();
+        return json({ unread: row?.n ?? 0, chat_unread: chatRow?.n ?? 0 });
       }
       if (seg.length === 1 && method === 'GET') {
         const rows = (await db.prepare(
@@ -2439,7 +2449,9 @@ export async function onRequest(context) {
                   (SELECT CASE WHEN msg.deleted_at IS NOT NULL THEN 'মোছা message'
                     ELSE msg.sender_name || ': ' || substr(msg.body, 1, 80) END
                     FROM trip_messages msg WHERE msg.trip_id = t.id
-                    ORDER BY msg.created_at DESC, msg.id DESC LIMIT 1) AS last_message
+                    ORDER BY msg.created_at DESC, msg.id DESC LIMIT 1) AS last_message,
+                  (SELECT MAX(msg.created_at) FROM trip_messages msg
+                    WHERE msg.trip_id = t.id) AS last_message_at
            FROM trips t
            WHERE t.user_id = ? OR EXISTS (SELECT 1 FROM trip_members m
              WHERE m.trip_id = t.id AND m.user_id = ?)
@@ -2705,7 +2717,10 @@ export async function onRequest(context) {
                   WHERE m.trip_id = msg.trip_id AND m.user_id = msg.sender_id)
             AS sender_is_member,
           CASE WHEN msg.deleted_at IS NOT NULL THEN NULL ELSE msg.body END AS body,
-          msg.created_at, msg.edited_at, msg.deleted_at
+          msg.created_at, msg.edited_at, msg.deleted_at,
+          (SELECT COUNT(*) FROM trip_message_reads r
+            WHERE r.trip_id = msg.trip_id AND r.user_id != msg.sender_id
+              AND r.last_read_at >= msg.created_at) AS read_count
         FROM trip_messages msg
         LEFT JOIN users u ON u.id = msg.sender_id
         LEFT JOIN user_avatars a ON a.user_id = msg.sender_id`;
@@ -2717,6 +2732,7 @@ export async function onRequest(context) {
         body: r.body, created_at: r.created_at,
         edited_at: r.edited_at, deleted: Boolean(r.deleted_at),
         mine: r.sender_id === user.id,
+        read_count: r.read_count || 0,
       });
       if (seg.length === 3 && method === 'GET') {
         const limit = Math.min(50, Math.max(1,
@@ -2739,7 +2755,11 @@ export async function onRequest(context) {
           .bind(...binds, limit + 1).all()).results;
         const hasMore = rows.length > limit;
         const page = rows.slice(0, limit).reverse().map(shapeMsg);
-        return json({ messages: page, has_more: hasMore });
+        const myRead = await db.prepare(
+          'SELECT last_read_at FROM trip_message_reads WHERE trip_id = ? AND user_id = ?')
+          .bind(tripId, user.id).first();
+        return json({ messages: page, has_more: hasMore,
+          my_last_read_at: myRead?.last_read_at || 0 });
       }
       if (seg.length === 3 && method === 'POST') {
         const text = typeof body.body === 'string' ? body.body.trim() : '';

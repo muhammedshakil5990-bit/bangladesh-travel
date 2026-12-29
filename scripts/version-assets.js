@@ -22,6 +22,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const ASSETS = {
   '/js/app.js': 'js/app.js',
   '/js/logic.js': 'js/logic.js',
+  '/js/header-icons.js': 'js/header-icons.js',
   '/css/styles.css': 'css/styles.css',
   '/assets/logo-wide.svg': 'assets/logo-wide.svg',
   '/assets/logo-wide-green.svg': 'assets/logo-wide-green.svg',
@@ -43,9 +44,9 @@ const PAGES = ['index.html', 'privacy.html', 'about.html', 'terms.html'];
  * shipping an unversioned (stale-cache-prone) reference. */
 const EXPECTED_REFS = {
   'index.html': ['/js/app.js', '/js/logic.js', '/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
-  'privacy.html': ['/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
-  'about.html': ['/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
-  'terms.html': ['/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
+  'privacy.html': ['/js/header-icons.js', '/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
+  'about.html': ['/js/header-icons.js', '/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
+  'terms.html': ['/js/header-icons.js', '/css/styles.css', '/assets/logo-wide.svg', '/assets/logo-wide-green.svg', '/favicon.svg'],
 };
 
 const hashOf = (file) => crypto.createHash('sha256')

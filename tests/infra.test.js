@@ -119,8 +119,11 @@ test('JS/CSS references are content-hash versioned and current', () => {
   }
   // The app shell must load both scripts + stylesheet, versioned.
   const index = read('public/index.html');
-  for (const url of Object.keys(ASSETS))
+  for (const url of Object.keys(ASSETS)) {
+    // header-icons.js is for static pages only; the SPA header is app.js.
+    if (url === '/js/header-icons.js') continue;
     assert.ok(index.includes(`${url}?v=`), `index.html references ${url}?v=`);
+  }
 });
 
 test('old-cache scenario: fresh HTML cannot pair with stale JS', () => {

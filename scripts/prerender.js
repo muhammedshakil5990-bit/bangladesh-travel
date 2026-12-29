@@ -50,6 +50,7 @@ const assetV = (rel) => crypto.createHash('sha256')
 const FAVICON_URL = `/favicon.svg?v=${assetV('favicon.svg')}`;
 const LOGO_WIDE_URL = `/assets/logo-wide.svg?v=${assetV('assets/logo-wide.svg')}`;
 const LOGO_GREEN_URL = `/assets/logo-wide-green.svg?v=${assetV('assets/logo-wide-green.svg')}`;
+const HEADER_ICONS_URL = `/js/header-icons.js?v=${assetV('js/header-icons.js')}`;
 
 function budgetRange(spot) {
   if (spot.budget_min_bdt == null) return 'বাজেট জানা নেই';
@@ -360,6 +361,7 @@ ${nearbySpots(spot).length ? section('আশেপাশের জায়গ�
 <p class="muted small">এই পাতার তথ্য ${CHECKED}। দাম আনুমানিক — যাওয়ার আগে নিজে যাচাই করে নিন।</p>
 </main>
 ${footerHtml()}
+<script src="${HEADER_ICONS_URL}" defer></script>
 </body>
 </html>
 `;
@@ -451,6 +453,7 @@ ${head({
 <p class="muted small">দামগুলো আনুমানিক — ${CHECKED}।</p>
 </main>
 ${footerHtml()}
+<script src="${HEADER_ICONS_URL}" defer></script>
 </body>
 </html>
 `);

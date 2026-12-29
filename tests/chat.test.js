@@ -240,3 +240,21 @@ test('trip chat: trip delete removes chat; account delete anonymises', async () 
   assert.equal(db._sqlite.prepare(
     'SELECT COUNT(*) AS n FROM trip_messages').get().n, 0);
 });
+
+test('header chat entry + inbox + full-screen chat wiring', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'public/css/styles.css'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  assert.match(app, /href="#\/chats"/);
+  assert.match(app, /id="chatBadge"/);
+  assert.match(app, /async function renderChats\(\)/);
+  assert.match(app, /async function renderChatFull\(id\)/);
+  assert.match(app, /chat-unread-sep/);
+  assert.match(app, /chat-ticks/);
+  assert.match(index, /id="menuChats"/);
+  assert.match(css, /body\.no-footer \.footer\{display:none\}/);
+  assert.match(css, /\.tabs\{position:fixed/);
+  assert.match(css, /body\.chat-fullscreen \.footer/);
+  const about = fs.readFileSync(path.join(ROOT, 'public/about.html'), 'utf8');
+  assert.match(about, /header-icons\.js\?v=/);
+});
