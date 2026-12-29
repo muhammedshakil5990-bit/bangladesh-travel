@@ -159,4 +159,7 @@ test('no chat tab; old ?tab=chat redirects to header chat; bar clearance', () =>
   assert.match(app, /tab === 'chat'.*#\/chats\//s);
   assert.match(css, /body:has\(\.tabs\) main\{padding-bottom:calc\(120px/);
   assert.match(css, /scroll-padding-bottom:calc\(120px/);
+  // 4 tabs fill the bar evenly — no leftover 5th column from chat era.
+  assert.doesNotMatch(css, /\.tabs\{grid-template-columns:repeat\(5/);
+  assert.match(css, /\.tabs\{grid-template-columns:repeat\(4,1fr\);width:100%\}/);
 });

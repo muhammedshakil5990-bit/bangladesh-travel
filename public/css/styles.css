@@ -1115,7 +1115,6 @@ body:has(.sheet) .toast,body:has(.ai-panel:not([hidden])) .toast{
 /* Trip group chat — phone-first (travellers chat from phones).
    Full-height list, composer pinned above tab bar, lifted above
    keyboard via visualViewport transform in JS. */
-.tabs{grid-template-columns:repeat(5,1fr)}
 .tab{position:relative;font-size:13px}
 .chat-badge{display:inline-flex;align-items:center;justify-content:center;
   min-width:20px;height:20px;padding:0 6px;border-radius:999px;
@@ -1521,7 +1520,9 @@ body.chat-open .ai-bubble{bottom:calc(148px + env(safe-area-inset-bottom))}
 /* Fixed tab bar clearance: scroll end + anchor jumps clear the bar. */
 html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 body.chat-fullscreen main{padding-bottom:0}
-/* Icon-only bottom tab bar (same stroke SVG style as header). */
+/* Icon-only bottom tab bar (same stroke SVG style as header).
+   4 tabs = 4 equal columns, full width, icons centred. */
+.tabs{grid-template-columns:repeat(4,1fr);width:100%}
 .tabs .tab{display:flex;align-items:center;justify-content:center;min-height:56px;color:var(--muted)}
 .tabs .tab.on{color:var(--accent)}
 .tabs .tab.on svg{stroke-width:2.4}
