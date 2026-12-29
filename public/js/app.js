@@ -434,7 +434,7 @@ function spotCard(spot) {
       ? `<img src="${esc(imgUrl(spot.photo_url, 330))}"
            ${imgSrcset(spot.photo_url, [330, 500, 960])
              ? `srcset="${esc(imgSrcset(spot.photo_url, [330, 500, 960]))}"
-                sizes="(max-width: 560px) calc(100vw - 32px), (max-width: 900px) 45vw, 260px"` : ''}
+                sizes="(max-width: 640px) calc(50vw - 21px), (max-width: 900px) 45vw, 260px"` : ''}
            alt="${esc(spot.name_bn)} — ${esc(spot.type || spot.district)}"
            width="500" height="313" loading="lazy" decoding="async">`
       : '<div class="no-photo">ছবি এখনো নেই</div>'}</div>
@@ -512,7 +512,7 @@ function renderHome() {
       <p>ছুটি প্ল্যান-এ কোথায় যাবেন, কত খরচ, কোন সময়ে সেরা — সব এক জায়গায়।</p>
       <div class="hero-search">
         <label class="sr-only" for="q">জায়গা খুঁজুন</label>
-        <input id="q" type="search" placeholder="জায়গার নাম লিখুন — যেমন: বান্দরবান, সেন্টমার্টিন, ঝর্ণা" value="${esc(state.q)}">
+        <input id="q" type="search" placeholder="জায়গার নাম লিখুন — যেমন: সেন্টমার্টিন" value="${esc(state.q)}">
       </div>
       <p class="hero-count" id="heroCount"></p>
       <div class="hero-budgets" role="group" aria-label="বাজেট (জনপ্রতি শুরু দাম)">
@@ -533,20 +533,6 @@ function renderHome() {
 
   ${onboardingCardHtml()}
 
-  <section class="steps" aria-label="কীভাবে কাজ করে">
-    <div class="step"><div class="step-num" aria-hidden="true">১</div>
-      <div><h3>জায়গা খুঁজুন</h3>
-      <p>৮৪টি জায়গার ছবি, বাজেট আর সেরা সময় দেখে পছন্দ করুন।</p>
-      <button class="btn btn-small" data-step-guide>জায়গা দেখুন</button></div></div>
-    <div class="step"><div class="step-num" aria-hidden="true">২</div>
-      <div><h3>ট্রিপ বানান</h3>
-      <p>ফ্রি অ্যাকাউন্টে নিজের ট্রিপ বানিয়ে বাজেট আর খরচের হিসাব রাখুন।</p>
-      <a class="btn btn-small" href="${me ? '#/trips/new' : '#/signup'}">ট্রিপ বানান</a></div></div>
-    <div class="step"><div class="step-num" aria-hidden="true">৩</div>
-      <div><h3>বন্ধুদের যোগ করুন</h3>
-      <p>বন্ধুকে ট্রিপে ডাকুন — সবাই একসাথে খরচ যোগ আর হিসাব মেলাতে পারবেন।</p>
-      <a class="btn btn-small" href="#/friends">বন্ধুরা</a></div></div>
-  </section>
 
   <section id="guide">
     <div class="features-head"><h2>সব জায়গা</h2>
@@ -564,6 +550,21 @@ function renderHome() {
     <p class="muted" id="count" aria-live="polite"></p>
     <div class="grid" id="grid"></div>
     <div class="more-wrap" id="moreWrap"></div>
+  </section>
+
+<section class="steps" aria-label="কীভাবে কাজ করে">
+    <div class="step"><div class="step-num" aria-hidden="true">১</div>
+      <div><h3>জায়গা খুঁজুন</h3>
+      <p>৮৪টি জায়গার ছবি, বাজেট আর সেরা সময় দেখে পছন্দ করুন।</p>
+      <button class="btn btn-small" data-step-guide>জায়গা দেখুন</button></div></div>
+    <div class="step"><div class="step-num" aria-hidden="true">২</div>
+      <div><h3>ট্রিপ বানান</h3>
+      <p>ফ্রি অ্যাকাউন্টে নিজের ট্রিপ বানিয়ে বাজেট আর খরচের হিসাব রাখুন।</p>
+      <a class="btn btn-small" href="${me ? '#/trips/new' : '#/signup'}">ট্রিপ বানান</a></div></div>
+    <div class="step"><div class="step-num" aria-hidden="true">৩</div>
+      <div><h3>বন্ধুদের যোগ করুন</h3>
+      <p>বন্ধুকে ট্রিপে ডাকুন — সবাই একসাথে খরচ যোগ আর হিসাব মেলাতে পারবেন।</p>
+      <a class="btn btn-small" href="#/friends">বন্ধুরা</a></div></div>
   </section>
 
   <div class="features-head">

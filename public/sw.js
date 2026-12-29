@@ -17,8 +17,8 @@
  *   with a size cap.
  */
 /* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
-const CACHE_VERSION = '76084ab020';
-const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=900acfde6f","/js/logic.js?v=6caf5960e8","/js/app.js?v=380983b4a7","/data/spots-index.json"];
+const CACHE_VERSION = 'cbc00c14c4';
+const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=f0c12f3c95","/js/logic.js?v=6caf5960e8","/js/app.js?v=983f9bb856","/data/spots-index.json"];
 /* version-assets:end */
 const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
 const DATA_CACHE = 'chhuti-data-' + CACHE_VERSION;
