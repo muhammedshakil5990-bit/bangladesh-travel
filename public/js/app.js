@@ -78,6 +78,9 @@ async function fetchWithTimeout(url, ms = 8000) {
    Contexts: mini 250px, card 500px, gallery/detail 960px, hero srcset. */
 function imgUrl(url, width) {
   if (!url) return '';
+  /* A literal comma in a filename breaks srcset parsing (the candidate
+     URL is truncated at the comma -> 404 -> broken card). */
+  url = url.replace(/,/g, '%2C');
   // utm_* tracking params fragment the image cache; never ship them.
   url = url.replace(/([?&])utm_[^=&#]+=[^&#]*&?/g, '$1').replace(/[?&]$/, '');
   // thumb.wikimedia.org/.../thumb/a/ab/File.jpg/960px-File.jpg -> swap width
@@ -109,6 +112,14 @@ const photoKey = (url) => String(url || '')
 document.addEventListener('error', (e) => {
   const img = e.target;
   if (!(img instanceof HTMLImageElement) || img.dataset.failed) return;
+  /* One retry without srcset: if the chosen candidate failed (bad
+     width, truncated URL), the plain src may still load. */
+  if (!img.dataset.retried && img.hasAttribute('srcset')) {
+    img.dataset.retried = '1';
+    img.removeAttribute('srcset'); img.removeAttribute('sizes');
+    img.src = img.getAttribute('src');
+    return;
+  }
   img.dataset.failed = '1';
   const ph = document.createElement(img.classList.contains('mini-img') ? 'span' : 'div');
   if (img.classList.contains('hero-img')) ph.className = 'hero-fallback';
@@ -428,7 +439,7 @@ function seasonBadge(spot) {
     : 'সেরা সময়: ' + esc(spot.best_season || '—');
   return `<span class="badge season">${esc(label)}</span>` + (nowGood ? '<span class="badge now">এখন ভালো সময়</span>' : '');
 }
-function spotCard(spot) {
+function spotCard(spot, idx = 99) {
   return `<button class="card spot-card" data-spot="${esc(spot.id)}">
     <div class="ph">${spot.photo_url
       ? `<img src="${esc(imgUrl(spot.photo_url, 330))}"
@@ -436,7 +447,7 @@ function spotCard(spot) {
              ? `srcset="${esc(imgSrcset(spot.photo_url, [330, 500, 960]))}"
                 sizes="(max-width: 640px) calc(50vw - 21px), (max-width: 900px) 45vw, 260px"` : ''}
            alt="${esc(spot.name_bn)} — ${esc(spot.type || spot.district)}"
-           width="500" height="313" loading="lazy" decoding="async">`
+           width="500" height="313" ${idx < 4 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : '<div class="no-photo">ছবি এখনো নেই</div>'}</div>
     <div class="spot-body">
       <h3>${esc(spot.name_bn)}</h3>
@@ -606,7 +617,7 @@ function renderHome() {
     if (heroCount) heroCount.textContent = state.q
       ? `“${state.q}” — ${bnNum(list.length)}টি জায়গা পাওয়া গেছে` : '';
     document.getElementById('grid').innerHTML = visible.length
-      ? visible.map(spotCard).join('')
+      ? visible.map((s, i) => spotCard(s, i)).join('')
       : `<div class="empty">কোনো জায়গা পাওয়া যায়নি।<br>
          <button class="btn" id="emptyClear" style="margin-top:12px">সব ছাঁকনি মুছে সব জায়গা দেখুন</button></div>`;
     document.getElementById('emptyClear')?.addEventListener('click', clearAllFilters);

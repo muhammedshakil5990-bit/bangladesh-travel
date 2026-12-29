@@ -17,12 +17,12 @@
  *   with a size cap.
  */
 /* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
-const CACHE_VERSION = 'cbc00c14c4';
-const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=f0c12f3c95","/js/logic.js?v=6caf5960e8","/js/app.js?v=983f9bb856","/data/spots-index.json"];
+const CACHE_VERSION = '7a690d68d7';
+const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=16662d6d4d","/js/logic.js?v=6caf5960e8","/js/app.js?v=1daa9dd15e","/data/spots-index.json"];
 /* version-assets:end */
 const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
 const DATA_CACHE = 'chhuti-data-' + CACHE_VERSION;
-const IMG_CACHE = 'chhuti-img-v1';
+const IMG_CACHE = 'chhuti-img-v2'; /* v2: v1 could hold opaque cross-origin error responses forever */
 const IMG_LIMIT = 120;
 
 self.addEventListener('install', (event) => {
@@ -67,7 +67,7 @@ async function cacheFirst(request, cacheName) {
   const hit = await cache.match(request);
   if (hit) return hit;
   const res = await fetch(request);
-  if (res.ok || res.type === 'opaque') {
+  if (res.ok) { /* never cache opaque: a cross-origin 404 looks opaque too */
     cache.put(request, res.clone()).then(() => {
       if (cacheName === IMG_CACHE) trimCache(IMG_CACHE, IMG_LIMIT);
     }).catch(() => {});
@@ -136,9 +136,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* Photos (Wikimedia) and own icons: cache-first, capped. */
-  if (request.destination === 'image'
-      || /(^|\.)wikimedia\.org$/.test(url.hostname)) {
+  /* Own icons/avatars: cache-first, capped. Cross-origin photos
+     (Wikimedia) are NOT intercepted: no-cors responses are opaque, so
+     an error response is indistinguishable from a photo and cache-first
+     would serve that error forever (photos stuck broken). The browser
+     HTTP cache handles Wikimedia's own cache headers fine. */
+  if (request.destination === 'image' && url.origin === self.location.origin) {
     event.respondWith(cacheFirst(request, IMG_CACHE).catch(() => Response.error()));
     return;
   }
