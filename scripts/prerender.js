@@ -13,9 +13,9 @@
  *                                329 KB spots.json (audit H13)
  *   public/robots.txt, public/sitemap.xml, public/404.html
  *
- * Generated files are committed: Cloudflare Pages serves public/ as-is,
- * there is no build step. Re-run after editing spots.json:
- *   node scripts/prerender.js        (or: npm run prerender)
+ * Batch C: Cloudflare Pages runs `npm run build` on every deploy, which
+ * regenerates all of this from spots.json — generated output is not
+ * hand-maintained. Locally: npm run build (or npm run prerender).
  * Override the canonical origin if the domain changes:
  *   SITE_URL=https://example.com node scripts/prerender.js
  */
@@ -29,10 +29,10 @@ const CHECKED = 'শেষ যাচাই: ডিসেম্বর ২০২�
 
 const L = require('../public/js/logic.js');
 const data = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'data', 'spots.json'), 'utf8'));
-const spots = data.spots || [];
-if (!spots.length) throw new Error('spots.json has no spots');
-/* Fail the build on unknown status: bad data must never ship as "open". */
-for (const spot of spots) L.validateSpotStatus(spot);
+/* Validate BEFORE deleting/writing any output: bad data (duplicate ids,
+ * broken budget, unknown status, missing fields) fails the build and
+ * the previous deploy keeps serving. */
+const spots = require('./validate-data.js').assertValidSpots(data);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -282,15 +282,17 @@ ${nearbySpots(spot).length ? section('আশেপাশের জায়গ�
 `;
 }
 
-/* ---- spot pages (clean stale ones first) ---- */
+/* ---- spot pages ----
+ * Render every page in memory first; only then replace the directory,
+ * so a render error cannot leave a half-deleted output. */
+const renderedPages = spots.map((spot) => ({ id: spot.id, html: spotPage(spot) }));
 const spotDir = path.join(PUBLIC, 'spot');
 fs.mkdirSync(spotDir, { recursive: true });
 for (const f of fs.readdirSync(spotDir))
   if (f.endsWith('.html')) fs.unlinkSync(path.join(spotDir, f));
 let totalBytes = 0;
-for (const spot of spots) {
-  const html = spotPage(spot);
-  fs.writeFileSync(path.join(spotDir, `${spot.id}.html`), html);
+for (const { id, html } of renderedPages) {
+  fs.writeFileSync(path.join(spotDir, `${id}.html`), html);
   totalBytes += Buffer.byteLength(html);
 }
 

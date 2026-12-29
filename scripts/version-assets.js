@@ -27,6 +27,15 @@ const ASSETS = {
 // Hand-written pages that reference the assets. Prerendered spot/404
 // pages use inline CSS and no JS, so they need no versioning.
 const PAGES = ['index.html', 'privacy.html', 'about.html', 'terms.html'];
+/* Batch C: every expected reference must actually be stamped. A rename
+ * that makes a replace silently no-op now fails the build instead of
+ * shipping an unversioned (stale-cache-prone) reference. */
+const EXPECTED_REFS = {
+  'index.html': ['/js/app.js', '/js/logic.js', '/css/styles.css'],
+  'privacy.html': ['/css/styles.css'],
+  'about.html': ['/css/styles.css'],
+  'terms.html': ['/css/styles.css'],
+};
 
 const hashOf = (file) => crypto.createHash('sha256')
   .update(fs.readFileSync(file)).digest('hex').slice(0, 10);
@@ -55,17 +64,21 @@ function stampSw(sw, hashes) {
     + `const CACHE_VERSION = '${swVersion(hashes)}';\n`
     + `const SHELL_ASSETS = ${JSON.stringify(shellAssets(hashes))};\n`
     + '/* version-assets:end */';
-  return sw.replace(
-    /\/\* version-assets:start[\s\S]*?\/\* version-assets:end \*\//, block);
+  const re = /\/\* version-assets:start[\s\S]*?\/\* version-assets:end \*\//;
+  if (!re.test(sw)) throw new Error('sw.js: version-assets markers missing — stamp would no-op');
+  return sw.replace(re, block);
 }
 
 function versionHtml(html, hashes) {
   let out = html;
+  const counts = {};
   for (const [url, hash] of Object.entries(hashes)) {
     const re = new RegExp(
       url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\?v=[A-Za-z0-9_-]+)?', 'g');
+    counts[url] = (out.match(re) || []).length;
     out = out.replace(re, `${url}?v=${hash}`);
   }
+  versionHtml.lastCounts = counts;
   return out;
 }
 
@@ -77,13 +90,17 @@ function main() {
     const file = path.join(PUBLIC, page);
     const before = fs.readFileSync(file, 'utf8');
     const after = versionHtml(before, hashes);
+    for (const url of EXPECTED_REFS[page] || [])
+      if (!versionHtml.lastCounts[url])
+        throw new Error(`${page}: expected asset reference ${url} not found — stamp would no-op`);
     if (after !== before) fs.writeFileSync(file, after);
     console.log(`version-assets: ${page} ${after === before ? 'unchanged' : 'updated'}`);
   }
   for (const [url, hash] of Object.entries(hashes))
     console.log(`  ${url}?v=${hash}`);
   const swPath = path.join(PUBLIC, SW_FILE);
-  if (fs.existsSync(swPath)) {
+  if (!fs.existsSync(swPath)) throw new Error('sw.js missing — cannot stamp service worker');
+  {
     const before = fs.readFileSync(swPath, 'utf8');
     const after = stampSw(before, hashes);
     if (after !== before) fs.writeFileSync(swPath, after);
@@ -93,5 +110,5 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { ASSETS, PAGES, SW_FILE, hashOf, versionHtml,
+module.exports = { ASSETS, PAGES, EXPECTED_REFS, SW_FILE, hashOf, versionHtml,
   swVersion, shellAssets, stampSw };

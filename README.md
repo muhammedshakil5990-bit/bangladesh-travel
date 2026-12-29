@@ -12,7 +12,7 @@ Website-এর ঠিকানা হবে: `https://<আপনার-নাম
 
 | অংশ | কী দিয়ে |
 |---|---|
-| Website | Vanilla HTML/CSS/JS (`public/`) — কোনো build step নেই |
+| Website | Vanilla HTML/CSS/JS (`public/`) — deploy-এ `npm run build` |
 | Backend API | Cloudflare Pages Functions (`functions/api/`) |
 | Database | Cloudflare D1 (SQLite) — `migrations/*.sql`, wrangler ledger (`d1_migrations`) দিয়ে tracked |
 | Login | Email + password (PBKDF2 hash, HttpOnly session cookie) |
@@ -55,7 +55,7 @@ Website-এর ঠিকানা হবে: `https://<আপনার-নাম
 ### ধাপ ৩: Cloudflare Pages-এ website চালু করুন
 1. Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**।
 2. আপনার GitHub repo-টা বেছে নিন।
-3. Build settings: **Framework preset: None**, **Build command: (খালি রাখুন)**,
+3. Build settings: **Framework preset: None**, **Build command: `npm run build`**,
    **Build output directory: `public`**।
 4. **Save and Deploy** চাপুন। ১–২ মিনিটে website live হবে:
    `https://bangladesh-travel-guide.pages.dev` (নামটা project অনুযায়ী বদলাতে পারে)।
@@ -259,10 +259,15 @@ Home Screen)। ইনস্টল করা অ্যাপে বাটন ল
 
 ## 🛠️ Developer note
 
-- Spot-এর static পাতা (`public/spot/*.html`), `robots.txt`, `sitemap.xml`,
-  `404.html` আর home-এর হালকা `public/data/spots-index.json` তৈরি হয়
-  `npm run prerender` দিয়ে (generated file commit করা থাকে, Pages-এ build
-  step নেই)। **`spots.json` বদলালে prerender আবার চালিয়ে commit করুন।**
+- **Build step (Batch C):** Cloudflare Pages প্রতিটা deploy-এ
+  `npm run build` চালায় — data validation (`scripts/validate-data.js`:
+  duplicate id / ভুল budget / অজানা status হলে build fail, পুরনো deploy-ই
+  live থাকে) → API logic ESM copy → prerender (spot পাতা, `robots.txt`,
+  `sitemap.xml`, `404.html`, `spots-index.json`, homepage static block) →
+  asset version stamp। Pages setting: **Build command `npm run build`,
+  output directory `public`, root directory খালি/`/`**। `spots.json`
+  বদলে push করলেই হবে — generated file হাতে বানিয়ে commit করতে হয় না।
+  Local-এ একই কাজ: `npm run build`; `npm test` নিজে আগে build চালায়।
 - Test: `npm test` (Node-এর built-in test runner; API test-এ D1 mock হিসেবে
   `node:sqlite` চলে, কোনো dependency লাগে না)।
 - `package-lock.json` এখনো repo-তে নেই — একবার `npm install` চালিয়ে তৈরি হওয়া
@@ -274,7 +279,8 @@ Home Screen)। ইনস্টল করা অ্যাপে বাটন ল
   pending migration গুলোই চলবে, ledger-এ হিসাব থাকবে। **আগে migration,
   তারপর deploy** — code নিজে missing table/column বানায় না, migration
   বাকি থাকলে API 503 দেবে (`/api/health`-এ কোনটা missing দেখা যাবে)।
-- **JS/CSS বদলালে** `npm run version-assets` চালান: HTML-এ
+- **JS/CSS বদলালে** deploy-এর build নিজে `version-assets` চালায়; local-এ
+  দরকার হলে `npm run version-assets`: HTML-এ
   `app.js?v=<hash>` জাতীয় content-hash বসে, যাতে পুরনো cached JS-এর সাথে
   নতুন HTML মিশে পাতা ভাঙতে না পারে। একই script `public/sw.js`-এর
   `CACHE_VERSION` + precache তালিকাও stamp করে, যাতে ইনস্টল করা অ্যাপে
