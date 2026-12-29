@@ -277,12 +277,14 @@ const photoKey = (url) => String(url || '')
   .replace(/\/\d+px-/, '/').replace(/([?&])width=\d+&?/, '$1').replace(/[?&]$/, '');
 
 
-/* ---------- settle-up (হিসাব মেলান) (C4) ----------
+/* ---------- settle-up (হিসাব মেলান) (C4, Batch E) ----------
    People are keyed by id, never by name, so duplicate names and names
-   containing '|' are safe. New expenses/settlements store the payer as
-   "id:<person-id>" in the existing paid_by / from_name / to_name text
-   columns; legacy rows store a plain name and are resolved only when
-   exactly one current person has that name.
+   containing '|' are safe. Identity is the person-id FK
+   (paid_by_person_id / from_person_id / to_person_id, migration 0007);
+   the paid_by / from_name / to_name text is only a legacy mirror.
+   Rows the migration could not link unambiguously (shared, deleted
+   person, duplicate legacy name) keep a NULL FK and fall back to the
+   legacy text resolution below — totals identical to before.
 
    Expense kinds:
      - a current person      -> credited to that person
@@ -320,6 +322,34 @@ function personRefLabel(ref, people) {
   return v;                                   // legacy name, kept as written
 }
 
+/* Identity-first resolution: FK wins; legacy text only when no FK. */
+function resolveExpensePayer(expense, people) {
+  if (expense?.paid_by_person_id)
+    return people.some((p) => String(p.id) === String(expense.paid_by_person_id))
+      ? { kind: 'person', id: String(expense.paid_by_person_id) }
+      : { kind: 'unattributed' };
+  return resolvePersonRef(expense?.paid_by, people);
+}
+function resolveSettlementSide(settlement, side, people) {
+  const fk = side === 'from' ? settlement?.from_person_id : settlement?.to_person_id;
+  if (fk)
+    return people.some((p) => String(p.id) === String(fk))
+      ? { kind: 'person', id: String(fk) } : { kind: 'unattributed' };
+  return resolvePersonRef(side === 'from' ? settlement?.from_name : settlement?.to_name, people);
+}
+/* Display labels, name joined from the person row when linked. */
+function expensePayerLabel(expense, people) {
+  const r = resolveExpensePayer(expense, people);
+  if (r.kind === 'person') return people.find((p) => String(p.id) === r.id).name;
+  if (r.kind === 'shared') return 'সবাই মিলে';
+  return personRefLabel(expense?.paid_by, people);
+}
+function settlementSideLabel(settlement, side, people) {
+  const r = resolveSettlementSide(settlement, side, people);
+  if (r.kind === 'person') return people.find((p) => String(p.id) === r.id).name;
+  return personRefLabel(side === 'from' ? settlement?.from_name : settlement?.to_name, people);
+}
+
 function settleCalc(people, expenses, settlements) {
   const folks = (people || []).map((p) => ({ id: String(p.id), name: p.name }));
   const empty = { rows: [], transfers: [], sharedTotal: 0, unattributedTotal: 0,
@@ -334,7 +364,7 @@ function settleCalc(people, expenses, settlements) {
   for (const e of expenses || []) {
     const amount = Number(e.amount) || 0;
     total += amount;
-    const r = resolvePersonRef(e.paid_by, folks);
+    const r = resolveExpensePayer(e, folks);
     if (r.kind === 'person') paid.set(r.id, paid.get(r.id) + amount);
     else if (r.kind === 'shared') sharedTotal += amount;
     else unattributedTotal += amount;
@@ -342,8 +372,8 @@ function settleCalc(people, expenses, settlements) {
   for (const s of settlements || []) {
     if (s.done !== undefined && !s.done) continue;   // only recorded as paid
     const amount = Number(s.amount) || 0;
-    const from = resolvePersonRef(s.from_name, folks);
-    const to = resolvePersonRef(s.to_name, folks);
+    const from = resolveSettlementSide(s, 'from', folks);
+    const to = resolveSettlementSide(s, 'to', folks);
     if (from.kind !== 'person' || to.kind !== 'person' || from.id === to.id) continue;
     settledOut.set(from.id, settledOut.get(from.id) + amount);
     settledIn.set(to.id, settledIn.get(to.id) + amount);
@@ -406,5 +436,6 @@ return { STATUS_VALUES, statusKind, isClosed, isCaution, isOpen,
   budgetWithin, DURATION_KINDS, durationLabel, groupSizeLabel, budgetBasis,
   budgetBasisSentence, dhakaEstimate, popularRank, sortGuideSpots, filterGuideSpots, recommend,
   imgUrl, imgSrcset, photoKey,
-  SHARED, personRef, resolvePersonRef, personRefLabel, settleCalc };
+  SHARED, personRef, resolvePersonRef, personRefLabel, resolveExpensePayer,
+  resolveSettlementSide, expensePayerLabel, settlementSideLabel, settleCalc };
 });

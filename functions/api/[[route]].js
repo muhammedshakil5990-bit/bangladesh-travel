@@ -158,11 +158,16 @@ const SESSION_DAYS = 30;
 function sessionCookie(token, maxAgeSeconds) {
   return `session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
 }
-async function createSession(db, userId) {
+async function sessionStatement(db, userId) {
   const token = randomToken();
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString();
-  await db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-    .bind(await sha256hex(token), userId, expires).run();
+  return { token, statement: db.prepare(
+    'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
+    .bind(await sha256hex(token), userId, expires) };
+}
+async function createSession(db, userId) {
+  const { token, statement } = await sessionStatement(db, userId);
+  await statement.run();
   await purgeExpired(db);
   return token;
 }
@@ -222,7 +227,7 @@ async function purgeExpired(db) {
 // Missing objects = fail fast (503, honest Bangla) instead of
 // half-working features. A complete schema without a ledger yet
 // (the pre-Batch-B live DB) works and reports 'ledger-pending'.
-const REQUIRED_MIGRATION = '0006_profile_avatar.sql';
+const REQUIRED_MIGRATION = '0007_person_identity.sql';
 const REQUIRED_TABLES = [
   'users', 'sessions', 'trips', 'trip_people', 'expenses', 'plan_items',
   'trip_places', 'bookings', 'checklist_items', 'settlements',
@@ -232,8 +237,10 @@ const REQUIRED_TABLES = [
 ];
 const REQUIRED_COLUMNS = {
   users: ['google_id', 'email_verified', 'username', 'username_changed_at'],
-  expenses: ['paid_by_user_id', 'added_by_user_id'],
-  settlements: ['created_by_user_id'],
+  expenses: ['paid_by_user_id', 'added_by_user_id', 'paid_by_person_id'],
+  settlements: ['created_by_user_id', 'from_person_id', 'to_person_id'],
+  idempotency_keys: ['body_hash', 'claim_token'],
+  trip_invite_links: ['join_claim_token'],
   trip_people: ['user_id', 'left_at'],
   plan_items: ['created_by_user_id'],
   trip_places: ['created_by_user_id'],
@@ -322,28 +329,51 @@ async function usernameTaken(db, username, exceptUserId = null) {
         || tomb.former_user_id !== exceptUserId)) return true;
   return false;
 }
-async function tombstoneUsername(db, username, formerUserId) {
-  if (!username) return;
+function tombstoneStatement(db, username, formerUserId) {
+  if (!username) return null;
   // No catch (Batch B): a failed tombstone must fail the operation
   // that released the username, not report success while leaving the
-  // @link immediately re-registerable.
-  await db.prepare(
+  // @link immediately re-registerable. Statement form (Batch E) so it
+  // commits in the same batch as the release itself.
+  return db.prepare(
       `INSERT INTO username_tombstones (username, former_user_id, expires_at)
        VALUES (?, ?, ?)
        ON CONFLICT(username) DO UPDATE SET
          former_user_id = excluded.former_user_id,
          expires_at = excluded.expires_at`)
     .bind(username, formerUserId || null,
-      Date.now() + USERNAME_TOMBSTONE_DAYS * 864e5).run();
+      Date.now() + USERNAME_TOMBSTONE_DAYS * 864e5);
 }
 
 // Notifications: ONLY friend request + trip invite (user decision), plus
 // trip_deleted so members are not left wondering where a shared trip went.
-async function notify(db, userId, type, actorId, tripId, refId, message) {
-  await db.prepare(
+function notifyStmt(db, userId, type, actorId, tripId, refId, message) {
+  return db.prepare(
     `INSERT INTO notifications (id, user_id, type, actor_id, trip_id, ref_id, message)
      VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .bind(uid(), userId, type, actorId, tripId, refId, message).run();
+    .bind(uid(), userId, type, actorId, tripId, refId, message);
+}
+async function notify(db, userId, type, actorId, tripId, refId, message) {
+  await notifyStmt(db, userId, type, actorId, tripId, refId, message).run();
+}
+/* Batch E: multi-write flows commit as ONE D1 batch (a transaction:
+   all statements or none). No sequential fallback — if batch is
+   unavailable that is an honest error, not a silent half-write. */
+const runBatch = (db, statements) => db.batch(statements);
+/* Single source for trip child tables (was duplicated in account
+   delete and trip delete, already drifting). */
+const TRIP_CHILD_TABLES = ['trip_people', 'expenses', 'plan_items',
+  'trip_places', 'bookings', 'checklist_items', 'settlements'];
+function deleteTripStatements(db, tripId) {
+  return [
+    ...TRIP_CHILD_TABLES.map((t) =>
+      db.prepare(`DELETE FROM ${t} WHERE trip_id = ?`).bind(tripId)),
+    db.prepare('DELETE FROM trip_invites WHERE trip_id = ?').bind(tripId),
+    db.prepare('DELETE FROM trip_invite_links WHERE trip_id = ?').bind(tripId),
+    db.prepare('DELETE FROM notifications WHERE trip_id = ?').bind(tripId),
+    db.prepare('DELETE FROM trip_members WHERE trip_id = ?').bind(tripId),
+    db.prepare('DELETE FROM trips WHERE id = ?').bind(tripId),
+  ];
 }
 // --- profile picture (avatar) ---
 // Storage choice: D1 blob in its own table (no R2 bucket exists; adding
@@ -485,19 +515,20 @@ async function areFriends(db, a, b) {
 // users are removed from each other's trips and pending trip invites
 // between them are cancelled. Expense history stays — trip_people rows are
 // marked left, never deleted, so settle-up still balances.
-async function revokeSharedAccess(db, a, b) {
+async function revokeSharedAccessStatements(db, a, b) {
   const shared = (await db.prepare(
     `SELECT m.trip_id, m.user_id FROM trip_members m
      JOIN trips t ON t.id = m.trip_id
      WHERE (t.user_id = ? AND m.user_id = ?)
         OR (t.user_id = ? AND m.user_id = ?)`)
     .bind(a, b, b, a).all()).results;
+  const stmts = [];
   for (const row of shared) {
-    await db.prepare('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
-      .bind(row.trip_id, row.user_id).run();
-    await db.prepare(
+    stmts.push(db.prepare('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
+      .bind(row.trip_id, row.user_id));
+    stmts.push(db.prepare(
       'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
-      .bind(now(), row.trip_id, row.user_id).run();
+      .bind(now(), row.trip_id, row.user_id));
   }
   const pending = (await db.prepare(
     `SELECT id FROM trip_invites WHERE status = 'pending'
@@ -505,13 +536,14 @@ async function revokeSharedAccess(db, a, b) {
          OR (inviter_id = ? AND invitee_id = ?))`)
     .bind(a, b, b, a).all()).results;
   for (const invite of pending) {
-    await db.prepare(
+    stmts.push(db.prepare(
       "UPDATE trip_invites SET status = 'declined', responded_at = ? WHERE id = ?")
-      .bind(now(), invite.id).run();
-    await db.prepare(
+      .bind(now(), invite.id));
+    stmts.push(db.prepare(
       "DELETE FROM notifications WHERE type = 'trip_invite' AND ref_id = ?")
-      .bind(invite.id).run();
+      .bind(invite.id));
   }
+  return stmts;
 }
 
 // Trip access: owner (trips.user_id, always) or a trip_members row.
@@ -526,29 +558,48 @@ async function tripAccess(db, userId, tripId) {
     .bind(tripId, userId).first();
   return member ? { trip, role: member.role } : null;
 }
-// Make sure a member has a trip_people row (linked by user_id) so settle-up
-// keys them by person id and their expenses survive leaving the trip.
-// An unlinked guest row with the same name is adopted instead of duplicated.
+// Make sure a member has a trip_people row (linked by user_id) so
+// settle-up keys them by person id and their expenses survive leaving.
+// Batch E: an unlinked guest row with the same name is NEVER adopted —
+// same name is not same person, and adopting silently handed the
+// guest's expense history to whoever joined with that name. The guest
+// row stays separate; legacy name-only expenses matching both become
+// unattributed (labelled), never force-attributed.
+// Returns { person, statements } so callers commit the insert in the
+// same batch as the membership write that needs it.
 async function ensureMemberPerson(db, tripId, user) {
   const linked = await db.prepare(
     'SELECT * FROM trip_people WHERE trip_id = ? AND user_id = ?').bind(tripId, user.id).first();
   if (linked) {
-    if (linked.left_at)
-      await db.prepare('UPDATE trip_people SET left_at = NULL WHERE id = ?').bind(linked.id).run();
-    return linked;
-  }
-  const sameName = await db.prepare(
-    `SELECT * FROM trip_people WHERE trip_id = ? AND user_id IS NULL
-     AND lower(name) = lower(?) LIMIT 1`).bind(tripId, user.name).first();
-  if (sameName) {
-    await db.prepare('UPDATE trip_people SET user_id = ?, left_at = NULL WHERE id = ?')
-      .bind(user.id, sameName.id).run();
-    return { ...sameName, user_id: user.id };
+    return { person: linked, kind: linked.left_at ? 'unleft' : 'none',
+      statements: linked.left_at
+        ? [db.prepare('UPDATE trip_people SET left_at = NULL WHERE id = ?').bind(linked.id)]
+        : [] };
   }
   const id = uid();
-  await db.prepare('INSERT INTO trip_people (id, trip_id, name, user_id) VALUES (?, ?, ?, ?)')
-    .bind(id, tripId, user.name, user.id).run();
-  return { id, trip_id: tripId, name: user.name, user_id: user.id };
+  return {
+    person: { id, trip_id: tripId, name: user.name, user_id: user.id },
+    kind: 'insert',
+    statements: [db.prepare(
+      'INSERT INTO trip_people (id, trip_id, name, user_id) VALUES (?, ?, ?, ?)')
+      .bind(id, tripId, user.name, user.id)],
+  };
+}
+
+/* Person-row statements guarded on a claim the same batch makes
+   (join slot / invite accept): if the claim loses, no orphan person
+   row commits either. */
+function guardedPersonStatements(db, ensured, guardSql, guardBinds) {
+  if (!ensured || ensured.kind === 'none') return [];
+  const person = ensured.person;
+  if (ensured.kind === 'insert')
+    return [db.prepare(
+      `INSERT OR IGNORE INTO trip_people (id, trip_id, name, user_id)
+       SELECT ?, ?, ?, ? WHERE ${guardSql}`)
+      .bind(person.id, person.trip_id, person.name, person.user_id, ...guardBinds)];
+  return [db.prepare(
+    `UPDATE trip_people SET left_at = NULL WHERE id = ? AND ${guardSql}`)
+    .bind(person.id, ...guardBinds)];
 }
 
 // has_password / has_google for the UI. Direct query, errors propagate
@@ -627,96 +678,129 @@ const tooMany = (waitMinutes, what) => err(
   `অনেকবার চেষ্টা হয়েছে। ${what} আবার চেষ্টা করতে প্রায় ${bnDigits(waitMinutes)} মিনিট অপেক্ষা করুন।`,
   429, { 'retry-after': String(waitMinutes * 60) });
 
-// --- POST idempotency (audit-2: a 500'd create had often already written,
-// so a client retry duplicated trips/expenses) ---
-// Client sends Idempotency-Key: <uuid> per submit intent (frontend keeps
-// the same key across auto-retries and manual re-submits until success or
-// the form content changes). Server claims (user, scope, key) BEFORE the
-// insert: a replay returns the stored original response; a concurrent
-// duplicate gets 409 code=idempotency-in-progress so the client retries
-// and then replays. Claims older than 60s with no completion are stale
-// (the first attempt died mid-write) and may be reclaimed. All helpers
-// degrade to "no dedupe" if the table is unavailable — never a 500.
+// --- POST idempotency (Batch E root fix) ---
+// Client sends Idempotency-Key: <uuid> per submit intent. The claim
+// row binds (user, scope, key) to a HASH OF THE BODY and a claim
+// token, claimed BEFORE the write; the create statements and the
+// completion record commit in ONE batch, so a retry either replays
+// the stored response or finds no trace — never a duplicate.
+//   - same key + different body -> 409 (never replay the old response
+//     for a different request)
+//   - concurrent twin -> 409 idempotency-in-progress (client retries)
+//   - stale claim (>60s, first attempt died) -> compare-and-swap
+//     reclaim on (created_at, claim_token): exactly one reclaimer wins
+//   - lookup/claim errors PROPAGATE as honest 500s. The old code
+//     degraded to "no dedupe" on any error, silently re-opening the
+//     duplicate-create bug this exists to close.
+// Replay is checked FIRST in every route, before caps/status checks,
+// so a legitimate retry at the cap still replays its own success.
 const IDEM_STALE_MS = 60e3;
 function idempotencyKey(request) {
   const key = request.headers.get('idempotency-key') || '';
   return /^[A-Za-z0-9._-]{8,128}$/.test(key) ? key : null;
 }
-// Stored-response lookup: replay if completed, 409 if a twin request is
-// still in flight, null if there is nothing to replay.
-async function idemReplay(db, userId, scope, key) {
+function stableStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  return '{' + Object.keys(value).sort()
+    .map((k) => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
+}
+const idemBodyHash = (body) => sha256hex(stableStringify(body ?? {}));
+const idemReused = () => json({
+  error: 'একই অনুরোধ আবার পাঠানো হয়েছে কিন্তু তথ্য বদলে গেছে। পাতাটা refresh করে আবার চেষ্টা করুন।',
+  code: 'idempotency-key-reused',
+}, 409);
+const idemInProgress = () => json({
+  error: 'আগের চেষ্টাটা এখনো চলছে — একটু পরে আবার চেষ্টা করুন।',
+  code: 'idempotency-in-progress',
+}, 409, { 'retry-after': '2' });
+function idemReplayResponse(row) {
+  return new Response(row.response_json, {
+    status: row.status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+      'idempotency-replayed': 'true',
+      ...SECURITY_HEADERS,
+    },
+  });
+}
+async function idemLookup(db, userId, scope, key) {
+  return db.prepare(
+    `SELECT status, response_json, created_at, body_hash, claim_token
+     FROM idempotency_keys WHERE user_id = ? AND scope = ? AND idem_key = ?`)
+    .bind(userId, scope, key).first();
+}
+/* Replay-first check: completed -> stored response; different body ->
+   409; fresh twin -> 409 in-progress; nothing/stale -> null (proceed
+   to idemBegin, which claims or CAS-reclaims). */
+async function idemReplay(db, userId, scope, key, bodyHash) {
   if (!key) return null;
-  try {
-    const row = await db.prepare(
-      `SELECT status, response_json, created_at FROM idempotency_keys
-       WHERE user_id = ? AND scope = ? AND idem_key = ?`)
-      .bind(userId, scope, key).first();
-    if (!row) return null; // vanished (released): proceed without dedupe
-    if (row.status > 0 && row.response_json) {
-      return new Response(row.response_json, {
-        status: row.status,
-        headers: {
-          'content-type': 'application/json; charset=utf-8',
-          'cache-control': 'no-store',
-          'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
-          'idempotency-replayed': 'true',
-          ...SECURITY_HEADERS,
-        },
-      });
-    }
-    if (Date.now() - row.created_at > IDEM_STALE_MS) return null; // stale: reclaim at claim time
-    return json({
-      error: 'আগের চেষ্টাটা এখনো চলছে — একটু পরে আবার চেষ্টা করুন।',
-      code: 'idempotency-in-progress',
-    }, 409, { 'retry-after': '2' });
-  } catch (e) {
-    console.error('idempotency lookup failed', e);
-    return null;
-  }
+  const row = await idemLookup(db, userId, scope, key);
+  if (!row) return null;
+  if (row.body_hash && bodyHash && row.body_hash !== bodyHash) return idemReused();
+  if (row.status > 0 && row.response_json) return idemReplayResponse(row);
+  if (Date.now() - row.created_at > IDEM_STALE_MS) return null;
+  return idemInProgress();
 }
-// Claim the key before inserting. Returns null to proceed with the
-// create, or a Response (replay / in-progress) to return as-is.
-async function idemBegin(db, userId, scope, key) {
+/* Claim the key. Returns { response } to return as-is, or
+   { claimToken } (null when no key was sent) to proceed; completion
+   must then commit via idemFinishStatement in the create batch. */
+async function idemBegin(db, userId, scope, key, bodyHash) {
+  if (!key) return { claimToken: null };
+  const claimToken = uid();
+  const claim = await db.prepare(
+    `INSERT OR IGNORE INTO idempotency_keys
+       (user_id, scope, idem_key, status, created_at, body_hash, claim_token)
+     VALUES (?, ?, ?, 0, ?, ?, ?)`)
+    .bind(userId, scope, key, Date.now(), bodyHash, claimToken).run();
+  if (claim.meta.changes) return { claimToken };
+  const row = await idemLookup(db, userId, scope, key);
+  if (!row) return { response: idemInProgress() }; // released mid-race: retry
+  if (row.body_hash && bodyHash && row.body_hash !== bodyHash)
+    return { response: idemReused() };
+  if (row.status > 0 && row.response_json)
+    return { response: idemReplayResponse(row) };
+  if (Date.now() - row.created_at <= IDEM_STALE_MS)
+    return { response: idemInProgress() };
+  // Stale: CAS on the exact claim we read — one reclaimer wins, the
+  // other sees changes=0 and gets in-progress instead of both writing.
+  const reclaim = await db.prepare(
+    `UPDATE idempotency_keys
+     SET created_at = ?, body_hash = ?, claim_token = ?
+     WHERE user_id = ? AND scope = ? AND idem_key = ? AND status = 0
+       AND created_at = ? AND claim_token IS ?`)
+    .bind(Date.now(), bodyHash, claimToken, userId, scope, key,
+      row.created_at, row.claim_token).run();
+  if (reclaim.meta.changes) return { claimToken };
+  const again = await idemLookup(db, userId, scope, key);
+  if (again && again.status > 0 && again.response_json
+      && (!again.body_hash || again.body_hash === bodyHash))
+    return { response: idemReplayResponse(again) };
+  return { response: idemInProgress() };
+}
+/* Completion statement for the create batch: only the claim owner
+   can complete it, atomically with the create itself. */
+function idemFinishStatement(db, userId, scope, key, claimToken, status, data) {
   if (!key) return null;
-  try {
-    const claim = await db.prepare(
-      `INSERT OR IGNORE INTO idempotency_keys
-         (user_id, scope, idem_key, status, created_at) VALUES (?, ?, ?, 0, ?)`)
-      .bind(userId, scope, key, Date.now()).run();
-    if (claim.meta.changes) return null; // we own this key: proceed
-    const replay = await idemReplay(db, userId, scope, key);
-    if (replay) return replay;
-    // Stale claim from a died attempt: reclaim it and proceed.
-    await db.prepare(
-      `UPDATE idempotency_keys SET created_at = ?
-       WHERE user_id = ? AND scope = ? AND idem_key = ? AND status = 0`)
-      .bind(Date.now(), userId, scope, key).run();
-    return null;
-  } catch (e) {
-    console.error('idempotency claim failed', e);
-    return null;
-  }
+  return db.prepare(
+    `UPDATE idempotency_keys SET status = ?, response_json = ?
+     WHERE user_id = ? AND scope = ? AND idem_key = ? AND claim_token = ?`)
+    .bind(status, JSON.stringify(data), userId, scope, key, claimToken);
 }
-async function idemFinish(db, userId, scope, key, status, data) {
-  if (key) {
-    try {
-      await db.prepare(
-        `UPDATE idempotency_keys SET status = ?, response_json = ?
-         WHERE user_id = ? AND scope = ? AND idem_key = ?`)
-        .bind(status, JSON.stringify(data), userId, scope, key).run();
-    } catch (e) { console.error('idempotency store failed', e); }
-  }
-  return json(data, status);
-}
-// Release a claim whose create failed, so a corrected retry can proceed.
-async function idemRelease(db, userId, scope, key) {
-  if (!key) return;
+/* Release our own claim after a failed create so a corrected retry
+   can proceed. Best-effort by design: if this fails, the stale-claim
+   CAS above is the backstop, and the failure is logged. */
+async function idemRelease(db, userId, scope, key, claimToken) {
+  if (!key || !claimToken) return;
   try {
     await db.prepare(
       `DELETE FROM idempotency_keys
-       WHERE user_id = ? AND scope = ? AND idem_key = ? AND status = 0`)
-      .bind(userId, scope, key).run();
-  } catch { /* stale-claim reclaim covers it */ }
+       WHERE user_id = ? AND scope = ? AND idem_key = ?
+         AND status = 0 AND claim_token = ?`)
+      .bind(userId, scope, key, claimToken).run();
+  } catch (e) { console.error('idempotency release failed', e); }
 }
 
 // --- validation helpers (shared by POST and PATCH — audit Medium) ---
@@ -878,9 +962,13 @@ async function googleCallback(request, env, db) {
   const byEmail = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
   const sessionUser = await currentUser(request, db);
 
-  const loginAs = async (user, msg) => {
+  const loginAs = async (user, msg, preStatements = []) => {
     await importGoogleAvatar(db, user.id, profile.picture);
-    const token = await createSession(db, user.id);
+    const session = await sessionStatement(db, user.id);
+    // Link/create + session commit together (Batch E).
+    await runBatch(db, [...preStatements, session.statement]);
+    await purgeExpired(db);
+    const token = session.token;
     return redirect(msg ? `/?msg=${msg}#/trips` : '/#/trips', {}, [
       clearState, clearPkce, sessionCookie(token, SESSION_DAYS * 86400),
     ]);
@@ -890,9 +978,9 @@ async function googleCallback(request, env, db) {
     // Logged in already: this is the safe "link my Google account" path.
     if (byGoogle && byGoogle.id !== sessionUser.id) return fail('google-conflict');
     if (email !== sessionUser.email) return fail('google-mismatch');
-    await db.prepare('UPDATE users SET google_id = ?, email_verified = 1 WHERE id = ?')
-      .bind(googleId, sessionUser.id).run();
-    return loginAs(sessionUser, 'google-linked');
+    return loginAs(sessionUser, 'google-linked', [
+      db.prepare('UPDATE users SET google_id = ?, email_verified = 1 WHERE id = ?')
+        .bind(googleId, sessionUser.id)]);
   }
   if (byGoogle) return loginAs(byGoogle);
   if (byEmail) {
@@ -903,17 +991,28 @@ async function googleCallback(request, env, db) {
     // a password-reset link or a previous Google link). Otherwise the owner
     // must log in with the password first, then link from inside the account.
     if (hasPassword(byEmail) && !byEmail.email_verified) return fail('google-link');
-    await db.prepare('UPDATE users SET google_id = ?, email_verified = 1 WHERE id = ?')
-      .bind(googleId, byEmail.id).run();
-    return loginAs(byEmail, 'google-linked');
+    return loginAs(byEmail, 'google-linked', [
+      db.prepare('UPDATE users SET google_id = ?, email_verified = 1 WHERE id = ?')
+        .bind(googleId, byEmail.id)]);
   }
   const id = uid();
   const name = String(profile.name || '').trim().slice(0, 80) || email.split('@')[0];
-  await db.prepare(
-    `INSERT INTO users (id, name, email, password_hash, google_id, email_verified)
-     VALUES (?, ?, ?, ?, ?, 1)`)
-    .bind(id, name, email, GOOGLE_ONLY_HASH, googleId).run();
-  return loginAs({ id });
+  try {
+    return await loginAs({ id }, null, [
+      db.prepare(
+        `INSERT INTO users (id, name, email, password_hash, google_id, email_verified)
+         VALUES (?, ?, ?, ?, ?, 1)`)
+        .bind(id, name, email, GOOGLE_ONLY_HASH, googleId)]);
+  } catch (e) {
+    // Unique race: a twin callback created the account first.
+    if (/unique/i.test(String(e?.message || e))) {
+      const winner = await db.prepare('SELECT * FROM users WHERE google_id = ?')
+        .bind(googleId).first();
+      if (winner) return loginAs(winner);
+      return fail('google-conflict');
+    }
+    throw e;
+  }
 }
 
 // --- password reset email (Resend; only when configured — never faked) ---
@@ -1426,9 +1525,27 @@ export async function onRequest(context) {
           return err('এই আইডি নাম আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);
       }
       const id = uid();
-      await db.prepare('INSERT INTO users (id, name, email, password_hash, username) VALUES (?, ?, ?, ?, ?)')
-        .bind(id, name, email, await hashPassword(body.password), username).run();
-      const token = await createSession(db, id);
+      const session = await sessionStatement(db, id);
+      try {
+        // User + first session in one batch; a unique-index race on
+        // email/username is a 409, not a generic 500 (Batch E).
+        await runBatch(db, [
+          db.prepare('INSERT INTO users (id, name, email, password_hash, username) VALUES (?, ?, ?, ?, ?)')
+            .bind(id, name, email, await hashPassword(body.password), username),
+          session.statement,
+        ]);
+      } catch (e) {
+        if (/unique/i.test(String(e?.message || e))) {
+          const emailTaken = await db.prepare('SELECT id FROM users WHERE email = ?')
+            .bind(email).first();
+          return err(emailTaken
+            ? 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট আছে। লগইন করুন।'
+            : 'এই আইডি নাম আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);
+        }
+        throw e;
+      }
+      await purgeExpired(db);
+      const token = session.token;
       return json({ user: { id, name, email, username, has_password: true, has_google: false } }, 201,
         { 'set-cookie': sessionCookie(token, SESSION_DAYS * 86400) });
     }
@@ -1502,14 +1619,18 @@ export async function onRequest(context) {
       const user = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
       if (user) {
         const token = randomToken();
-        await db.prepare(
-          'UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL')
-          .bind(now(), user.id).run();
-        await db.prepare(
-          `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
-           VALUES (?, ?, ?, ?)`)
-          .bind(uid(), user.id, await sha256hex(token),
-            new Date(Date.now() + 3600e3).toISOString()).run();
+        // Invalidate-old + insert-new atomically: never two live
+        // tokens, never zero because the insert died halfway.
+        await runBatch(db, [
+          db.prepare(
+            'UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL')
+            .bind(now(), user.id),
+          db.prepare(
+            `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
+             VALUES (?, ?, ?, ?)`)
+            .bind(uid(), user.id, await sha256hex(token),
+              new Date(Date.now() + 3600e3).toISOString()),
+        ]);
         try {
           await sendResetEmail(env, url.origin, email, token);
         } catch (e) {
@@ -1539,19 +1660,40 @@ export async function onRequest(context) {
         return err('link-টা কাজ করছে না — মেয়াদ শেষ হয়ে গেছে বা আগেই ব্যবহার হয়েছে। '
           + 'আবার নতুন link চান।', 400);
       }
-      await db.prepare('UPDATE password_reset_tokens SET used_at = ? WHERE id = ?')
-        .bind(now(), row.id).run();
-      await db.prepare(
-        'UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL')
-        .bind(now(), row.user_id).run();
-      await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-        .bind(await hashPassword(body.password), row.user_id).run();
-      // A reset proves email ownership.
-      await db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?')
-        .bind(row.user_id).run();
+      // One batch, guarded by the token claim: the token is consumed
+      // only if still unused/unexpired, and every later statement
+      // fires only if THIS batch consumed it (used_at = claim stamp).
+      // A twin request with the same link changes nothing. Previously
+      // the token burned first, so a mid-flow failure left the user
+      // with no password change and a dead link.
+      const claimStamp = now() + '#' + uid();
+      const results = await runBatch(db, [
+        db.prepare(
+          `UPDATE password_reset_tokens SET used_at = ?
+           WHERE id = ? AND used_at IS NULL AND expires_at > ?`)
+          .bind(claimStamp, row.id, now()),
+        db.prepare(
+          `UPDATE password_reset_tokens SET used_at = ?
+           WHERE user_id = ? AND used_at IS NULL
+             AND EXISTS (SELECT 1 FROM password_reset_tokens
+                         WHERE id = ? AND used_at = ?)`)
+          .bind(claimStamp, row.user_id, row.id, claimStamp),
+        db.prepare(
+          `UPDATE users SET password_hash = ?, email_verified = 1 WHERE id = ?
+             AND EXISTS (SELECT 1 FROM password_reset_tokens
+                         WHERE id = ? AND used_at = ?)`)
+          .bind(await hashPassword(body.password), row.user_id, row.id, claimStamp),
+        // Force re-login everywhere after a password change.
+        db.prepare(
+          `DELETE FROM sessions WHERE user_id = ?
+             AND EXISTS (SELECT 1 FROM password_reset_tokens
+                         WHERE id = ? AND used_at = ?)`)
+          .bind(row.user_id, row.id, claimStamp),
+      ]);
+      if (!results[0]?.meta?.changes)
+        return err('link-টা কাজ করছে না — মেয়াদ শেষ হয়ে গেছে বা আগেই ব্যবহার হয়েছে। '
+          + 'আবার নতুন link চান।', 400);
       await releaseAttempt(db, resetClaim);
-      // Force re-login everywhere after a password change.
-      await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id).run();
       return json({ ok: true, message: 'পাসওয়ার্ড বদলে গেছে। এবার নতুন পাসওয়ার্ড দিয়ে লগইন করুন।' });
     }
     if (route === '/auth/account') {
@@ -1573,45 +1715,44 @@ export async function onRequest(context) {
         if (confirm !== user.email)
           return err('নিশ্চিত করতে আপনার ইমেইলটা ঠিকমতো লিখুন। অ্যাকাউন্ট মোছা হয়নি।', 400);
       }
-      // Shared trips survive: ownership passes to the oldest other member.
-      // Solo trips are deleted with the account. Children are deleted
-      // explicitly instead of trusting FK cascade in D1.
+      // Shared trips survive: ownership passes to the oldest other
+      // member. Solo trips are deleted with the account. EVERYTHING
+      // commits in one batch (Batch E): a mid-flow failure can no
+      // longer leave a half-deleted account, transferred-but-not-
+      // cleaned trips, or a released username without its tombstone.
+      // Expense person rows stay (paid_by_person_id keeps history);
+      // only the account link is nulled.
       const owned = (await db.prepare('SELECT id, name FROM trips WHERE user_id = ?')
         .bind(user.id).all()).results;
-      const childTables = ['trip_people', 'expenses', 'plan_items', 'trip_places',
-        'bookings', 'checklist_items', 'settlements'];
+      const statements = [];
       for (const t of owned) {
         const heir = await db.prepare(
           `SELECT user_id FROM trip_members
            WHERE trip_id = ? AND user_id != ? ORDER BY joined_at ASC, rowid ASC LIMIT 1`)
           .bind(t.id, user.id).first();
         if (heir) {
-          await db.prepare('UPDATE trips SET user_id = ? WHERE id = ?').bind(heir.user_id, t.id).run();
-          await db.prepare(
-            "UPDATE trip_members SET role = 'owner' WHERE trip_id = ? AND user_id = ?")
-            .bind(t.id, heir.user_id).run();
-          // The departing owner's person row stays for settle-up history.
-          await db.prepare(
-            'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
-            .bind(now(), t.id, user.id).run();
+          statements.push(
+            db.prepare('UPDATE trips SET user_id = ? WHERE id = ?').bind(heir.user_id, t.id),
+            db.prepare(
+              "UPDATE trip_members SET role = 'owner' WHERE trip_id = ? AND user_id = ?")
+              .bind(t.id, heir.user_id),
+            // The departing owner's person row stays for settle-up history.
+            db.prepare(
+              'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
+              .bind(now(), t.id, user.id));
         } else {
-          for (const ct of childTables)
-            await db.prepare(`DELETE FROM ${ct} WHERE trip_id = ?`).bind(t.id).run();
-          await db.prepare('DELETE FROM trip_invites WHERE trip_id = ?').bind(t.id).run();
-          await db.prepare('DELETE FROM trip_invite_links WHERE trip_id = ?').bind(t.id).run();
-          await db.prepare('DELETE FROM notifications WHERE trip_id = ?').bind(t.id).run();
-          await db.prepare('DELETE FROM trip_members WHERE trip_id = ?').bind(t.id).run();
-          await db.prepare('DELETE FROM trips WHERE id = ?').bind(t.id).run();
+          statements.push(...deleteTripStatements(db, t.id));
         }
       }
       // Leave other people's trips; expense history stays via trip_people.
-      await db.prepare(
+      statements.push(db.prepare(
         'UPDATE trip_people SET left_at = ? WHERE user_id = ? AND left_at IS NULL')
-        .bind(now(), user.id).run();
+        .bind(now(), user.id));
       // Reserve the released username so nobody can impersonate the
       // deleted account's shared @link right away (audit-2 tombstone).
-      await tombstoneUsername(db, row.username, null);
-      const cleanup = [
+      const tomb = tombstoneStatement(db, row.username, null);
+      if (tomb) statements.push(tomb);
+      statements.push(
         db.prepare('DELETE FROM trip_members WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM trip_invites WHERE invitee_id = ? OR inviter_id = ?')
           .bind(user.id, user.id),
@@ -1629,9 +1770,8 @@ export async function onRequest(context) {
         db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
-      ];
-      if (typeof db.batch === 'function') await db.batch(cleanup);
-      else for (const stmt of cleanup) await stmt.run();
+      );
+      await runBatch(db, statements);
       return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
     }
     if (seg[0] === 'auth') return err('পাওয়া যায়নি।', 404);
@@ -1775,10 +1915,13 @@ export async function onRequest(context) {
     }
     if (route === '/profile' && (method === 'PATCH' || method === 'POST')) {
       const name = optStr(body, 'name', 80, { required: true, label: 'নাম' });
-      await db.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, user.id).run();
-      // Keep the linked settle-up person row in step with the new name.
-      await db.prepare('UPDATE trip_people SET name = ? WHERE user_id = ?')
-        .bind(name, user.id).run();
+      // Account name + linked settle-up person rows in one batch, so
+      // the joined display name can never half-update.
+      await runBatch(db, [
+        db.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, user.id),
+        db.prepare('UPDATE trip_people SET name = ? WHERE user_id = ?')
+          .bind(name, user.id),
+      ]);
       return json({ user: { ...user, name } });
     }
     if (route === '/profile/avatar') {
@@ -1816,12 +1959,14 @@ export async function onRequest(context) {
       if (body.new_password === current)
         return err('নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা দিন।');
       await releaseAttempt(db, claim);
-      await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-        .bind(await hashPassword(body.new_password), user.id).run();
-      // Sign out every OTHER session; this device stays logged in.
+      // Password + sign-out-other-sessions atomically.
       const token = cookieValue(request, 'session');
-      await db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
-        .bind(user.id, token ? await sha256hex(token) : '').run();
+      await runBatch(db, [
+        db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+          .bind(await hashPassword(body.new_password), user.id),
+        db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
+          .bind(user.id, token ? await sha256hex(token) : ''),
+      ]);
       return json({ ok: true, message: 'পাসওয়ার্ড বদলে গেছে ✅ অন্য সব জায়গা থেকে লগআউট হয়ে গেছে।' });
     }
     if (route === '/profile/username') {
@@ -1862,8 +2007,7 @@ export async function onRequest(context) {
             Date.now() + USERNAME_TOMBSTONE_DAYS * 864e5));
       }
       try {
-        if (typeof db.batch === 'function') await db.batch(changeStmts);
-        else for (const stmt of changeStmts) await stmt.run();
+        await runBatch(db, changeStmts);
       } catch (e) {
         if (/unique/i.test(String(e?.message || e)))
           return err('এই আইডি নাম আগেই কেউ নিয়েছে। অন্য একটা বাছুন।', 409);
@@ -1910,6 +2054,13 @@ export async function onRequest(context) {
       }
       if (route === '/friends/request') {
         if (method !== 'POST') return methodNotAllowed('POST');
+        // Replay FIRST (Batch E): a retry replays its own success
+        // before target/status/cap checks can reject it.
+        const idemKey = idempotencyKey(request);
+        const bodyHash = await idemBodyHash(body);
+        const earlyReplay = await idemReplay(
+          db, user.id, 'POST /friends/request', idemKey, bodyHash);
+        if (earlyReplay) return earlyReplay;
         const username = normalizeUsername(body.username);
         const target = USERNAME_RE.test(username)
           ? await db.prepare('SELECT id, name, username FROM users WHERE username = ?')
@@ -1923,11 +2074,6 @@ export async function onRequest(context) {
           return err('এই আইডি নামে কাউকে পাওয়া যায়নি।', 404);
         }
         if (target.id === user.id) return err('এটা আপনার নিজের আইডি নাম।');
-        // Replay before the status checks below: a retry of a request
-        // that already succeeded would otherwise hit "pending" 409.
-        const earlyReplay = await idemReplay(
-          db, user.id, 'POST /friends/request', idempotencyKey(request));
-        if (earlyReplay) return earlyReplay;
         const existing = await friendshipBetween(db, user.id, target.id);
         if (existing) {
           if (existing.status === 'blocked')
@@ -1953,29 +2099,29 @@ export async function onRequest(context) {
            WHERE requester_id = ? AND status = 'pending'`).bind(user.id).first();
         if ((pending?.n ?? 0) >= 20)
           return err('একসাথে ২০টার বেশি অনুরোধ উত্তরের অপেক্ষায় রাখা যাবে না। আগেরগুলোর উত্তর আসুক, বা কিছু বাতিল করুন।', 400);
-        const idemKey = idempotencyKey(request);
-        const replay = await idemBegin(db, user.id, 'POST /friends/request', idemKey);
-        if (replay) return replay;
+        const begun = await idemBegin(db, user.id, 'POST /friends/request', idemKey, bodyHash);
+        if (begun.response) return begun.response;
         try {
-        let friendshipId;
-        if (existing) {
-          friendshipId = existing.id;
-          await db.prepare(
-            `UPDATE friendships SET requester_id = ?, addressee_id = ?,
-             status = 'pending', blocked_by = NULL, created_at = ?, responded_at = NULL
-             WHERE id = ?`).bind(user.id, target.id, now(), existing.id).run();
-        } else {
-          friendshipId = uid();
-          await db.prepare(
-            `INSERT INTO friendships (id, requester_id, addressee_id, status)
-             VALUES (?, ?, ?, 'pending')`).bind(friendshipId, user.id, target.id).run();
-        }
-        await notify(db, target.id, 'friend_request', user.id, null, friendshipId,
-          `${user.name} আপনাকে বন্ধু হওয়ার অনুরোধ পাঠিয়েছে`);
-        return await idemFinish(db, user.id, 'POST /friends/request', idemKey,
-          201, { ok: true, user: publicUser(target) });
+          const friendshipId = existing ? existing.id : uid();
+          const responseData = { ok: true, user: publicUser(target) };
+          // Friendship + notification + idempotency completion: one batch.
+          await runBatch(db, [
+            existing
+              ? db.prepare(
+                `UPDATE friendships SET requester_id = ?, addressee_id = ?,
+                 status = 'pending', blocked_by = NULL, created_at = ?, responded_at = NULL
+                 WHERE id = ?`).bind(user.id, target.id, now(), existing.id)
+              : db.prepare(
+                `INSERT INTO friendships (id, requester_id, addressee_id, status)
+                 VALUES (?, ?, ?, 'pending')`).bind(friendshipId, user.id, target.id),
+            notifyStmt(db, target.id, 'friend_request', user.id, null, friendshipId,
+              `${user.name} আপনাকে বন্ধু হওয়ার অনুরোধ পাঠিয়েছে`),
+            idemFinishStatement(db, user.id, 'POST /friends/request',
+              idemKey, begun.claimToken, 201, responseData),
+          ].filter(Boolean));
+          return json(responseData, 201);
         } catch (e) {
-          await idemRelease(db, user.id, 'POST /friends/request', idemKey);
+          await idemRelease(db, user.id, 'POST /friends/request', idemKey, begun.claimToken);
           throw e;
         }
       }
@@ -1992,26 +2138,32 @@ export async function onRequest(context) {
           // the settled state so the UI can retire the buttons.
           if (f.status !== 'pending')
             return json({ ok: true, status: f.status, already: true });
-          await db.prepare('UPDATE friendships SET status = ?, responded_at = ? WHERE id = ?')
-            .bind(seg[2] === 'accept' ? 'accepted' : 'declined', now(), f.id).run();
-          await db.prepare(
-            `UPDATE notifications SET is_read = 1
-             WHERE user_id = ? AND type = 'friend_request' AND ref_id = ?`)
-            .bind(user.id, f.id).run();
+          await runBatch(db, [
+            db.prepare(
+              `UPDATE friendships SET status = ?, responded_at = ?
+               WHERE id = ? AND status = 'pending'`)
+              .bind(seg[2] === 'accept' ? 'accepted' : 'declined', now(), f.id),
+            db.prepare(
+              `UPDATE notifications SET is_read = 1
+               WHERE user_id = ? AND type = 'friend_request' AND ref_id = ?`)
+              .bind(user.id, f.id),
+          ]);
           return json({ ok: true, status: seg[2] === 'accept' ? 'accepted' : 'declined' });
         }
         if (seg[2] === 'block') {
           if (f.status === 'blocked' && f.blocked_by !== user.id)
             return err('পাওয়া যায়নি।', 404);
-          await db.prepare(
-            `UPDATE friendships SET status = 'blocked', blocked_by = ?, responded_at = ?
-             WHERE id = ?`).bind(user.id, now(), f.id).run();
-          await db.prepare(
-            `DELETE FROM notifications WHERE type = 'friend_request' AND ref_id = ?`)
-            .bind(f.id).run();
-          // Block also ends shared trips + pending trip invites between
-          // the two (expenses/person rows stay for settle-up).
-          await revokeSharedAccess(db, user.id, otherId);
+          // Block + notification cleanup + shared-trip revocation in
+          // ONE batch (expenses/person rows stay for settle-up).
+          await runBatch(db, [
+            db.prepare(
+              `UPDATE friendships SET status = 'blocked', blocked_by = ?, responded_at = ?
+               WHERE id = ?`).bind(user.id, now(), f.id),
+            db.prepare(
+              `DELETE FROM notifications WHERE type = 'friend_request' AND ref_id = ?`)
+              .bind(f.id),
+            ...(await revokeSharedAccessStatements(db, user.id, otherId)),
+          ]);
           return json({ ok: true, status: 'blocked' });
         }
         // unblock: only the blocker, and it removes the row entirely
@@ -2026,10 +2178,12 @@ export async function onRequest(context) {
           return err('পাওয়া যায়নি।', 404);
         if (f.status === 'blocked' && f.blocked_by !== user.id)
           return err('পাওয়া যায়নি।', 404);
-        await db.prepare('DELETE FROM friendships WHERE id = ?').bind(f.id).run();
-        await db.prepare(
-          `DELETE FROM notifications WHERE type = 'friend_request' AND ref_id = ?`)
-          .bind(f.id).run();
+        await runBatch(db, [
+          db.prepare('DELETE FROM friendships WHERE id = ?').bind(f.id),
+          db.prepare(
+            `DELETE FROM notifications WHERE type = 'friend_request' AND ref_id = ?`)
+            .bind(f.id),
+        ]);
         return json({ ok: true });
       }
       return err('পাওয়া যায়নি।', 404);
@@ -2073,8 +2227,17 @@ export async function onRequest(context) {
             ? avatarUrl(r.actor_id, r.actor_avatar_updated_at) : null;
           delete r.actor_avatar_updated_at;
         }
-        const unread = rows.filter((r) => !r.is_read).length;
-        return json({ notifications: rows, unread });
+        // Unread from a COUNT, not from the capped list (Batch E:
+        // the two used to disagree past 100 notifications).
+        const [unreadRow, totalRow] = await Promise.all([
+          db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0')
+            .bind(user.id).first(),
+          db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ?')
+            .bind(user.id).first(),
+        ]);
+        const total = totalRow?.n ?? rows.length;
+        return json({ notifications: rows, unread: unreadRow?.n ?? 0,
+          total, truncated: total > rows.length });
       }
       if (route === '/notifications/read' && method === 'POST') {
         await db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?')
@@ -2096,29 +2259,53 @@ export async function onRequest(context) {
         return json({ ok: true, status: invite.status,
           trip_id: invite.trip_id, already: true });
       if (tripInviteExpired(invite)) {
-        await db.prepare(
-          "UPDATE trip_invites SET status = 'expired', responded_at = ? WHERE id = ?")
-          .bind(now(), invite.id).run();
-        await db.prepare(
-          `UPDATE notifications SET is_read = 1
-           WHERE user_id = ? AND type = 'trip_invite' AND ref_id = ?`)
-          .bind(user.id, invite.id).run();
+        await runBatch(db, [
+          db.prepare(
+            `UPDATE trip_invites SET status = 'expired', responded_at = ?
+             WHERE id = ? AND status = 'pending'`).bind(now(), invite.id),
+          db.prepare(
+            `UPDATE notifications SET is_read = 1
+             WHERE user_id = ? AND type = 'trip_invite' AND ref_id = ?`)
+            .bind(user.id, invite.id),
+        ]);
         return err('এই ডাকের মেয়াদ শেষ হয়ে গেছে। ট্রিপের মালিককে আবার ডাকতে বলুন।', 410);
       }
       const tripRow = await db.prepare('SELECT * FROM trips WHERE id = ?')
         .bind(invite.trip_id).first();
       if (!tripRow) return err('ট্রিপটা আর নেই।', 404);
-      await db.prepare('UPDATE trip_invites SET status = ?, responded_at = ? WHERE id = ?')
-        .bind(seg[2] === 'accept' ? 'accepted' : 'declined', now(), invite.id).run();
-      await db.prepare(
-        `UPDATE notifications SET is_read = 1
-         WHERE user_id = ? AND type = 'trip_invite' AND ref_id = ?`)
-        .bind(user.id, invite.id).run();
+      // Invite status + notification + membership + person row in ONE
+      // batch, guarded on the invite still being pending: a twin tap
+      // cannot half-join, and a failure leaves the invite pending.
+      const person = seg[2] === 'accept'
+        ? await ensureMemberPerson(db, invite.trip_id, user)
+        : { statements: [] };
+      const results = await runBatch(db, [
+        db.prepare(
+          `UPDATE trip_invites SET status = ?, responded_at = ?
+           WHERE id = ? AND status = 'pending'`)
+          .bind(seg[2] === 'accept' ? 'accepted' : 'declined', now(), invite.id),
+        db.prepare(
+          `UPDATE notifications SET is_read = 1
+           WHERE user_id = ? AND type = 'trip_invite' AND ref_id = ?`)
+          .bind(user.id, invite.id),
+        ...(seg[2] === 'accept' ? [
+          db.prepare(
+            `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
+             SELECT ?, ?, 'member' WHERE EXISTS
+               (SELECT 1 FROM trip_invites WHERE id = ? AND status = 'accepted')`)
+            .bind(invite.trip_id, user.id, invite.id),
+          ...guardedPersonStatements(db, person,
+            `EXISTS (SELECT 1 FROM trip_invites
+                     WHERE id = ? AND status = 'accepted')`, [invite.id]),
+        ] : []),
+      ]);
+      if (!results[0]?.meta?.changes) {
+        const fresh = await db.prepare('SELECT status FROM trip_invites WHERE id = ?')
+          .bind(invite.id).first();
+        return json({ ok: true, status: fresh?.status || invite.status,
+          trip_id: invite.trip_id, already: true });
+      }
       if (seg[2] === 'decline') return json({ ok: true, status: 'declined' });
-      await db.prepare(
-        `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
-         VALUES (?, ?, 'member')`).bind(invite.trip_id, user.id).run();
-      await ensureMemberPerson(db, invite.trip_id, user);
       return json({ ok: true, status: 'accepted', trip_id: invite.trip_id });
     }
 
@@ -2141,28 +2328,57 @@ export async function onRequest(context) {
         if (f && f.status === 'blocked')
           return err('এই ডাকার link-টা আর কাজ করছে না।', 404);
       }
-      // Claim a join slot atomically-ish: only count if still under the cap.
-      const claim = await db.prepare(
-        `UPDATE trip_invite_links SET join_count = join_count + 1
-         WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND join_count < max_joins`)
-        .bind(link.id, now()).run();
-      if (!claim.meta.changes)
-        return err('এই ডাকার link-টা আর কাজ করছে না।', 404);
-      await db.prepare(
-        `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
-         VALUES (?, ?, 'member')`).bind(tripRow.id, user.id).run();
-      await ensureMemberPerson(db, tripRow.id, user);
+      // Slot claim + membership + person row + auto-friend in ONE
+      // batch (Batch E). The claim stamps join_claim_token only if a
+      // slot is free AND the user is not already a member; every
+      // later statement is guarded on that token, and the token is
+      // cleared in the same batch. A failure anywhere rolls the slot
+      // back too — previously the slot burned first and a later
+      // failure left join_count spent with nobody joined.
+      const claimToken = uid();
+      const person = await ensureMemberPerson(db, tripRow.id, user);
+      const guard = `EXISTS (SELECT 1 FROM trip_invite_links
+                             WHERE id = ? AND join_claim_token = ?)`;
+      const statements = [
+        db.prepare(
+          `UPDATE trip_invite_links
+           SET join_count = join_count + 1, join_claim_token = ?
+           WHERE id = ? AND revoked_at IS NULL AND expires_at > ?
+             AND join_count < max_joins
+             AND NOT EXISTS (SELECT 1 FROM trip_members
+                             WHERE trip_id = ? AND user_id = ?)`)
+          .bind(claimToken, link.id, now(), tripRow.id, user.id),
+        db.prepare(
+          `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
+           SELECT ?, ?, 'member' WHERE ${guard}`)
+          .bind(tripRow.id, user.id, link.id, claimToken),
+      ];
+      // Person row only if the claim won (guarded insert/update).
+      statements.push(...guardedPersonStatements(db, person, guard,
+        [link.id, claimToken]));
       // Auto-friend with the owner ONLY when there is no prior
       // relationship: joining via link must never override a block
       // (already refused above), a decline, or a pending request that
-      // is still waiting for an answer (audit-2).
+      // is still waiting for an answer (audit-2). Guarded in SQL so
+      // it also cannot fire when the slot claim lost.
       if (ownerId !== user.id) {
-        const f = await friendshipBetween(db, user.id, ownerId);
-        if (!f) {
-          await db.prepare(
-            `INSERT INTO friendships (id, requester_id, addressee_id, status, responded_at)
-             VALUES (?, ?, ?, 'accepted', ?)`).bind(uid(), ownerId, user.id, now()).run();
-        }
+        statements.push(db.prepare(
+          `INSERT INTO friendships (id, requester_id, addressee_id, status, responded_at)
+           SELECT ?, ?, ?, 'accepted', ? WHERE ${guard}
+             AND NOT EXISTS (SELECT 1 FROM friendships
+               WHERE (requester_id = ? AND addressee_id = ?)
+                  OR (requester_id = ? AND addressee_id = ?))`)
+          .bind(uid(), ownerId, user.id, now(), link.id, claimToken,
+            ownerId, user.id, user.id, ownerId));
+      }
+      statements.push(db.prepare(
+        `UPDATE trip_invite_links SET join_claim_token = NULL
+         WHERE id = ? AND join_claim_token = ?`).bind(link.id, claimToken));
+      const results = await runBatch(db, statements);
+      if (!results[0]?.meta?.changes) {
+        if (await tripAccess(db, user.id, tripRow.id))
+          return json({ ok: true, trip_id: tripRow.id, already_member: true });
+        return err('এই ডাকার link-টা আর কাজ করছে না।', 404);
       }
       return json({ ok: true, trip_id: tripRow.id });
     }
@@ -2194,6 +2410,11 @@ export async function onRequest(context) {
         return json({ trips: results, total: total?.n ?? results.length, limit, offset });
       }
       if (method === 'POST') {
+        // Replay FIRST, before validation and the 200-trip cap.
+        const idemKey = idempotencyKey(request);
+        const bodyHash = await idemBodyHash(body);
+        const earlyReplay = await idemReplay(db, user.id, 'POST /trips', idemKey, bodyHash);
+        if (earlyReplay) return earlyReplay;
         const name = optStr(body, 'name', 120, { label: 'ট্রিপের নাম' }) || '';
         const destination = optStr(body, 'destination', 120, { label: 'জায়গা' }) || '';
         if (!name && !destination) return err('ট্রিপের নাম বা জায়গা দিন।');
@@ -2222,24 +2443,34 @@ export async function onRequest(context) {
         const count = await db.prepare('SELECT COUNT(*) AS n FROM trips WHERE user_id = ?')
           .bind(user.id).first();
         if ((count?.n ?? 0) >= 200) return err('ট্রিপের সংখ্যা সর্বোচ্চ সীমায় পৌঁছেছে। পুরনো ট্রিপ মুছে আবার চেষ্টা করুন।', 400);
-        const idemKey = idempotencyKey(request);
-        const replay = await idemBegin(db, user.id, 'POST /trips', idemKey);
-        if (replay) return replay;
+        const begun = await idemBegin(db, user.id, 'POST /trips', idemKey, bodyHash);
+        if (begun.response) return begun.response;
         try {
-        const id = uid();
-        await db.prepare(
-          `INSERT INTO trips (id, user_id, name, destination, start_date, return_date, budget, notes, cover_url)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-          .bind(id, user.id, name || destination, destination, start, ret, budget, notes, cover).run();
-        for (const p of people)
-          await db.prepare('INSERT INTO trip_people (id, trip_id, name) VALUES (?, ?, ?)').bind(uid(), id, p).run();
-        await db.prepare(
-          `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
-           VALUES (?, ?, 'owner')`).bind(id, user.id).run();
-        return await idemFinish(db, user.id, 'POST /trips', idemKey,
-          201, { trip: await ownTrip(db, user.id, id) });
+          const id = uid();
+          const createdAt = now().replace('T', ' ').slice(0, 19);
+          const tripRow = { id, user_id: user.id, name: name || destination,
+            destination, start_date: start, return_date: ret, budget, notes,
+            cover_url: cover, created_at: createdAt, updated_at: createdAt };
+          const responseData = { trip: tripRow };
+          // Trip + people + owner membership + completion: one batch.
+          await runBatch(db, [
+            db.prepare(
+              `INSERT INTO trips (id, user_id, name, destination, start_date, return_date, budget, notes, cover_url, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+              .bind(id, user.id, tripRow.name, destination, start, ret, budget,
+                notes, cover, createdAt, createdAt),
+            ...people.map((person) => db.prepare(
+              'INSERT INTO trip_people (id, trip_id, name) VALUES (?, ?, ?)')
+              .bind(uid(), id, person)),
+            db.prepare(
+              `INSERT OR IGNORE INTO trip_members (trip_id, user_id, role)
+               VALUES (?, ?, 'owner')`).bind(id, user.id),
+            idemFinishStatement(db, user.id, 'POST /trips', idemKey,
+              begun.claimToken, 201, responseData),
+          ].filter(Boolean));
+          return json(responseData, 201);
         } catch (e) {
-          await idemRelease(db, user.id, 'POST /trips', idemKey);
+          await idemRelease(db, user.id, 'POST /trips', idemKey, begun.claimToken);
           throw e;
         }
       }
@@ -2257,18 +2488,62 @@ export async function onRequest(context) {
 
     if (seg.length === 2) {
       if (method === 'GET') {
+        // Read limits match write caps (Batch E): expenses used to
+        // cap writes at 5000 but read only 2000, so settle-up silently
+        // lost the rest. Totals + truncated flags make any legacy
+        // over-cap data visible instead of silently dropped.
         const [people, expenses, plan, places, bookings, checklist, settlements] = await Promise.all([
           db.prepare('SELECT * FROM trip_people WHERE trip_id = ? LIMIT 200').bind(tripId).all(),
-          db.prepare('SELECT * FROM expenses WHERE trip_id = ? ORDER BY date DESC, created_at DESC LIMIT 2000').bind(tripId).all(),
-          db.prepare('SELECT * FROM plan_items WHERE trip_id = ? ORDER BY day_index, rowid LIMIT 1000').bind(tripId).all(),
-          db.prepare('SELECT * FROM trip_places WHERE trip_id = ? LIMIT 1000').bind(tripId).all(),
-          db.prepare("SELECT * FROM bookings WHERE trip_id = ? ORDER BY COALESCE(date, '') LIMIT 1000").bind(tripId).all(),
-          db.prepare('SELECT * FROM checklist_items WHERE trip_id = ? ORDER BY rowid LIMIT 2000').bind(tripId).all(),
+          db.prepare('SELECT * FROM expenses WHERE trip_id = ? ORDER BY date DESC, created_at DESC LIMIT 5000').bind(tripId).all(),
+          db.prepare('SELECT * FROM plan_items WHERE trip_id = ? ORDER BY day_index, rowid LIMIT 500').bind(tripId).all(),
+          db.prepare('SELECT * FROM trip_places WHERE trip_id = ? LIMIT 500').bind(tripId).all(),
+          db.prepare("SELECT * FROM bookings WHERE trip_id = ? ORDER BY COALESCE(date, '') LIMIT 500").bind(tripId).all(),
+          db.prepare('SELECT * FROM checklist_items WHERE trip_id = ? ORDER BY rowid LIMIT 1000').bind(tripId).all(),
           db.prepare('SELECT * FROM settlements WHERE trip_id = ? ORDER BY created_at DESC LIMIT 1000').bind(tripId).all(),
         ]);
+        const countRows = await Promise.all(TRIP_CHILD_TABLES.map((t) =>
+          db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE trip_id = ?`)
+            .bind(tripId).first()));
+        const totals = {};
+        TRIP_CHILD_TABLES.forEach((t, i) => { totals[t] = countRows[i]?.n ?? 0; });
+        const returned = { trip_people: people.results.length,
+          expenses: expenses.results.length, plan_items: plan.results.length,
+          trip_places: places.results.length, bookings: bookings.results.length,
+          checklist_items: checklist.results.length,
+          settlements: settlements.results.length };
+        const truncated = Object.fromEntries(TRIP_CHILD_TABLES.map((t) =>
+          [t, totals[t] > returned[t]]));
+        // Identity labels joined from person rows (Batch E); legacy
+        // rows the migration could not link unambiguously are flagged
+        // unresolved, never silently attributed to a same-name person.
+        const peopleById = new Map(people.results.map((person) => [person.id, person]));
+        const nameCounts = new Map();
+        for (const person of people.results)
+          nameCounts.set(person.name, (nameCounts.get(person.name) || 0) + 1);
+        const legacyUnresolved = (ref, personId) => {
+          if (personId) return !peopleById.has(personId);
+          const v = String(ref ?? '').trim();
+          if (!v || v === 'সবাই') return false;
+          if (v.startsWith('id:')) return !peopleById.has(v.slice(3));
+          return nameCounts.get(v) !== 1;
+        };
         // bkash_number is no longer collected or exposed (audit Low); the
         // column stays harmlessly in the schema for old rows.
-        for (const e of expenses.results) delete e.bkash_number;
+        for (const e of expenses.results) {
+          delete e.bkash_number;
+          e.paid_by_name = e.paid_by_person_id
+            ? (peopleById.get(e.paid_by_person_id)?.name ?? null) : null;
+          e.paid_by_unresolved = legacyUnresolved(e.paid_by, e.paid_by_person_id);
+        }
+        for (const st of settlements.results) {
+          st.from_person_name = st.from_person_id
+            ? (peopleById.get(st.from_person_id)?.name ?? null) : null;
+          st.to_person_name = st.to_person_id
+            ? (peopleById.get(st.to_person_id)?.name ?? null) : null;
+          st.identity_unresolved =
+            legacyUnresolved(st.from_name, st.from_person_id)
+            || legacyUnresolved(st.to_name, st.to_person_id);
+        }
         const members = (await db.prepare(
           `SELECT m.user_id, m.role, m.joined_at, u.name, u.username,
                   a.updated_at AS avatar_updated_at
@@ -2298,6 +2573,7 @@ export async function onRequest(context) {
           people: people.results, expenses: expenses.results, plan: plan.results,
           places: places.results, bookings: bookings.results, checklist: checklist.results,
           settlements: settlements.results,
+          totals, truncated,
           members, pending_invites: pendingInvites, invite_links: inviteLinks,
         });
       }
@@ -2337,21 +2613,14 @@ export async function onRequest(context) {
         const others = (await db.prepare(
           'SELECT user_id FROM trip_members WHERE trip_id = ? AND user_id != ?')
           .bind(tripId, user.id).all()).results;
-        const childTables = ['trip_people', 'expenses', 'plan_items', 'trip_places',
-          'bookings', 'checklist_items', 'settlements'];
-        const statements = [
-          ...childTables.map((t) => db.prepare(`DELETE FROM ${t} WHERE trip_id = ?`).bind(tripId)),
-          db.prepare('DELETE FROM trip_invites WHERE trip_id = ?').bind(tripId),
-          db.prepare('DELETE FROM trip_invite_links WHERE trip_id = ?').bind(tripId),
-          db.prepare('DELETE FROM notifications WHERE trip_id = ?').bind(tripId),
-          db.prepare('DELETE FROM trip_members WHERE trip_id = ?').bind(tripId),
-          db.prepare('DELETE FROM trips WHERE id = ? AND user_id = ?').bind(tripId, user.id),
-        ];
-        if (typeof db.batch === 'function') await db.batch(statements);
-        else for (const s of statements) await s.run();
-        for (const m of others)
-          await notify(db, m.user_id, 'trip_deleted', user.id, null, null,
-            `${user.name} “${trip.name}” ট্রিপটা মুছে ফেলেছে`);
+        // Delete + member notifications in ONE batch: members are
+        // never told about a delete that then failed, and a delete
+        // never commits without its notifications.
+        await runBatch(db, [
+          ...deleteTripStatements(db, tripId),
+          ...others.map((m) => notifyStmt(db, m.user_id, 'trip_deleted',
+            user.id, null, null, `${user.name} “${trip.name}” ট্রিপটা মুছে ফেলেছে`)),
+        ]);
         return json({ ok: true, notified: others.length });
       }
       return methodNotAllowed('GET, PATCH, DELETE');
@@ -2381,15 +2650,19 @@ export async function onRequest(context) {
     }
     if (seg[2] === 'invites' && seg.length === 3 && method === 'POST') {
       if (!isOwner) return ownerOnly();
+      // Replay FIRST, before validation and invite caps.
+      const idemKey = idempotencyKey(request);
+      const idemScope = `POST /trips/${tripId}/invites`;
+      const bodyHash = await idemBodyHash(body);
+      const earlyReplay = await idemReplay(db, user.id, idemScope, idemKey, bodyHash);
+      if (earlyReplay) return earlyReplay;
       if (!Array.isArray(body.user_ids) || !body.user_ids.length)
         return err('কাকে ডাকবেন বাছুন।');
       const ids = [...new Set(body.user_ids.map(String))].slice(0, 20);
-      const idemKey = idempotencyKey(request);
-      const idemScope = `POST /trips/${tripId}/invites`;
-      const replay = await idemBegin(db, user.id, idemScope, idemKey);
-      if (replay) return replay;
+      const begun = await idemBegin(db, user.id, idemScope, idemKey, bodyHash);
+      if (begun.response) return begun.response;
       try {
-      const invited = [], skipped = [];
+      const invited = [], skipped = [], statements = [];
       // Caps (audit-2): outstanding invites per trip and per inviter.
       // Expired pendings do not count against the caps.
       const freshPending = `status = 'pending'
@@ -2424,32 +2697,35 @@ export async function onRequest(context) {
                < TRIP_INVITE_DECLINE_COOLDOWN_MS) {
           skipped.push(inviteeId); continue;
         }
-        let inviteId;
-        if (existing) {
-          inviteId = existing.id;
-          await db.prepare(
+        const inviteId = existing ? existing.id : uid();
+        statements.push(existing
+          ? db.prepare(
             `UPDATE trip_invites SET inviter_id = ?, status = 'pending',
              created_at = ?, responded_at = NULL WHERE id = ?`)
-            .bind(user.id, now(), existing.id).run();
-        } else {
-          inviteId = uid();
-          await db.prepare(
+            .bind(user.id, now(), existing.id)
+          : db.prepare(
             `INSERT INTO trip_invites (id, trip_id, inviter_id, invitee_id, status)
              VALUES (?, ?, ?, ?, 'pending')`)
-            .bind(inviteId, tripId, user.id, inviteeId).run();
-        }
+            .bind(inviteId, tripId, user.id, inviteeId));
         const when = trip.start_date ? ` (${trip.start_date}${trip.return_date ? ' – ' + trip.return_date : ''})` : '';
-        await notify(db, inviteeId, 'trip_invite', user.id, tripId, inviteId,
-          `${user.name} আপনাকে “${trip.name}” ট্রিপে যোগ দিতে ডেকেছে${when}`);
+        statements.push(notifyStmt(db, inviteeId, 'trip_invite', user.id,
+          tripId, inviteId,
+          `${user.name} আপনাকে “${trip.name}” ট্রিপে যোগ দিতে ডেকেছে${when}`));
         invited.push(inviteeId);
         tripPending += 1; inviterPending += 1;
       }
       // Owner person row exists once the trip is shared, for settle-up.
-      if (invited.length) await ensureMemberPerson(db, tripId, user);
-      return await idemFinish(db, user.id, idemScope, idemKey,
-        invited.length ? 201 : 200, { ok: true, invited, skipped });
+      if (invited.length)
+        statements.push(...(await ensureMemberPerson(db, tripId, user)).statements);
+      const status = invited.length ? 201 : 200;
+      const responseData = { ok: true, invited, skipped };
+      statements.push(idemFinishStatement(db, user.id, idemScope, idemKey,
+        begun.claimToken, status, responseData));
+      // All invites + notifications + completion in ONE batch.
+      await runBatch(db, statements.filter(Boolean));
+      return json(responseData, status);
       } catch (e) {
-        await idemRelease(db, user.id, idemScope, idemKey);
+        await idemRelease(db, user.id, idemScope, idemKey, begun.claimToken);
         throw e;
       }
     }
@@ -2474,12 +2750,14 @@ export async function onRequest(context) {
       const maxJoins = Math.min(50, Math.max(1,
         Math.round(Number(body.max_joins)) || 10));
       const id = uid();
-      await db.prepare(
-        `INSERT INTO trip_invite_links
-           (id, trip_id, token_hash, created_by, expires_at, max_joins)
-         VALUES (?, ?, ?, ?, ?, ?)`)
-        .bind(id, tripId, await sha256hex(token), user.id, expires, maxJoins).run();
-      await ensureMemberPerson(db, tripId, user);
+      await runBatch(db, [
+        db.prepare(
+          `INSERT INTO trip_invite_links
+             (id, trip_id, token_hash, created_by, expires_at, max_joins)
+           VALUES (?, ?, ?, ?, ?, ?)`)
+          .bind(id, tripId, await sha256hex(token), user.id, expires, maxJoins),
+        ...(await ensureMemberPerson(db, tripId, user)).statements,
+      ]);
       return json({
         id, url: `${url.origin}/join/${token}`,
         expires_at: expires, max_joins: maxJoins,
@@ -2497,24 +2775,28 @@ export async function onRequest(context) {
     if (seg[2] === 'members' && seg.length === 4 && method === 'DELETE') {
       if (!isOwner) return ownerOnly();
       if (seg[3] === trip.user_id) return err('ট্রিপের মালিককে বাদ দেওয়া যাবে না।');
-      const res = await db.prepare(
-        'DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
-        .bind(tripId, seg[3]).run();
-      if (!res.meta.changes) return err('এই সদস্যকে পাওয়া যায়নি।', 404);
-      // Person row + expenses stay for settle-up, marked as left.
-      await db.prepare(
-        'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
-        .bind(now(), tripId, seg[3]).run();
+      // Membership removal + left-mark in one batch; person row and
+      // expenses stay for settle-up.
+      const results = await runBatch(db, [
+        db.prepare('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
+          .bind(tripId, seg[3]),
+        db.prepare(
+          'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
+          .bind(now(), tripId, seg[3]),
+      ]);
+      if (!results[0]?.meta?.changes) return err('এই সদস্যকে পাওয়া যায়নি।', 404);
       return json({ ok: true });
     }
     if (seg[2] === 'leave' && seg.length === 3 && method === 'POST') {
       if (isOwner)
         return err('মালিক ট্রিপ ছাড়তে পারবেন না — আগে ট্রিপ মুছুন, বা সদস্যদের বাদ দিন।');
-      await db.prepare('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
-        .bind(tripId, user.id).run();
-      await db.prepare(
-        'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
-        .bind(now(), tripId, user.id).run();
+      await runBatch(db, [
+        db.prepare('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')
+          .bind(tripId, user.id),
+        db.prepare(
+          'UPDATE trip_people SET left_at = ? WHERE trip_id = ? AND user_id = ?')
+          .bind(now(), tripId, user.id),
+      ]);
       return json({ ok: true });
     }
     if (['members', 'invites', 'invite-link', 'leave'].includes(seg[2]))
@@ -2533,19 +2815,38 @@ export async function onRequest(context) {
         .bind(tripId).all();
       return results;
     };
+    /* Resolve a payer/settlement side to a person ROW (Batch E):
+       explicit person id, 'id:<person-id>', or a plain legacy name
+       only when exactly one person has it. Ambiguous/unknown names
+       are a validation error — never guessed onto a same-name person.
+       ''/'সবাই'/null = shared (expenses only). */
+    const resolvePersonInput = async (value, label, { allowShared = false } = {}) => {
+      const v = value === null || value === undefined ? '' : String(value).trim();
+      if (!v || v === 'সবাই') {
+        if (allowShared) return null;
+        bad(`${label} বাছুন।`);
+      }
+      const rows = await peopleRows();
+      const byId = rows.find((person) =>
+        v === person.id || v === `id:${person.id}`);
+      if (byId) return byId;
+      if (v.startsWith('id:')) bad(`${label} trip-এর মানুষের মধ্যে নেই।`);
+      const byName = rows.filter((person) => person.name === v);
+      if (byName.length === 1) return byName[0];
+      if (byName.length > 1)
+        bad(`“${v}” নামে একাধিক মানুষ আছে — তালিকা থেকে নির্দিষ্ট মানুষটা বাছুন।`);
+      bad(`${label} trip-এর মানুষের মধ্যে নেই।`);
+    };
     // One validator per collection, used for both POST (full row) and PATCH
     // (only the fields present) so the rules can never drift apart again.
     async function validateChild(isPatch, existing) {
       const out = {};
       const put = (key, value) => { if (value !== undefined) out[key] = value; };
       if (collection === 'people') {
+        // Duplicate names are allowed (Batch E): identity is the
+        // person id, and the UI numbers same-name people. Blocking
+        // them was the name-as-identity patch.
         put('name', optStr(body, 'name', 60, { required: !isPatch, label: 'নাম' }));
-        if (out.name) {
-          const rows = await peopleRows();
-          if (rows.some((p) => p.name.toLowerCase() === out.name.toLowerCase()
-            && (!existing || p.id !== existing.id)))
-            bad('এই নাম আগেই আছে।');
-        }
       } else if (collection === 'expenses') {
         put('amount', money(body, 'amount', { min: 1, required: !isPatch }));
         put('date', dateVal(body, 'date', { required: !isPatch, label: 'তারিখ' }));
@@ -2554,19 +2855,21 @@ export async function onRequest(context) {
           ?? (isPatch ? undefined : 'অন্যান্য'));
         put('description', optStr(body, 'description', 200, { label: 'বিবরণ' })
           ?? (isPatch ? undefined : ''));
-        if (has(body, 'paid_by')) {
-          // UI sends "id:<person-id>" (batch 2) or 'সবাই' (shared); older
-          // rows/clients may send the plain name. Accept all three, but the
-          // person must belong to this trip.
-          const paidBy = optStr(body, 'paid_by', 80, { label: 'কে দিয়েছে' }) || '';
-          if (paidBy && paidBy !== 'সবাই') {
-            const rows = await peopleRows();
-            const known = rows.some((p) => paidBy === `id:${p.id}` || paidBy === p.name);
-            if (rows.length && !known)
-              bad('যে দিয়েছে তার নাম trip-এর মানুষের মধ্যে নেই।');
-          }
-          out.paid_by = paidBy;
-        } else if (!isPatch) out.paid_by = '';
+        if (has(body, 'paid_by_person_id') || has(body, 'paid_by')) {
+          // Identity first (Batch E): paid_by_person_id, or legacy
+          // paid_by ("id:<person-id>" / 'সবাই' / unambiguous name).
+          // paid_by text is kept as a synced mirror for old clients.
+          const person = await resolvePersonInput(
+            has(body, 'paid_by_person_id') ? body.paid_by_person_id : body.paid_by,
+            'কে দিয়েছে', { allowShared: true });
+          out.paid_by_person_id = person ? person.id : null;
+          out.paid_by = person ? `id:${person.id}` : 'সবাই';
+          out.paid_by_user_id = person ? (person.user_id || null) : null;
+        } else if (!isPatch) {
+          out.paid_by = 'সবাই';
+          out.paid_by_person_id = null;
+          out.paid_by_user_id = null;
+        }
         const methodPay = enumVal(body, 'method', PAY_METHODS, { label: 'Payment-এর ধরন' })
           ?? (isPatch ? existing.method : 'cash');
         if (has(body, 'method') || !isPatch) out.method = methodPay;
@@ -2617,11 +2920,18 @@ export async function onRequest(context) {
         put('done', boolVal(body, 'done') ?? (isPatch ? undefined : 0));
       } else if (collection === 'settlements') {
         if (!isPatch) {
-          const from = optStr(body, 'from_name', 60, { required: true, label: 'কে দেবে' });
-          const to = optStr(body, 'to_name', 60, { required: true, label: 'কাকে দেবে' });
-          if (from === to) bad('একই মানুষ নিজেকে টাকা দিতে পারে না।');
-          out.from_name = from;
-          out.to_name = to;
+          const fromPerson = await resolvePersonInput(
+            has(body, 'from_person_id') ? body.from_person_id : body.from_name,
+            'কে দেবে');
+          const toPerson = await resolvePersonInput(
+            has(body, 'to_person_id') ? body.to_person_id : body.to_name,
+            'কাকে দেবে');
+          if (fromPerson.id === toPerson.id)
+            bad('একই মানুষ নিজেকে টাকা দিতে পারে না।');
+          out.from_person_id = fromPerson.id;
+          out.to_person_id = toPerson.id;
+          out.from_name = `id:${fromPerson.id}`;
+          out.to_name = `id:${toPerson.id}`;
         }
         put('amount', money(body, 'amount', { min: 1, required: !isPatch }));
         put('done', boolVal(body, 'done') ?? (isPatch ? undefined : 0));
@@ -2642,40 +2952,39 @@ export async function onRequest(context) {
         return existing.created_by_user_id === user.id;
       return true; // plan / places / checklist: shared editing
     };
-    const payerUserId = async (paidBy) => {
-      if (!paidBy || paidBy === 'সবাই') return null;
-      const rows = await peopleRows();
-      const person = rows.find((x) => paidBy === `id:${x.id}` || paidBy === x.name);
-      return person?.user_id || null;
-    };
-
     if (method === 'POST') {
+      // Replay FIRST, before owner/cap/validation checks.
+      const idemKey = idempotencyKey(request);
+      const idemScope = `POST /trips/${tripId}/${collection}`;
+      const bodyHash = await idemBodyHash(body);
+      const earlyReplay = await idemReplay(db, user.id, idemScope, idemKey, bodyHash);
+      if (earlyReplay) return earlyReplay;
       if (collection === 'bookings' && !isOwner) return ownerOnly();
       const count = await db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE trip_id = ?`)
         .bind(tripId).first();
       if ((count?.n ?? 0) >= COLLECTION_CAPS[collection])
         return err('এই trip-এ আর যোগ করা যাবে না — সর্বোচ্চ সীমা হয়ে গেছে।', 400);
       const row = { id: uid(), trip_id: tripId, ...(await validateChild(false, null)) };
-      if (collection === 'expenses') {
-        row.added_by_user_id = user.id;
-        row.paid_by_user_id = await payerUserId(row.paid_by);
-      }
+      if (collection === 'expenses') row.added_by_user_id = user.id;
       if (collection === 'settlements') row.created_by_user_id = user.id;
       if (['plan', 'places', 'checklist'].includes(collection))
         row.created_by_user_id = user.id;
-      const idemKey = idempotencyKey(request);
-      const idemScope = `POST /trips/${tripId}/${collection}`;
-      const replay = await idemBegin(db, user.id, idemScope, idemKey);
-      if (replay) return replay;
+      const begun = await idemBegin(db, user.id, idemScope, idemKey, bodyHash);
+      if (begun.response) return begun.response;
       try {
         const cols = Object.keys(row);
-        await db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
-          .bind(...cols.map((c) => row[c])).run();
+        const responseData = { item: row };
+        await runBatch(db, [
+          db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
+            .bind(...cols.map((c) => row[c])),
+          idemFinishStatement(db, user.id, idemScope, idemKey,
+            begun.claimToken, 201, responseData),
+        ].filter(Boolean));
+        return json(responseData, 201);
       } catch (e) {
-        await idemRelease(db, user.id, idemScope, idemKey);
+        await idemRelease(db, user.id, idemScope, idemKey, begun.claimToken);
         throw e;
       }
-      return await idemFinish(db, user.id, idemScope, idemKey, 201, { item: row });
     }
 
     if (method === 'PATCH') {
@@ -2684,8 +2993,6 @@ export async function onRequest(context) {
       if (!existing) return err('পাওয়া যায়নি।', 404);
       if (!canTouchItem(existing)) return ownerOnly();
       const fields = await validateChild(true, existing);
-      if (collection === 'expenses' && has(fields, 'paid_by'))
-        fields.paid_by_user_id = await payerUserId(fields.paid_by);
       // Settlements: from/to are identity, not editable (as before).
       const keys = Object.keys(fields);
       if (!keys.length) return err('বদলানোর কিছু নেই।');

@@ -47,9 +47,13 @@ function makeDb({ migrations = MIGRATION_FILES.length, ledger = true } = {}) {
       return stmt;
     },
     async batch(stmts) {
-      const out = [];
-      for (const s of stmts) out.push(await s.run());
-      return out;
+      sqlite.exec('BEGIN');
+      try {
+        const out = [];
+        for (const s of stmts) out.push(await s.run());
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (e) { sqlite.exec('ROLLBACK'); throw e; }
     },
   };
   return db;
@@ -135,7 +139,7 @@ test('migrated DB: hot path runs zero DDL (read-only probe only)', async () => {
   assert.equal(su.status, 201);
   const health = await call(db, 'GET', '/health');
   assert.deepEqual(health.data,
-    { ok: true, schema: 'ok', migration: '0006_profile_avatar.sql' });
+    { ok: true, schema: 'ok', migration: '0007_person_identity.sql' });
   await call(db, 'GET', '/auth/me', { cookie: su.cookie });
   const ddl = db.statements.filter((s) => /^\s*(CREATE|ALTER|DROP)\b/i.test(s));
   assert.deepEqual(ddl, [], `DDL on hot path: ${ddl.join(' | ')}`);

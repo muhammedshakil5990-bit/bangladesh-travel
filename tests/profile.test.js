@@ -33,7 +33,12 @@ function makeDb() {
       };
       return stmt;
     },
-    async batch(stmts) { const o = []; for (const s of stmts) o.push(await s.run()); return o; },
+    async batch(stmts) {
+      sqlite.exec('BEGIN');
+      try { const o = []; for (const s of stmts) o.push(await s.run());
+        sqlite.exec('COMMIT'); return o; }
+      catch (e) { sqlite.exec('ROLLBACK'); throw e; }
+    },
   };
 }
 const ORIGIN = 'https://bangladesh-travel.pages.dev';

@@ -40,10 +40,15 @@ function makeDb({ migrated = true, ledger = true } = {}) {
       };
       return stmt;
     },
+    // D1 batch is a transaction: all statements or none (Batch E).
     async batch(statements) {
-      const out = [];
-      for (const s of statements) out.push(await s.run());
-      return out;
+      sqlite.exec('BEGIN');
+      try {
+        const out = [];
+        for (const s of statements) out.push(await s.run());
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (e) { sqlite.exec('ROLLBACK'); throw e; }
     },
   };
   return db;
@@ -118,7 +123,8 @@ test('migration not applied (0001 only): API fails fast 503, health says why', a
   const fs2 = require('node:fs'); const path2 = require('node:path');
   for (const f of ['0002_google_auth.sql', '0003_friends.sql',
     '0004_infra.sql', '0005_tombstone_creator.sql',
-    '0006_profile_avatar.sql'])
+    '0006_profile_avatar.sql',
+    '0007_person_identity.sql'])
     db._sqlite.exec(fs2.readFileSync(path2.join(ROOT, 'migrations', f), 'utf8'));
   db._sqlite.exec(fs2.readFileSync(
     path2.join(ROOT, 'scripts/seed-migration-ledger.sql'), 'utf8'));
@@ -126,7 +132,7 @@ test('migration not applied (0001 only): API fails fast 503, health says why', a
   assert.equal((await login(db)).status, 200);
   const health2 = await call(db, {}, 'GET', '/health');
   assert.deepEqual(health2.data,
-    { ok: true, schema: 'ok', migration: '0006_profile_avatar.sql' });
+    { ok: true, schema: 'ok', migration: '0007_person_identity.sql' });
 });
 
 test('live-DB transition: complete schema, no ledger yet -> works, health honest', async () => {
@@ -366,12 +372,13 @@ test('prototype-key collections and extra segments are 404, not 500', async () =
   assert.equal(wrong.status, 405);
 });
 
-test('people duplicate, settlement rules, list pagination caps', async () => {
+test('people duplicate names allowed (identity by id), settlement rules, pagination caps', async () => {
   const db = makeDb();
   const { cookie, trip } = await userWithTrip(db);
+  // Batch E: same-name people are distinct rows keyed by person id.
   let r = await call(db, {}, 'POST', `/trips/${trip.id}/people`,
     { cookie, body: { name: 'shakil' } });
-  assert.equal(r.status, 400);
+  assert.equal(r.status, 201);
   r = await call(db, {}, 'POST', `/trips/${trip.id}/settlements`,
     { cookie, body: { from_name: 'Shakil', to_name: 'Shakil', amount: 100 } });
   assert.equal(r.status, 400);

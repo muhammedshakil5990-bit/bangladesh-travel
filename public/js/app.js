@@ -26,6 +26,7 @@ const DAY_LABELS_BN = { 'First Day':'প্রথম দিন', 'Second Day':'�
 const dayLabelBn = (day) => DAY_LABELS_BN[day] || day;
 
 let spots = [], spotsMeta = {}, me = null, usdRate = null;
+let authCheckFailed = false; // /auth/me failed: unknown, not logged-out
 let fullSpotsPromise = null, fullSpotsLoaded = false;
 const PAGE_SIZE = 12;
 const state = { q:'', region:'সব', budget:'সব', season:'সব', openOnly:false, sort:'popular', shown:PAGE_SIZE };
@@ -1031,10 +1032,15 @@ function wireMobileMenu() {
     if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); }
   });
   document.getElementById('menuLogout')?.addEventListener('click', async () => {
-    await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
+    let logoutOk = true;
+    try { await api('/auth/logout', { method: 'POST', body: {} }); }
+    catch { logoutOk = false; }
     me = null; unreadCount = 0; clearInterval(unreadTimer);
     sessionStorage.removeItem('prefillTrip');
-    renderAuthArea(); toast('লগআউট হয়েছে।'); location.hash = '#/';
+    renderAuthArea();
+    toast(logoutOk ? 'লগআউট হয়েছে।'
+      : 'লগআউট নিশ্চিত হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+    location.hash = '#/';
   });
 }
 
@@ -1087,9 +1093,13 @@ function consumeAuthMsg() {
 
 let authConfigPromise = null;
 function authConfig() {
-  if (!authConfigPromise)
-    authConfigPromise = api('/auth/config')
-      .catch(() => ({ google_configured: false, email_reset_configured: false }));
+  if (!authConfigPromise) {
+    // A failed lookup is NOT cached as "setup বাকি" (Batch E).
+    authConfigPromise = api('/auth/config').catch((e) => {
+      authConfigPromise = null;
+      throw e;
+    });
+  }
   return authConfigPromise;
 }
 const GOOGLE_G_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.7C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l3.9-2.9z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>';
@@ -1102,7 +1112,12 @@ function wireGoogleButton(id, showMsg) {
     if (btn.disabled) return;
     btn.disabled = true;
     try {
-      const cfg = await authConfig();
+      const cfg = await authConfig().catch(() => null);
+      if (!cfg) {
+        showMsg('ইন্টারনেট সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+        btn.disabled = false;
+        return;
+      }
       if (!cfg.google_configured) {
         showMsg(AUTH_MSGS['google-setup'][0]);
         btn.disabled = false;
@@ -1522,7 +1537,12 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
       <div class="num"><strong>${taka(amt)}</strong> <span class="muted small">${bnNum(p)}%</span></div></div>`;
   }).join('');
   const settle = L.settleCalc(tripData.people, tripData.expenses, tripData.settlements);
+  const truncatedNote = tripData.truncated
+    && Object.values(tripData.truncated).some(Boolean)
+    ? '<p class="muted small">⚠️ এই ট্রিপে তথ্য অনেক বেশি — সবটা একবারে দেখানো যাচ্ছে না, হিসাব অসম্পূর্ণ হতে পারে।</p>'
+    : '';
   body.innerHTML = `
+  ${truncatedNote}
   <section class="section">
     <p class="muted" style="margin:0">বাকি আছে</p>
     <div class="hero-num num">${m.remaining < 0 ? '−' : ''}${taka(Math.abs(m.remaining))}</div>
@@ -1565,8 +1585,8 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
         : '<p class="muted">হিসাব মিলে গেছে ✅ — আর কাউকে কিছু দিতে হবে না।</p>'}`
       : '<div class="empty">কমপক্ষে ২ জনের হিসাবের নাম যোগ করলে হিসাব মেলানো যাবে। (আরো ট্যাব)</div>'}
     ${tripData.settlements.length ? '<h3>আগে দেওয়া হয়েছে (হিসাব থেকে বাদ দেওয়া)</h3>' + tripData.settlements.map((s) =>
-      `<div class="row"><div class="grow">${esc(L.personRefLabel(s.from_name, tripData.people))} →
-       ${esc(L.personRefLabel(s.to_name, tripData.people))}</div>
+      `<div class="row"><div class="grow">${esc(nameOf(s.from_person_id, L.settlementSideLabel(s, 'from', tripData.people)))} →
+       ${esc(nameOf(s.to_person_id, L.settlementSideLabel(s, 'to', tripData.people)))}${s.identity_unresolved ? ' <span class="muted small">(পুরনো হিসাব — নাম মেলেনি)</span>' : ''}</div>
        <div class="num">${taka(s.amount)} ✅</div></div>`).join('') : ''}
   </section>`;
   /* Inline budget edit (no native prompt): labelled field, Esc cancels. */
@@ -1600,8 +1620,8 @@ function drawBudgetTab(body, m, pct, barClass, daily) {
     b.addEventListener('click', () => guard(b, async () => {
       await api(`/trips/${tripData.trip.id}/settlements`, { method:'POST',
         idempotencyKey: idemKeyFor(b), body:{
-        from_name: L.personRef(b.dataset.settleFrom),
-        to_name: L.personRef(b.dataset.settleTo),
+        from_person_id: b.dataset.settleFrom,
+        to_person_id: b.dataset.settleTo,
         amount: Number(b.dataset.settleAmount), done: true } });
       clearIdemKey(b);
       toast('দেওয়া হয়েছে বলে রাখা হলো ✅ — হিসাব থেকে বাদ দেওয়া হয়েছে।');
@@ -1623,7 +1643,7 @@ function drawExpensesTab(body, m) {
       const label = e.description || e.category;
       return `<div class="row"><div class="cat-ic" aria-hidden="true">${ic}</div>
         <div class="grow"><strong>${esc(label)}</strong>
-          <div class="muted small">${esc(e.category)} · দিয়েছেন ${esc(L.personRefLabel(e.paid_by, tripData.people))}
+          <div class="muted small">${esc(e.category)} · দিয়েছেন ${esc(nameOf(e.paid_by_person_id, L.expensePayerLabel(e, tripData.people)))}${e.paid_by_unresolved ? ' (পুরনো হিসাব — নাম মেলেনি)' : ''}
           ${e.method === 'bkash' ? ' · bKash' : ''}</div>
           ${e.bkash_trxid ? `<div class="small">TrxID: <button class="chip" data-copy="${esc(e.bkash_trxid)}"
             aria-label="TrxID ${esc(e.bkash_trxid)} কপি করুন">${esc(e.bkash_trxid)} <span aria-hidden="true">📋</span></button></div>` : ''}
@@ -1660,12 +1680,12 @@ function expenseSheet(m, existing = null, opener = null) {
   const wrap = document.createElement('div');
   let category = existing?.category || 'খাবার';
   let method = existing?.method || 'cash';
-  /* Payer stored as "id:<person-id>" (or 'সবাই' = shared), never as a
-     name — duplicate names and '|' in names stay safe. A legacy name row
-     is mapped back to that person when it matches exactly one. */
+  /* Payer identity is the person id (Batch E FK); the chip value is
+     "id:<person-id>" (or 'সবাই' = shared), never a name. Legacy rows
+     resolve through the FK first, then unambiguous legacy text. */
   let paidBy = existing
     ? (() => {
-        const r = L.resolvePersonRef(existing.paid_by, tripData.people);
+        const r = L.resolveExpensePayer(existing, tripData.people);
         return r.kind === 'person' ? L.personRef(r.id) : L.SHARED;
       })()
     : (() => {
@@ -1750,7 +1770,8 @@ function expenseSheet(m, existing = null, opener = null) {
     if (!amount || amount <= 0) { toast('টাকার পরিমাণ দিন।'); return; }
     guard(e.currentTarget, async () => {
       const body = {
-        amount, category, paid_by: paidBy, method,
+        amount, category, method,
+        paid_by_person_id: paidBy === L.SHARED ? null : paidBy.slice(3),
         description: wrap.querySelector('#exDesc').value,
         date: wrap.querySelector('#exDate').value || todayISO(),
         bkash_trxid: method === 'bkash' ? (wrap.querySelector('#exTrx')?.value || null) : null,
@@ -2377,13 +2398,14 @@ async function renderProfile() {
   if (!me) { location.hash = '#/login'; return; }
   $app.innerHTML = `<h1 class="page-title">আমার প্রোফাইল</h1>`
     + skeletonHtml('প্রোফাইল আসছে…');
-  let stats = { trips: 0, friends: 0, unread: 0 };
+  let stats = null; // null = unknown, never rendered as a real 0
   try {
     const data = await api('/profile');
     me = { ...me, ...data.user };
     stats = data.stats;
     renderAuthArea();
-  } catch { /* header still renders from /auth/me data; stats stay 0 */ }
+  } catch { /* header renders from /auth/me; stats show — + retry */ }
+  const statNum = (v) => stats ? bnNum(v) : '—';
   const memberSince = me.created_at
     ? bnDate(String(me.created_at).slice(0, 10)) : '';
   $app.innerHTML = `<h1 class="page-title">আমার প্রোফাইল</h1>
@@ -2403,10 +2425,11 @@ async function renderProfile() {
         ${memberSince ? `<div class="muted small">ছুটি প্ল্যান-এ আছেন ${esc(memberSince)} থেকে</div>` : ''}
       </div>
       <div class="profile-stats" aria-label="আপনার হিসাব">
-        <a class="stat" href="#/trips"><strong class="num">${bnNum(stats.trips)}</strong><span>🧳 ট্রিপ</span></a>
-        <a class="stat" href="#/friends"><strong class="num">${bnNum(stats.friends)}</strong><span>👥 বন্ধু</span></a>
-        <a class="stat" href="#/notifications"><strong class="num">${bnNum(stats.unread)}</strong><span>🔔 নতুন খবর</span></a>
+        <a class="stat" href="#/trips"><strong class="num">${statNum(stats?.trips)}</strong><span>🧳 ট্রিপ</span></a>
+        <a class="stat" href="#/friends"><strong class="num">${statNum(stats?.friends)}</strong><span>👥 বন্ধু</span></a>
+        <a class="stat" href="#/notifications"><strong class="num">${statNum(stats?.unread)}</strong><span>🔔 নতুন খবর</span></a>
       </div>
+      ${stats ? '' : '<p class="muted small">হিসাব আনা যায়নি। <button type="button" class="btn btn-small" id="statsRetry">আবার চেষ্টা করুন</button></p>'}
       <div id="avatarMsg"></div>
       <div class="share-row">
         <button class="btn btn-primary" id="avatarPickBtn">${me.avatar_url ? '📷 ছবি বদলান' : '📷 ছবি যোগ করুন'}</button>
@@ -2437,9 +2460,9 @@ async function renderProfile() {
     <section class="section">
       <h2>তাড়াতাড়ি যান</h2>
       <nav class="profile-links" aria-label="প্রোফাইল থেকে যাওয়া">
-        <a class="profile-link" href="#/trips"><span aria-hidden="true">🧳</span> আমার ট্রিপ <span class="muted num">${bnNum(stats.trips)}টা</span><span aria-hidden="true">›</span></a>
-        <a class="profile-link" href="#/friends"><span aria-hidden="true">👥</span> বন্ধুরা <span class="muted num">${bnNum(stats.friends)} জন</span><span aria-hidden="true">›</span></a>
-        <a class="profile-link" href="#/notifications"><span aria-hidden="true">🔔</span> খবর ${stats.unread ? `<span class="role-chip owner num">${bnNum(stats.unread)}টা নতুন</span>` : '<span class="muted">নতুন কিছু নেই</span>'}<span aria-hidden="true">›</span></a>
+        <a class="profile-link" href="#/trips"><span aria-hidden="true">🧳</span> আমার ট্রিপ <span class="muted num">${stats ? bnNum(stats.trips) + 'টা' : '—'}</span><span aria-hidden="true">›</span></a>
+        <a class="profile-link" href="#/friends"><span aria-hidden="true">👥</span> বন্ধুরা <span class="muted num">${stats ? bnNum(stats.friends) + ' জন' : '—'}</span><span aria-hidden="true">›</span></a>
+        <a class="profile-link" href="#/notifications"><span aria-hidden="true">🔔</span> খবর ${!stats ? '<span class="muted">—</span>' : stats.unread ? `<span class="role-chip owner num">${bnNum(stats.unread)}টা নতুন</span>` : '<span class="muted">নতুন কিছু নেই</span>'}<span aria-hidden="true">›</span></a>
       </nav>
     </section>
 
@@ -2510,6 +2533,7 @@ async function renderProfile() {
   };
   const pick = () => fileInput.click();
   document.getElementById('avatarEditBtn').addEventListener('click', pick);
+  document.getElementById('statsRetry')?.addEventListener('click', () => renderProfile());
   document.getElementById('avatarPickBtn').addEventListener('click', pick);
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
@@ -2587,10 +2611,15 @@ async function renderProfile() {
 
   document.getElementById('profileLogout').addEventListener('click', (e) =>
     guard(e.currentTarget, async () => {
-      await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
+      let logoutOk = true;
+      try { await api('/auth/logout', { method: 'POST', body: {} }); }
+      catch { logoutOk = false; }
       me = null; unreadCount = 0; clearInterval(unreadTimer);
       sessionStorage.removeItem('prefillTrip');
-      renderAuthArea(); toast('লগআউট হয়েছে।'); location.hash = '#/';
+      renderAuthArea();
+      toast(logoutOk ? 'লগআউট হয়েছে।'
+        : 'লগআউট নিশ্চিত হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+      location.hash = '#/';
     }));
   document.getElementById('deleteAccountBtn').addEventListener('click', (e) => {
     if (!confirm('সত্যিই অ্যাকাউন্ট মুছে ফেলবেন? আপনার একার ট্রিপ মুছে যাবে। '
@@ -2974,7 +3003,13 @@ let authReady = Promise.resolve();
     /* Auth resolves in parallel but does NOT block first render: the
        guide shows as soon as spots-index.json lands; the topbar fills in
        when /api/auth/me answers. */
-    authReady = api('/auth/me').catch(() => ({ user: null }))
+    // Failure is not "logged out" (Batch E): auth stays unknown and
+    // the user is told, instead of silently becoming a guest.
+    authReady = api('/auth/me').catch(() => {
+      authCheckFailed = true;
+      toast('লগইন অবস্থা যাচাই করা যায়নি — ইন্টারনেট দেখে refresh করুন।');
+      return { user: null };
+    })
       .then((meData) => {
         // Do not clobber a login that completed while this was in flight.
         if (!me) me = meData.user;

@@ -42,10 +42,15 @@ function makeDb() {
       };
       return stmt;
     },
+    // D1 batch is a transaction: all statements or none (Batch E).
     async batch(statements) {
-      const out = [];
-      for (const s of statements) out.push(await s.run());
-      return out;
+      sqlite.exec('BEGIN');
+      try {
+        const out = [];
+        for (const s of statements) out.push(await s.run());
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (e) { sqlite.exec('ROLLBACK'); throw e; }
     },
   };
 }

@@ -1,14 +1,14 @@
 -- ONE-TIME ledger seed for the live travel-db (Batch B, 2026-12-29).
 --
--- Why: migrations 0001-0006 were applied to the live database before
+-- Why: migrations 0001-0007 were applied to the live database before
 -- wrangler's migration ledger existed (D1 Console paste + the old
 -- runtime self-heal). Wrangler tracks applied migrations in a table
 -- named d1_migrations; without this seed, the first
 --   wrangler d1 migrations apply travel-db --remote
--- would try to re-run 0001-0006 and fail on duplicate columns.
+-- would try to re-run 0001-0007 and fail on duplicate columns.
 --
 -- What this does: creates ONLY the ledger table and records
--- 0001-0006 as already applied. It does not touch users, trips, or
+-- 0001-0007 as already applied. It does not touch users, trips, or
 -- any other table. Safe to re-run (INSERT OR IGNORE).
 --
 -- HOW TO RUN (once): Cloudflare dashboard -> Storage & Databases ->
@@ -29,4 +29,5 @@ INSERT OR IGNORE INTO d1_migrations (name) VALUES
   ('0003_friends.sql'),
   ('0004_infra.sql'),
   ('0005_tombstone_creator.sql'),
-  ('0006_profile_avatar.sql');
+  ('0006_profile_avatar.sql'),
+  ('0007_person_identity.sql');

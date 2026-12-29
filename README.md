@@ -137,6 +137,14 @@ npm run dev
   তারপর deploy।** নতুন migration যোগ করলে `functions/api/[[route]].js`-এর
   `REQUIRED_MIGRATION` (+ নতুন table/column হলে `REQUIRED_TABLES`/
   `REQUIRED_COLUMNS`)-ও হালনাগাদ করুন।
+- **লেনদেন ও পরিচয় (Batch E)**: বহু-ধাপের কাজ (invite গ্রহণ, join
+  link-এর slot, password reset, trip/account মোছা, create + idempotency
+  completion) একটাই D1 batch-এ commit হয় — অর্ধেক অবস্থা থাকে না।
+  খরচ/হিসাবের পরিচয় person-id FK (`paid_by_person_id`,
+  `from_person_id`/`to_person_id`, migration 0007); নাম শুধু দেখানোর
+  জন্য, একই নামের মানুষ আলাদা থাকে, মেলেনি এমন পুরনো হিসাব
+  "নাম মেলেনি" label পায়, জোর করে কারো ঘাড়ে যায় না। Idempotency
+  key body-hash-এ বাঁধা: একই key + অন্য তথ্য = 409।
 - **প্রোফাইল পাতা**: বড় ছবি (নিজে বাছা বা Google ছবি, না থাকলে নামের
   প্রথম অক্ষর রঙিন গোলকে), নাম/@username/কবে থেকে আছেন, ট্রিপ-বন্ধু-খবরের
   সংখ্যা, নাম বদল, পাসওয়ার্ড বদল, Google যুক্ত অবস্থা, লগআউট, অ্যাকাউন্ট মোছা।
