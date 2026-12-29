@@ -380,7 +380,7 @@ test('trip detail reports totals/truncated and unresolved legacy identity', asyn
   assert.equal(detail.data.expenses[0].paid_by_name, null);
 });
 
-test('migration files list includes 0008 last', () => {
+test('migration files list includes 0009 last', () => {
   assert.equal(MIGRATION_FILES[MIGRATION_FILES.length - 1],
-    '0008_site_flags.sql');
+    '0009_trip_chat.sql');
 });

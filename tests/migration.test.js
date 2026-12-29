@@ -106,7 +106,8 @@ test('fresh DB: all migrations in order + ledger, trip_members backfilled', () =
     '0004_infra.sql', '0005_tombstone_creator.sql',
     '0006_profile_avatar.sql',
     '0007_person_identity.sql',
-    '0008_site_flags.sql']) db.exec(sql(f));
+    '0008_site_flags.sql',
+    '0009_trip_chat.sql']) db.exec(sql(f));
   db.exec(require('./db-helper.js').LEDGER_SEED);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM trips').get().n, 1);
   const member = db.prepare(
@@ -114,5 +115,5 @@ test('fresh DB: all migrations in order + ledger, trip_members backfilled', () =
     .get('t1', 'u1');
   assert.equal(member.role, 'owner');
   assert.equal(
-    db.prepare('SELECT COUNT(*) AS n FROM d1_migrations').get().n, 8);
+    db.prepare('SELECT COUNT(*) AS n FROM d1_migrations').get().n, 9);
 });

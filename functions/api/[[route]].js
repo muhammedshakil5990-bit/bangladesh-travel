@@ -236,16 +236,17 @@ async function purgeExpired(db) {
 // Missing objects = fail fast (503, honest Bangla) instead of
 // half-working features. A complete schema without a ledger yet
 // (the pre-Batch-B live DB) works and reports 'ledger-pending'.
-const REQUIRED_MIGRATION = '0007_person_identity.sql';
+const REQUIRED_MIGRATION = '0009_trip_chat.sql';
 const REQUIRED_TABLES = [
   'users', 'sessions', 'trips', 'trip_people', 'expenses', 'plan_items',
   'trip_places', 'bookings', 'checklist_items', 'settlements',
   'auth_attempts', 'password_reset_tokens', 'friendships', 'trip_members',
   'trip_invites', 'trip_invite_links', 'notifications',
   'username_tombstones', 'user_avatars', 'ai_cache', 'idempotency_keys',
+  'trip_messages', 'trip_message_reads',
 ];
 const REQUIRED_COLUMNS = {
-  users: ['google_id', 'email_verified', 'username', 'username_changed_at'],
+  users: ['google_id', 'email_verified', 'username', 'username_changed_at', 'message_notify'],
   expenses: ['paid_by_user_id', 'added_by_user_id', 'paid_by_person_id'],
   settlements: ['created_by_user_id', 'from_person_id', 'to_person_id'],
   idempotency_keys: ['body_hash', 'claim_token'],
@@ -382,6 +383,8 @@ function deleteTripStatements(db, tripId) {
   return [
     ...TRIP_CHILD_TABLES.map((t) =>
       db.prepare(`DELETE FROM ${t} WHERE trip_id = ?`).bind(tripId)),
+    db.prepare('DELETE FROM trip_messages WHERE trip_id = ?').bind(tripId),
+    db.prepare('DELETE FROM trip_message_reads WHERE trip_id = ?').bind(tripId),
     db.prepare('DELETE FROM trip_invites WHERE trip_id = ?').bind(tripId),
     db.prepare('DELETE FROM trip_invite_links WHERE trip_id = ?').bind(tripId),
     db.prepare('DELETE FROM notifications WHERE trip_id = ?').bind(tripId),
@@ -1780,6 +1783,8 @@ export async function onRequest(context) {
         db.prepare('UPDATE expenses SET added_by_user_id = NULL WHERE added_by_user_id = ?').bind(user.id),
         db.prepare('UPDATE settlements SET created_by_user_id = NULL WHERE created_by_user_id = ?').bind(user.id),
         db.prepare('UPDATE trip_people SET user_id = NULL WHERE user_id = ?').bind(user.id),
+        db.prepare("UPDATE trip_messages SET sender_id = NULL, sender_name = 'মুছে ফেলা account' WHERE sender_id = ?").bind(user.id),
+        db.prepare('DELETE FROM trip_message_reads WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM idempotency_keys WHERE user_id = ?').bind(user.id),
         db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(user.id),
@@ -1920,8 +1925,11 @@ export async function onRequest(context) {
         db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0')
           .bind(user.id).first(),
       ]);
+      const notifyRow = await db.prepare(
+        'SELECT message_notify FROM users WHERE id = ?').bind(user.id).first();
       return json({
-        user: { ...user, ...(await userFlags(db, user.id)) },
+        user: { ...user, ...(await userFlags(db, user.id)),
+          message_notify: Boolean(notifyRow?.message_notify) },
         stats: {
           trips: tripsRow?.n ?? 0, friends: friendsRow?.n ?? 0,
           unread: unreadRow?.n ?? 0,
@@ -1938,6 +1946,13 @@ export async function onRequest(context) {
           .bind(name, user.id),
       ]);
       return json({ user: { ...user, name } });
+    }
+    if (route === '/profile/message-notify') {
+      if (method !== 'PATCH' && method !== 'POST') return methodNotAllowed('PATCH');
+      if (typeof body.enabled !== 'boolean') return err('ঠিকমতো বাছুন।');
+      await db.prepare('UPDATE users SET message_notify = ? WHERE id = ?')
+        .bind(body.enabled ? 1 : 0, user.id).run();
+      return json({ ok: true, message_notify: body.enabled });
     }
     if (route === '/profile/avatar') {
       if (method === 'POST' || method === 'PATCH') {
@@ -2416,12 +2431,20 @@ export async function onRequest(context) {
                   (SELECT COUNT(*) FROM trip_people p WHERE p.trip_id = t.id) AS people_count,
                   CASE WHEN t.user_id = ? THEN 'owner' ELSE 'member' END AS my_role,
                   (SELECT u.name FROM users u WHERE u.id = t.user_id) AS owner_name,
-                  (SELECT COUNT(*) FROM trip_members m WHERE m.trip_id = t.id) AS member_count
+                  (SELECT COUNT(*) FROM trip_members m WHERE m.trip_id = t.id) AS member_count,
+                  (SELECT COUNT(*) FROM trip_messages msg WHERE msg.trip_id = t.id
+                    AND msg.deleted_at IS NULL AND msg.sender_id != ?
+                    AND msg.created_at > COALESCE((SELECT last_read_at FROM trip_message_reads r
+                      WHERE r.trip_id = t.id AND r.user_id = ?), 0)) AS chat_unread,
+                  (SELECT CASE WHEN msg.deleted_at IS NOT NULL THEN 'মোছা message'
+                    ELSE msg.sender_name || ': ' || substr(msg.body, 1, 80) END
+                    FROM trip_messages msg WHERE msg.trip_id = t.id
+                    ORDER BY msg.created_at DESC, msg.id DESC LIMIT 1) AS last_message
            FROM trips t
            WHERE t.user_id = ? OR EXISTS (SELECT 1 FROM trip_members m
              WHERE m.trip_id = t.id AND m.user_id = ?)
            ORDER BY COALESCE(t.start_date, '9999') ASC, t.created_at DESC LIMIT ? OFFSET ?`)
-          .bind(user.id, user.id, user.id, limit, offset).all();
+          .bind(user.id, user.id, user.id, user.id, user.id, limit, offset).all();
         return json({ trips: results, total: total?.n ?? results.length, limit, offset });
       }
       if (method === 'POST') {
@@ -2583,7 +2606,14 @@ export async function onRequest(context) {
           m.avatar_url = avatarUrl(m.user_id || m.invitee_id, m.avatar_updated_at);
           delete m.avatar_updated_at;
         }
+        const chatUnread = (await db.prepare(
+          `SELECT COUNT(*) AS n FROM trip_messages
+           WHERE trip_id = ? AND deleted_at IS NULL AND sender_id != ?
+             AND created_at > COALESCE((SELECT last_read_at FROM trip_message_reads
+               WHERE trip_id = ? AND user_id = ?), 0)`)
+          .bind(tripId, user.id, tripId, user.id).first())?.n ?? 0;
         return json({
+          chat_unread: chatUnread,
           trip: { ...trip, my_role: myRole },
           people: people.results, expenses: expenses.results, plan: plan.results,
           places: places.results, bookings: bookings.results, checklist: checklist.results,
@@ -2639,6 +2669,150 @@ export async function onRequest(context) {
         return json({ ok: true, notified: others.length });
       }
       return methodNotAllowed('GET, PATCH, DELETE');
+    }
+
+
+    // ---------- trip group chat (Phase 1 messaging) ----------
+    // Member-only via tripAccess above (non-member = same 404 as a
+    // missing trip; guests with no account never reach here). New
+    // members see full history. Owner cannot edit/delete others'.
+    if (seg[2] === 'messages') {
+      const msgSelect = `SELECT msg.id, msg.trip_id, msg.sender_id,
+          CASE WHEN msg.sender_id IS NULL THEN 'মুছে ফেলা account'
+               ELSE COALESCE(u.name, msg.sender_name) END AS sender_name,
+          u.username AS sender_username,
+          a.updated_at AS avatar_updated_at,
+          EXISTS (SELECT 1 FROM trip_members m
+                  WHERE m.trip_id = msg.trip_id AND m.user_id = msg.sender_id)
+            AS sender_is_member,
+          CASE WHEN msg.deleted_at IS NOT NULL THEN NULL ELSE msg.body END AS body,
+          msg.created_at, msg.edited_at, msg.deleted_at
+        FROM trip_messages msg
+        LEFT JOIN users u ON u.id = msg.sender_id
+        LEFT JOIN user_avatars a ON a.user_id = msg.sender_id`;
+      const shapeMsg = (r) => ({
+        id: r.id, sender_id: r.sender_id, sender_name: r.sender_name,
+        sender_username: r.sender_username || null,
+        avatar_url: avatarUrl(r.sender_id, r.avatar_updated_at),
+        sender_left: Boolean(r.sender_id) && !r.sender_is_member,
+        body: r.body, created_at: r.created_at,
+        edited_at: r.edited_at, deleted: Boolean(r.deleted_at),
+        mine: r.sender_id === user.id,
+      });
+      if (seg.length === 3 && method === 'GET') {
+        const limit = Math.min(50, Math.max(1,
+          Math.round(Number(url.searchParams.get('limit'))) || 50));
+        const beforeId = url.searchParams.get('before');
+        const afterId = url.searchParams.get('after');
+        let where = 'msg.trip_id = ?', binds = [tripId];
+        for (const [id, op] of [[beforeId, '<'], [afterId, '>']]) {
+          if (!id) continue;
+          const ref = await db.prepare(
+            'SELECT created_at FROM trip_messages WHERE id = ? AND trip_id = ?')
+            .bind(id, tripId).first();
+          if (!ref) return err('message পাওয়া যায়নি।', 404);
+          where += ` AND (msg.created_at ${op} ? OR (msg.created_at = ? AND msg.id ${op} ?))`;
+          binds.push(ref.created_at, ref.created_at, id);
+        }
+        const rows = (await db.prepare(
+          `${msgSelect} WHERE ${where}
+           ORDER BY msg.created_at DESC, msg.id DESC LIMIT ?`)
+          .bind(...binds, limit + 1).all()).results;
+        const hasMore = rows.length > limit;
+        const page = rows.slice(0, limit).reverse().map(shapeMsg);
+        return json({ messages: page, has_more: hasMore });
+      }
+      if (seg.length === 3 && method === 'POST') {
+        const text = typeof body.body === 'string' ? body.body.trim() : '';
+        if (!text) return err('কিছু লিখুন।');
+        if (text.length > 2000) return err('message সর্বোচ্চ ২০০০ অক্ষরের হতে হবে।');
+        const clientId = typeof body.client_id === 'string'
+          && /^[A-Za-z0-9_-]{8,64}$/.test(body.client_id) ? body.client_id : null;
+        if (clientId) {
+          const dup = await db.prepare(
+            `${msgSelect} WHERE msg.trip_id = ? AND msg.sender_id = ? AND msg.client_id = ?`)
+            .bind(tripId, user.id, clientId).first();
+          if (dup) return json({ message: shapeMsg(dup), duplicate: true });
+        }
+        const recent = (await db.prepare(
+          `SELECT body FROM trip_messages WHERE sender_id = ? AND created_at > ?
+           ORDER BY created_at DESC LIMIT 30`)
+          .bind(user.id, Date.now() - 60e3).all()).results;
+        if (recent.length >= 30)
+          return err('খুব দ্রুত message পাঠাচ্ছেন। এক মিনিট পর আবার চেষ্টা করুন।', 429);
+        if (recent.slice(0, 5).length === 5
+            && recent.slice(0, 5).every((r) => r.body === text))
+          return err('একই message বারবার পাঠানো যাবে না।', 429);
+        const id = uid(), createdAt = Date.now();
+        const statements = [db.prepare(
+          `INSERT INTO trip_messages
+             (id, trip_id, sender_id, sender_name, body, client_id, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`)
+          .bind(id, tripId, user.id, user.name, text, clientId, createdAt)];
+        // Opt-in message খবর: only members who turned it on in
+        // profile, at most one unread message-notification per trip
+        // per hour. Default off keeps the friend-request/trip-invite
+        // only rule intact.
+        const optedIn = (await db.prepare(
+          `SELECT m.user_id FROM trip_members m JOIN users u ON u.id = m.user_id
+           WHERE m.trip_id = ? AND m.user_id != ? AND u.message_notify = 1
+             AND NOT EXISTS (SELECT 1 FROM notifications n
+               WHERE n.user_id = m.user_id AND n.type = 'message'
+                 AND n.trip_id = ? AND n.is_read = 0
+                 AND datetime(n.created_at) > datetime('now', '-1 hour'))`)
+          .bind(tripId, user.id, tripId).all()).results;
+        for (const m of optedIn)
+          statements.push(notifyStmt(db, m.user_id, 'message', user.id,
+            tripId, id, `${user.name} “${trip.name}” ট্রিপে message পাঠিয়েছে`));
+        try { await runBatch(db, statements); }
+        catch (e) {
+          if (clientId && /unique/i.test(String(e?.message || e))) {
+            const dup = await db.prepare(
+              `${msgSelect} WHERE msg.trip_id = ? AND msg.sender_id = ? AND msg.client_id = ?`)
+              .bind(tripId, user.id, clientId).first();
+            if (dup) return json({ message: shapeMsg(dup), duplicate: true });
+          }
+          throw e;
+        }
+        const row = await db.prepare(`${msgSelect} WHERE msg.id = ?`).bind(id).first();
+        return json({ message: shapeMsg(row) }, 201);
+      }
+      if (seg.length === 4 && seg[3] === 'read' && method === 'POST') {
+        await db.prepare(
+          `INSERT INTO trip_message_reads (trip_id, user_id, last_read_at)
+           VALUES (?, ?, ?)
+           ON CONFLICT(trip_id, user_id) DO UPDATE
+             SET last_read_at = excluded.last_read_at`)
+          .bind(tripId, user.id, Date.now()).run();
+        return json({ ok: true });
+      }
+      if (seg.length === 4 && (method === 'PATCH' || method === 'DELETE')) {
+        const row = await db.prepare(
+          'SELECT * FROM trip_messages WHERE id = ? AND trip_id = ?')
+          .bind(seg[3], tripId).first();
+        if (!row) return err('message পাওয়া যায়নি।', 404);
+        if (row.sender_id !== user.id)
+          return err('শুধু নিজের message বদলানো বা মোছা যাবে।', 403);
+        if (row.deleted_at) return err('message-টা আগেই মোছা হয়েছে।', 400);
+        if (method === 'PATCH') {
+          if (Date.now() - row.created_at > 15 * 60e3)
+            return err('১৫ মিনিট পার হয়ে গেছে — এখন আর বদলানো যাবে না।', 400);
+          const text = typeof body.body === 'string' ? body.body.trim() : '';
+          if (!text) return err('কিছু লিখুন।');
+          if (text.length > 2000) return err('message সর্বোচ্চ ২০০০ অক্ষরের হতে হবে।');
+          await db.prepare(
+            'UPDATE trip_messages SET body = ?, edited_at = ? WHERE id = ?')
+            .bind(text, Date.now(), row.id).run();
+        } else {
+          await db.prepare(
+            'UPDATE trip_messages SET body = NULL, deleted_at = ? WHERE id = ?')
+            .bind(Date.now(), row.id).run();
+        }
+        const fresh = await db.prepare(`${msgSelect} WHERE msg.id = ?`)
+          .bind(row.id).first();
+        return json({ message: shapeMsg(fresh) });
+      }
+      return methodNotAllowed('GET, POST, PATCH, DELETE');
     }
 
     // ---------- members / invites / invite link / leave ----------

@@ -31,4 +31,5 @@ INSERT OR IGNORE INTO d1_migrations (name) VALUES
   ('0005_tombstone_creator.sql'),
   ('0006_profile_avatar.sql'),
   ('0007_person_identity.sql'),
-  ('0008_site_flags.sql');
+  ('0008_site_flags.sql'),
+  ('0009_trip_chat.sql');

@@ -124,7 +124,8 @@ test('migration not applied (0001 only): API fails fast 503, health says why', a
   for (const f of ['0002_google_auth.sql', '0003_friends.sql',
     '0004_infra.sql', '0005_tombstone_creator.sql',
     '0006_profile_avatar.sql',
-    '0007_person_identity.sql'])
+    '0007_person_identity.sql', '0008_site_flags.sql',
+    '0009_trip_chat.sql'])
     db._sqlite.exec(fs2.readFileSync(path2.join(ROOT, 'migrations', f), 'utf8'));
   db._sqlite.exec(fs2.readFileSync(
     path2.join(ROOT, 'scripts/seed-migration-ledger.sql'), 'utf8'));
@@ -132,7 +133,7 @@ test('migration not applied (0001 only): API fails fast 503, health says why', a
   assert.equal((await login(db)).status, 200);
   const health2 = await call(db, {}, 'GET', '/health');
   assert.deepEqual(health2.data,
-    { ok: true, schema: 'ok', migration: '0007_person_identity.sql' });
+    { ok: true, schema: 'ok', migration: '0009_trip_chat.sql' });
 });
 
 test('live-DB transition: complete schema, no ledger yet -> works, health honest', async () => {

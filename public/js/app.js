@@ -1472,6 +1472,7 @@ async function renderTrips() {
         <h3>${esc(t.name)}</h3>
         <div class="spot-sub">${esc(t.destination || '')} ${t.start_date ? '· ' + esc(bnDate(t.start_date)) : ''}
           ${t.return_date ? ' → ' + esc(bnDate(t.return_date)) : ''} · হিসাবের নাম ${bnNum(t.people_count)} জন</div>
+        ${t.last_message ? `<div class="trip-last-msg">💬 ${esc(t.last_message)}${t.chat_unread ? ` <span class="chat-badge num">${bnNum(t.chat_unread)}</span>` : ''}</div>` : ''}
         <div class="budget num">বাকি ${taka(t.budget - t.spent)}</div>
         <div class="muted small num">বাজেট ${taka(t.budget)} · খরচ ${taka(t.spent)}</div>
         <div class="badges">${tripStatus(t)}${t.my_role === 'member'
@@ -1569,6 +1570,8 @@ function tripMath() {
 }
 
 function drawTrip() {
+  if (tripTab !== 'chat') stopChatPolling();
+  document.body.classList.toggle('chat-open', tripTab === 'chat');
   const t = tripData.trip, m = tripMath();
   const pct = m.budget ? Math.min(100, Math.round(m.spent / m.budget * 100)) : 0;
   const barClass = m.remaining < 0 ? 'over' : pct >= 80 ? 'warn' : '';
@@ -1578,7 +1581,7 @@ function drawTrip() {
     if (daysLeft > 0 && m.remaining > 0)
       daily = `<p class="muted">দিনে আর খরচ করা যাবে প্রায় <strong class="num">${taka(Math.floor(m.remaining / daysLeft))}</strong> (${bnNum(daysLeft)} দিন বাকি)</p>`;
   }
-  const tabs = [['budget','💰','বাজেট'],['plan','🗓️','প্ল্যান'],['expenses','🧾','খরচ'],['more','•••','আরো']];
+  const tabs = [['budget','💰','বাজেট'],['plan','🗓️','প্ল্যান'],['expenses','🧾','খরচ'],['chat','💬','কথা বলুন'],['more','•••','আরো']];
   $app.innerHTML = `
   <p><a class="back-link" href="#/trips">← আমার ট্রিপ</a></p>
   <h1 style="margin:4px 0;color:var(--primary)">${esc(t.name)}</h1>
@@ -1604,7 +1607,7 @@ function drawTrip() {
   })()}
   <div id="tabBody"></div>
   <nav class="tabs" aria-label="ট্রিপের অংশ">${tabs.map(([k, ic, label]) =>
-    `<button class="tab ${tripTab === k ? 'on' : ''}" data-tab="${k}" aria-pressed="${tripTab === k}"><span class="ic" aria-hidden="true">${ic}</span>${label}</button>`).join('')}</nav>`;
+    `<button class="tab ${tripTab === k ? 'on' : ''}" data-tab="${k}" aria-pressed="${tripTab === k}"><span class="ic" aria-hidden="true">${ic}</span>${label}${k === 'chat' && tripData.chat_unread ? `<span class="chat-badge num" aria-label="${bnNum(tripData.chat_unread)}টা না-পড়া message">${bnNum(tripData.chat_unread)}</span>` : ''}</button>`).join('')}</nav>`;
   document.querySelectorAll('[data-tab]').forEach((b) =>
     b.addEventListener('click', () => {
       tripTab = b.dataset.tab;
@@ -1623,6 +1626,7 @@ function drawTrip() {
   if (tripTab === 'budget') drawBudgetTab(body, m, pct, barClass, daily);
   else if (tripTab === 'plan') drawPlanTab(body);
   else if (tripTab === 'expenses') drawExpensesTab(body, m);
+  else if (tripTab === 'chat') drawChatTab(body);
   else drawMoreTab(body);
 }
 
@@ -1638,6 +1642,206 @@ const nameOf = (id, fallback) => {
   const p = tripData.people.find((x) => String(x.id) === String(id));
   return p ? displayName(p) : fallback;
 };
+
+
+/* ---------- trip group chat (phone-first) ----------
+   Full-height message list, composer pinned above the tab bar and
+   lifted above the phone keyboard via visualViewport. Polling every
+   4s while the tab is open and the page visible (slow-network
+   friendly: one small request, skipped when hidden/offline). */
+let chatState = null;
+function stopChatPolling() {
+  if (chatState?.timer) { clearInterval(chatState.timer); chatState.timer = null; }
+}
+const chatTime = (ms) => {
+  const d = new Date(ms), today = new Date();
+  const time = d.toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === today.toDateString() ? time
+    : `${bnDate(d.toISOString().slice(0, 10))} · ${time}`;
+};
+function drawChatTab(body) {
+  const tripId = tripData.trip.id;
+  if (!chatState || String(chatState.tripId) !== String(tripId))
+    chatState = { tripId, messages: [], hasMore: false, loaded: false,
+      timer: null, editingId: null, sending: false };
+  const members = tripData.members || [];
+  body.innerHTML = `
+  <section class="chat-wrap" aria-label="ট্রিপের কথা">
+    <div class="chat-head">
+      <strong>💬 কথা বলুন</strong>
+      <span class="muted small">${members.length > 1
+        ? bnNum(members.length) + ' জন সদস্য — সবাই দেখতে পাবেন'
+        : 'বন্ধু যোগ দিলে এখানে কথা বলতে পারবেন'}</span>
+    </div>
+    <div class="chat-list" id="chatList" role="log" aria-live="polite"
+      aria-label="message-এর তালিকা">
+      <p class="muted" style="text-align:center">কথা আসছে…</p>
+    </div>
+    <button type="button" class="btn btn-small chat-new-btn" id="chatNewBtn" hidden>↓ নতুন message</button>
+    <form class="chat-form" id="chatForm">
+      <label class="sr-only" for="chatInput">message লিখুন</label>
+      <textarea id="chatInput" rows="1" maxlength="2000" enterkeyhint="send"
+        placeholder="message লিখুন…" autocomplete="off"></textarea>
+      <button type="submit" class="chat-send" id="chatSendBtn"
+        aria-label="message পাঠান">➤</button>
+    </form>
+    <p class="muted small chat-hint" id="chatHint"></p>
+  </section>`;
+  const list = document.getElementById('chatList');
+  const input = document.getElementById('chatInput');
+  const form = document.getElementById('chatForm');
+  const newBtn = document.getElementById('chatNewBtn');
+  /* Keyboard: lift composer above it (visualViewport shrink). */
+  const liftForKeyboard = () => {
+    const vv = window.visualViewport;
+    if (!vv || !form.isConnected) return;
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    form.style.transform = kb > 60 ? `translateY(-${kb}px)` : '';
+    if (kb > 60) list.scrollTop = list.scrollHeight;
+  };
+  window.visualViewport?.addEventListener('resize', liftForKeyboard);
+  const nearBottom = () =>
+    list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+  const scrollBottom = () => { list.scrollTop = list.scrollHeight; };
+  function bubbleHtml(m) {
+    const who = { name: m.sender_name, avatar_url: m.avatar_url };
+    return `<div class="chat-row ${m.mine ? 'mine' : ''}" data-msg="${esc(m.id)}">
+      ${m.mine ? '' : avatarHtml(who, 'avatar-sm')}
+      <div class="chat-bubble ${m.deleted ? 'deleted' : ''}">
+        ${m.mine ? '' : `<div class="chat-name">${esc(m.sender_name)}${m.sender_left ? ' <span class="muted">(ছেড়ে গেছে)</span>' : ''}</div>`}
+        <div class="chat-text">${m.deleted ? 'এই message-টা মোছা হয়েছে' : esc(m.body)}</div>
+        <div class="chat-meta num">${esc(chatTime(m.created_at))}${m.edited_at && !m.deleted ? ' · বদলানো' : ''}
+        ${m.mine && !m.deleted ? `<button type="button" class="chat-act" data-edit="${esc(m.id)}" aria-label="message বদলান">✏️</button><button type="button" class="chat-act" data-del="${esc(m.id)}" aria-label="message মুছুন">🗑️</button>` : ''}</div>
+      </div></div>`;
+  }
+  function renderMessages(keepScroll) {
+    const wasBottom = nearBottom();
+    const prevH = list.scrollHeight, prevTop = list.scrollTop;
+    list.innerHTML = (chatState.hasMore
+      ? '<p style="text-align:center"><button type="button" class="btn btn-small" id="chatOlder">↑ আগের কথা দেখুন</button></p>' : '')
+      + (chatState.messages.length
+        ? chatState.messages.map(bubbleHtml).join('')
+        : `<div class="empty">এখনো কোনো কথা হয়নি। প্রথম message-টা আপনিই লিখুন 👋
+             <div class="chat-chips">${['ট্রেন কয়টায়?', 'কে কে যাচ্ছেন?', 'বাজেট কত রাখব?']
+               .map((q) => `<button type="button" class="chip" data-chip="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`);
+    list.querySelectorAll('[data-chip]').forEach((b) =>
+      b.addEventListener('click', () => { input.value = b.dataset.chip; input.focus(); }));
+    document.getElementById('chatOlder')?.addEventListener('click', loadOlder);
+    list.querySelectorAll('[data-edit]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const m = chatState.messages.find((x) => x.id === b.dataset.edit);
+        if (!m) return;
+        chatState.editingId = m.id; input.value = m.body || '';
+        document.getElementById('chatHint').textContent =
+          'message বদলাচ্ছেন — পাঠালে বদলে যাবে। বাতিল করতে লেখা মুছে ফেলুন।';
+        input.focus();
+      }));
+    list.querySelectorAll('[data-del]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (!confirm('এই message-টা মুছবেন?')) return;
+        try {
+          const { message } = await api(
+            `/trips/${tripId}/messages/${b.dataset.del}`, { method: 'DELETE' });
+          mergeMessages([message]); renderMessages(true);
+        } catch (ex) { toast(ex.message); }
+      }));
+    if (keepScroll === 'older') list.scrollTop = list.scrollHeight - prevH + prevTop;
+    else if (wasBottom || keepScroll === 'bottom') scrollBottom();
+    else if (chatState.messages.length) newBtn.hidden = false;
+  }
+  function mergeMessages(incoming) {
+    const byId = new Map(chatState.messages.map((m) => [m.id, m]));
+    for (const m of incoming) byId.set(m.id, m);
+    chatState.messages = [...byId.values()]
+      .sort((a, b) => a.created_at - b.created_at || String(a.id).localeCompare(String(b.id)));
+  }
+  async function markRead() {
+    tripData.chat_unread = 0;
+    document.querySelector('[data-tab="chat"] .chat-badge')?.remove();
+    try { await api(`/trips/${tripId}/messages/read`, { method: 'POST', body: {} }); }
+    catch { /* badge returns next load if this failed */ }
+  }
+  async function loadOlder() {
+    const first = chatState.messages[0];
+    if (!first) return;
+    try {
+      const data = await api(`/trips/${tripId}/messages?before=${encodeURIComponent(first.id)}`);
+      mergeMessages(data.messages); chatState.hasMore = data.has_more;
+      renderMessages('older');
+    } catch (ex) { toast(ex.message); }
+  }
+  async function poll() {
+    if (document.hidden || !navigator.onLine || tripTab !== 'chat'
+        || !list.isConnected) return;
+    try {
+      const last = chatState.messages[chatState.messages.length - 1];
+      const data = await api(`/trips/${tripId}/messages`
+        + (last ? `?after=${encodeURIComponent(last.id)}` : ''));
+      if (data.messages.length) {
+        mergeMessages(data.messages); renderMessages();
+        if (nearBottom()) markRead();
+      }
+    } catch { /* slow network: next poll retries quietly */ }
+  }
+  (async () => {
+    try {
+      const data = await api(`/trips/${tripId}/messages`);
+      if (!list.isConnected) return;
+      chatState.messages = data.messages; chatState.hasMore = data.has_more;
+      chatState.loaded = true;
+      renderMessages('bottom'); markRead();
+    } catch (ex) {
+      if (list.isConnected)
+        list.innerHTML = `<div class="error" role="alert">কথা আসেনি — ${esc(ex.message)}</div>`;
+    }
+  })();
+  stopChatPolling();
+  chatState.timer = setInterval(poll, 4000);
+  newBtn.addEventListener('click', () => { newBtn.hidden = true; scrollBottom(); markRead(); });
+  list.addEventListener('scroll', () => { if (nearBottom()) newBtn.hidden = true; });
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(120, input.scrollHeight) + 'px';
+    if (!input.value && chatState.editingId) {
+      chatState.editingId = null;
+      document.getElementById('chatHint').textContent = '';
+    }
+  });
+  /* Phone: Enter sends (enterkeyhint=send); Shift+Enter = new line
+     on keyboards that have it. */
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault(); form.requestSubmit();
+    }
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || chatState.sending) return;
+    chatState.sending = true;
+    const sendBtn = document.getElementById('chatSendBtn');
+    sendBtn.disabled = true;
+    try {
+      if (chatState.editingId) {
+        const { message } = await api(
+          `/trips/${tripId}/messages/${chatState.editingId}`,
+          { method: 'PATCH', body: { body: text } });
+        mergeMessages([message]); chatState.editingId = null;
+        document.getElementById('chatHint').textContent = '';
+      } else {
+        const clientId = 'c' + Date.now().toString(36)
+          + Math.random().toString(36).slice(2, 10);
+        const { message } = await api(`/trips/${tripId}/messages`,
+          { method: 'POST', body: { body: text, client_id: clientId } });
+        mergeMessages([message]);
+      }
+      input.value = ''; input.style.height = 'auto';
+      renderMessages('bottom'); markRead();
+      input.focus();
+    } catch (ex) { toast(ex.message); }
+    finally { chatState.sending = false; if (sendBtn.isConnected) sendBtn.disabled = false; }
+  });
+}
 
 function drawBudgetTab(body, m, pct, barClass, daily) {
   const byCat = {};
@@ -2596,6 +2800,16 @@ async function renderProfile() {
     </section>`}
 
     <section class="section">
+      <h2>💬 message-এর খবর</h2>
+      <label class="switch-row">
+        <span>ট্রিপে নতুন message এলে 🔔 খবরে জানান
+          <span class="muted small" style="display:block">বন্ধ থাকলে শুধু ট্রিপের ভিতরে লাল সংখ্যা দেখাবে। চালু থাকলেও ঘণ্টায় সর্বোচ্চ একটা খবর আসবে।</span></span>
+        <input type="checkbox" id="msgNotifySwitch" ${me.message_notify ? 'checked' : ''}
+          aria-label="message-এর খবর পেতে চাই">
+      </label>
+    </section>
+
+    <section class="section">
       <h2>নিরাপত্তা</h2>
       <div id="accountMsg"></div>
       ${me.has_google
@@ -2633,6 +2847,16 @@ async function renderProfile() {
       <button class="btn btn-danger" id="deleteAccountBtn">অ্যাকাউন্ট চিরদিনের জন্য মুছুন</button>
     </section>`;
   wireUsernameCard(renderProfile);
+  document.getElementById('msgNotifySwitch')?.addEventListener('change', async (e) => {
+    const enabled = e.target.checked;
+    e.target.disabled = true;
+    try {
+      await api('/profile/message-notify', { method: 'PATCH', body: { enabled } });
+      me.message_notify = enabled;
+      toast(enabled ? 'message-এর খবর চালু হয়েছে 🔔' : 'message-এর খবর বন্ধ হয়েছে');
+    } catch (ex) { e.target.checked = !enabled; toast(ex.message); }
+    finally { e.target.disabled = false; }
+  });
   document.getElementById('profileInstallBtn')
     ?.addEventListener('click', () => promptInstall());
   wirePasswordToggles();
@@ -2808,7 +3032,7 @@ async function renderNotifications() {
   let data;
   try { data = await api('/notifications'); }
   catch (ex) { errorPage('খবর আসেনি — ' + ex.message, renderNotifications); return; }
-  const icon = (t) => t === 'friend_request' ? '👥' : t === 'trip_invite' ? '🧳' : '🗑️';
+  const icon = (t) => t === 'friend_request' ? '👥' : t === 'trip_invite' ? '🧳' : t === 'message' ? '💬' : '🗑️';
   /* Acted-on items show their settled state with disabled buttons —
      re-tapping never errors (audit-2). */
   const actionsHtml = (n) => {
