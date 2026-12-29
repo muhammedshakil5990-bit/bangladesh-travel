@@ -209,9 +209,9 @@ test('mobile audit batch 1: bubble/tabs/chips/mini-spot/scroll/print CSS', () =>
   assert.match(css, /body:has\(\.tabs\) \.update-bar\{bottom:calc\(144px/);
   // Longest region chip can shrink/wrap inside the panel at 320px.
   assert.match(css, /\.chips-wrap \.chip\{flex:0 1 auto;max-width:100%;white-space:normal/);
-  // Mini-spot price stacks under the name on mobile.
-  assert.match(css, /\.mini-spot\{flex-wrap:wrap\}/);
-  assert.match(css, /\.mini-price\{flex:1 1 100%/);
+  // Mini-spot price stacks under the name on mobile (grid row 2).
+  assert.match(css, /\.mini-spot\{grid-template-columns:56px minmax\(0,1fr\)\}/);
+  assert.match(css, /\.mini-price\{grid-column:2/);
   assert.match(css, /\.mini-price-note\{white-space:normal\}/);
   // Tabs match the 12px mobile padding; footer clears bubble+tabs.
   assert.match(css, /\.tabs\{margin:24px -12px -32px\}/);
@@ -315,4 +315,19 @@ test('footer redesign: brand anchor, link columns, trust, bottom bar everywhere'
   const pre = fs.readFileSync(path.join(ROOT, 'scripts/prerender.js'), 'utf8');
   assert.match(pre, /function footerHtml\(\)/);
   assert.equal((pre.match(/\$\{footerHtml\(\)\}/g) || []).length, 2);
+});
+
+test('mini-spot overlap fix: basis under name, price column price-only', () => {
+  // Markup: basis small under name/district; right column is the short
+  // range only — the long budgetBasisLine must not be in mini rows.
+  const mini = app.match(/function miniSpot\(spot\) \{([\s\S]*?)\n\}/)[1];
+  assert.match(mini, /mini-basis">\$\{esc\(budgetBasisText\(spot\)\)\}/);
+  assert.match(mini, /mini-budget">\$\{budgetRangeLabel\(spot\)\}/);
+  assert.doesNotMatch(mini, /budgetBasisLine/);
+  // Grid with a shrinkable middle column; no 46vw basis column remains.
+  assert.match(css, /\.mini-spot\{display:grid;grid-template-columns:64px minmax\(0,1fr\) auto/);
+  assert.doesNotMatch(css, /\.mini-budget\{[^}]*46vw/);
+  assert.match(css, /\.mini-spot strong\{overflow-wrap:break-word\}/);
+  // Tablet half-width preview: price under name too.
+  assert.match(css, /@media\(min-width:720px\) and \(max-width:899px\)\{\s*\.mini-spot\{grid-template-columns:64px minmax\(0,1fr\)\}/);
 });

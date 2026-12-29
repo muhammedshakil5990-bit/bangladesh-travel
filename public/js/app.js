@@ -542,14 +542,20 @@ function seasonBadge(spot) {
 }
 /* Starting city + trip length + per-person range together; missing
    basis/duration is labelled জানা নেই, never invented. */
-function budgetBasisLine(spot) {
-  if (spot.budget_min_bdt == null)
-    return 'বাজেট জানা নেই' + (L.isClosed(spot) ? ' — বন্ধ থাকায় হিসাব ধরা হয়নি' : '');
+/* Basis without the price (starting city/note + duration) — mini rows
+   show this small under the name and the price alone on the right, so a
+   long basis note can never crush or overlap the name column. */
+function budgetBasisText(spot) {
   const basis = budgetBasis(spot);
   const from = basis.city ? basis.city + ' থেকে'
     : (basis.note || 'শুরুর শহর জানা নেই');
   const length = basis.duration || 'সময়কাল জানা নেই';
-  return `${from} · ${length} · জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}`;
+  return `${from} · ${length}`;
+}
+function budgetBasisLine(spot) {
+  if (spot.budget_min_bdt == null)
+    return 'বাজেট জানা নেই' + (L.isClosed(spot) ? ' — বন্ধ থাকায় হিসাব ধরা হয়নি' : '');
+  return `${budgetBasisText(spot)} · জনপ্রতি ${taka(spot.budget_min_bdt)}–${taka(spot.budget_max_bdt)}`;
 }
 function spotCard(spot, idx = 99) {
   /* Real link: new tab / copy link / long-press all work. */
@@ -593,8 +599,11 @@ function miniSpot(spot) {
       width="64" height="48" loading="lazy" decoding="async">` : '<span class="mini-no-photo" aria-hidden="true">🧭</span>'}
     <span class="grow"><strong>${esc(spot.name_bn)}</strong>
     <span class="muted small">${esc(spot.district_bn)}</span>
+    ${spot.budget_min_bdt != null
+      ? `<span class="muted small mini-basis">${esc(budgetBasisText(spot))}</span>`
+      : (L.isClosed(spot) ? '<span class="muted small mini-basis">বন্ধ থাকায় হিসাব ধরা হয়নি</span>' : '')}
     ${L.isClosed(spot) || L.isCaution(spot) ? statusBadge(spot) : ''}</span>
-    <span class="mini-price"><span class="num mini-budget">${budgetBasisLine(spot)}</span>
+    <span class="mini-price"><span class="num mini-budget">${budgetRangeLabel(spot)}</span>
     ${spot.budget_min_bdt != null ? `<span class="muted mini-price-note">${priceNote()}</span>` : ''}</span>
   </a>`;
 }

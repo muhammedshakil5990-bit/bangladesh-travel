@@ -157,19 +157,34 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .feature p{margin:0 0 8px}
 .feature ul{margin:8px 0 16px;padding-left:20px;color:var(--muted)}
 .feature-preview{display:flex;flex-direction:column;gap:10px;justify-content:center}
-.mini-spot{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+/* Mini row grid: thumbnail | name+district+basis (minmax 0, wraps) |
+   price only. The long basis note lives under the name, never in the
+   price column, so it cannot crush/overlap the name (2026-12-29 bug). */
+.mini-spot{display:grid;grid-template-columns:64px minmax(0,1fr) auto;
+  align-items:center;column-gap:12px;row-gap:4px;width:100%;text-align:left;cursor:pointer;
   background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 12px 8px 8px;min-height:64px}
 .mini-spot:active{transform:scale(.99)}
 .mini-spot img{width:64px;height:48px;object-fit:cover;border-radius:10px;flex:0 0 auto}
 .mini-no-photo{width:64px;height:48px;border-radius:10px;background:#E9DFC8;flex:0 0 auto;
   display:flex;align-items:center;justify-content:center;font-size:22px}
-.mini-spot .grow{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
-.mini-budget{color:var(--accent);font-weight:700;white-space:nowrap;font-size:15px}
+.mini-spot .grow{min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.mini-spot strong{overflow-wrap:break-word}
+.mini-basis{overflow-wrap:break-word;line-height:1.5}
+.mini-budget{color:var(--accent);font-weight:700;white-space:nowrap;font-size:15px;text-align:right}
 .tracker-preview{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
 @media(min-width:720px){
   .trust-row{grid-template-columns:repeat(4,1fr)}
   .feature{grid-template-columns:1fr 1fr;padding:28px;align-items:center}
   .feature:nth-of-type(even) .feature-preview{order:-1}
+}
+/* Tablet feature preview is half-width: price drops under the name
+   instead of squeezing it (same overlap as desktop screenshot). */
+@media(min-width:720px) and (max-width:899px){
+  .mini-spot{grid-template-columns:64px minmax(0,1fr)}
+  .mini-price{grid-column:2;flex-direction:row;flex-wrap:wrap;
+    align-items:baseline;gap:0 10px}
+  .mini-budget{text-align:left}
+  .mini-price-note{white-space:normal}
 }
 
 /* images (batch 1): placeholders keep layout, no CLS while photos load */
@@ -588,7 +603,8 @@ input[aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
   -webkit-mask-image:none;padding-right:2px}
 a.spot-card{display:block;color:inherit;text-decoration:none}
 a.mini-spot{color:inherit;text-decoration:none}
-.mini-budget{white-space:normal;text-align:right;max-width:46vw}
+/* Price column holds only the short range now — no 46vw basis text. */
+.mini-price{min-width:0}
 .spot-card .budget{line-height:1.55}
 .months-closed .month.best{background:#7E97A6;color:#fff}
 .source-list{margin:6px 0;padding-left:22px;line-height:2}
@@ -764,12 +780,13 @@ body:has(.tabs) .update-bar{bottom:calc(144px + env(safe-area-inset-bottom))}
   .tabs{margin:24px -12px -32px}
   body:has(.tabs) .footer{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
   .update-bar{left:12px;max-width:calc(100vw - 24px)}
-  /* Mini-spot: name keeps the row; price + note move to their own
-     line under it instead of crushing the name column to ~0px. */
-  .mini-spot{flex-wrap:wrap}
-  .mini-price{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;
-    align-items:baseline;gap:0 10px;padding-left:66px}
-  .mini-budget{max-width:none;text-align:left}
+  /* Mini-spot (phone): thumbnail + name/district/basis on row 1 at
+     full remaining width; price + note on row 2 under the text
+     (56px thumb + 10px gap). No column can overlap another. */
+  .mini-spot{grid-template-columns:56px minmax(0,1fr)}
+  .mini-price{grid-column:2;flex-direction:row;flex-wrap:wrap;
+    align-items:baseline;gap:0 10px}
+  .mini-budget{text-align:left}
   .mini-price-note{white-space:normal}
 }
 /* mobile audit batch 2 (2026-12-29, High 5-6, Medium 12/13/16/17):
