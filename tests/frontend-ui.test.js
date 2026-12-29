@@ -179,14 +179,22 @@ test('no replacement chars / broken অপশন in app.js or index.html', () =>
   assert.match(app, /ট্রিপ কীভাবে বানাব\? \(লগইন লাগবে\?\)/);
 });
 
-test('আমাদের টিম: developer credit on About, linked from footer', () => {
+test('আমাদের টিম: Founder/Developer credit with photos on About, linked from footer', () => {
   const about = fs.readFileSync(path.join(ROOT, 'public/about.html'), 'utf8');
   const index = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
   assert.match(about, /id="team"/);
   assert.match(about, /আমাদের টিম/);
   assert.match(about, /মোহাম্মদ সোহেল/);
   assert.match(about, /মোহাম্মদ শাকিল/);
-  assert.equal((about.match(/team-role">Developer</g) || []).length, 2);
+  assert.equal((about.match(/team-role">Founder</g) || []).length, 1);
+  assert.equal((about.match(/team-role">Developer</g) || []).length, 1);
+  assert.ok(about.indexOf('মোহাম্মদ শাকিল') < about.indexOf('মোহাম্মদ সোহেল'), 'Founder first');
+  assert.match(about, /src="\/assets\/team\/mohammad-shakil\.webp" alt="মোহাম্মদ শাকিলের ছবি"/);
+  assert.match(about, /src="\/assets\/team\/mohammad-sohel\.webp" alt="মোহাম্মদ সোহেলের ছবি"/);
+  const photoData = fs.readFileSync(path.join(ROOT, 'functions/assets/team/_photos-data.js'), 'utf8');
+  for (const photo of ['mohammad-shakil.webp', 'mohammad-sohel.webp']) {
+    assert.ok(photoData.includes(`'${photo}':`), photo);
+  }
   assert.match(index, /href="\/about#team">আমাদের টিম/);
   assert.match(css, /\.team-grid\{display:grid/);
 });
