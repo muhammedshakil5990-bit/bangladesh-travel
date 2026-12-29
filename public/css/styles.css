@@ -307,7 +307,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .check-row:last-child{border-bottom:none}
 @media(max-width:640px){.auth-name{display:none}}
 
-/* ছুটি AI chat bubble + panel */
+/* ভ্রমা chat bubble + panel */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ai-bubble{position:fixed;right:16px;bottom:16px;z-index:60;min-height:56px;
   display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:none;
@@ -557,7 +557,7 @@ input[aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
   .mini-budget{font-size:13px}
   .mini-price-note{font-size:11px}
   .tracker-preview{padding:12px}
-  /* footer clear of the ছুটি AI bubble */
+  /* footer clear of the ভ্রমা bubble */
   .footer{padding:16px 12px calc(88px + env(safe-area-inset-bottom))}
   .ai-bubble{bottom:calc(12px + env(safe-area-inset-bottom))}
 }
@@ -605,7 +605,7 @@ a.mini-spot{color:inherit;text-decoration:none}
   .bell-btn{padding:0 2px}
 }
 
-/* ছুটি AI branding icon + chat polish (2026-12-29) */
+/* ভ্রমা branding icon + chat polish (2026-12-29) */
 .ai-avatar{border-radius:50%;object-fit:contain;flex:0 0 auto;background:#FCF9F3}
 .ai-avatar-bubble{width:40px;height:40px;border:2px solid rgba(255,255,255,.85)}
 .ai-avatar-head{width:48px;height:48px;border:2px solid rgba(255,255,255,.7)}
@@ -736,7 +736,7 @@ html{scroll-padding-top:84px}
    a 320px phone: let that chip itself shrink and wrap its text. */
 .chips-wrap .chip{flex:0 1 auto;max-width:100%;white-space:normal;
   text-align:left;line-height:1.4;overflow-wrap:break-word}
-/* ছুটি AI bubble: on a trip page it sits above the sticky tab bar
+/* ভ্রমা bubble: on a trip page it sits above the sticky tab bar
    (60px + safe-area) instead of covering the আরো/খরচ tabs. */
 body:has(.tabs) .ai-bubble{bottom:calc(72px + env(safe-area-inset-bottom))}
 /* A sheet or the open AI panel owns the bottom of the screen: the
@@ -1082,7 +1082,7 @@ body:has(.sheet) .toast,body:has(.ai-panel:not([hidden])) .toast{
 @media(max-width:640px){
   /* Clean 2-col link grid on phones (no accordion JS needed for
      11 links); brand block stays full width on top. Bottom bar
-     clears the fixed ছুটি AI bubble. */
+     clears the fixed ভ্রমা bubble. */
   .footer-cols{grid-template-columns:1fr 1fr;gap:8px 20px}
   .footer-col:last-child{grid-column:1/-1}
   .footer-col:last-child ul{display:flex;flex-wrap:wrap;gap:0 20px}

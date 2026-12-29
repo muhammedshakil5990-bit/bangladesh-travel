@@ -1,6 +1,6 @@
 # ছুটি প্ল্যান — কম খরচে বাংলাদেশ ঘুরুন, হিসাব থাকুক হাতে
 
-> Platform name: **ছুটি প্ল্যান** · AI assistant: **ছুটি AI** · ভবিষ্যৎ domain: `chhutiplan.com` (এখনো কেনা হয়নি; বর্তমান ঠিকানা `bangladesh-travel.pages.dev`)
+> Platform name: **ছুটি প্ল্যান** · AI assistant: **ভ্রমা** (আগের নাম ছুটি AI) · ভবিষ্যৎ domain: `chhutiplan.com` (এখনো কেনা হয়নি; বর্তমান ঠিকানা `bangladesh-travel.pages.dev`)
 
 সারা বাংলাদেশের **৮৪টি tourist spot**-এর guide (ছবি, বাজেট, সেরা season, live আবহাওয়া)
 আর প্রত্যেক user-এর নিজের account-এ **Trip Tracker** (বাজেট, খরচের হিসাব, day plan, হিসাব মেলান)।
@@ -197,9 +197,9 @@ Save করে **আবার deploy** করুন (Deployments → সর্�
 > reset link দিয়ে password বদলালে email verified হয়ে তখন auto-link হবে। এতে
 > অন্যের email দখল করে account হাতিয়ে নেওয়া যায় না।
 
-### ছুটি AI চালু করা (Gemini, একবারই)
+### ভ্রমা চালু করা (Gemini, একবারই)
 
-ডান পাশে নিচের chat bubble (**ছুটি AI**) Gemini Flash-Lite দিয়ে চলে, উত্তর দেয়
+ডান পাশে নিচের chat bubble (**ভ্রমা**) Gemini Flash-Lite দিয়ে চলে, উত্তর দেয়
 শুধু আমাদের ৮৪টা জায়গার data থেকে (দাম আনুমানিক, ডিসেম্বর ২০২৬ যাচাই)। Guest দিনে
 ১০টা, login user দিনে ৩০টা, পুরো site দিনে ৪৫০টা প্রশ্নে নিজে থামে — free tier
 (Flash-Lite প্রায় ৫০০/দিন) শেষ হওয়ার আগেই। Key না থাকলে chat সৎভাবে
@@ -213,7 +213,7 @@ Save করে **আবার deploy** করুন (Deployments → সর্�
    - `GEMINI_API_KEY` = API key (**Secret/Encrypt** হিসেবে)
    - (ঐচ্ছিক) `GEMINI_MODEL` = model-এর নাম; না দিলে `gemini-3.5-flash-lite`
 4. Save করে **আবার deploy** করুন (Deployments → সর্বশেষটা → Retry deployment)।
-   এরপর ছুটি AI উত্তর দেবে।
+   এরপর ভ্রমা উত্তর দেবে।
 
 ⚠️ Key কখনো chat-এ, GitHub-এ বা browser-এর code-এ বসাবেন না — শুধু Cloudflare
 secret-এ। ফাঁস হলে AI Studio থেকে key delete করে নতুন বানান। Free tier-এ পাঠানো

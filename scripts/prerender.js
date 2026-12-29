@@ -191,7 +191,7 @@ function footerHtml() {
           <li><a href="/privacy">গোপনীয়তা নীতি</a></li>
         </ul></div>
         <div class="footer-col"><h2>সাহায্য</h2><ul>
-          <li><a href="/">💬 ছুটি AI-কে জিজ্ঞেস করুন</a></li>
+          <li><a href="/">💬 ভ্রমা-কে জিজ্ঞেস করুন</a></li>
           <li><a href="https://github.com/muhammedshakil5990-bit/bangladesh-travel/issues" target="_blank" rel="noopener">যোগাযোগ</a></li>
           <li><a href="https://github.com/muhammedshakil5990-bit/bangladesh-travel/issues" target="_blank" rel="noopener">ভুল তথ্য জানান</a></li>
         </ul></div>

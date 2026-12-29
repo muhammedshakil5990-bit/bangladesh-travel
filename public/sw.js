@@ -9,7 +9,7 @@
  *   file byte-for-byte, the browser installs the new worker, and the
  *   page shows a Bangla "নতুন version এসেছে" bar instead of silently
  *   pairing fresh HTML with stale JS (the audit-2 বন্ধুরা bug).
- * - /api/* is NEVER cached: login, trips, expenses and ছুটি AI always
+ * - /api/* is NEVER cached: login, trips, expenses and ভ্রমা always
  *   go to the network. Offline they get an honest Bangla JSON error.
  * - Navigations are network-first (fresh HTML online), falling back to
  *   the cached shell, then /offline.html.
@@ -20,8 +20,8 @@
  *   503) fails the install, keeping one consistent old version.
  */
 /* version-assets:start — rewritten by scripts/version-assets.js, do not edit by hand */
-const CACHE_VERSION = '2873c470b2';
-const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg?v=f5af0caee2","/assets/logo-wide.svg?v=546dac7030","/assets/logo-wide-green.svg?v=2d256871c2","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=7f376a01a7","/js/logic.js?v=3ed7db6340","/js/app.js?v=5655fd441b","/assets/chhuti-ai.svg?v=723941aa72","/data/spots-index.json"];
+const CACHE_VERSION = '7f64e8d2cb';
+const SHELL_ASSETS = ["/","/offline.html","/manifest.webmanifest","/favicon.svg?v=f5af0caee2","/assets/logo-wide.svg?v=546dac7030","/assets/logo-wide-green.svg?v=2d256871c2","/icons/icon-192.png","/icons/icon-512.png","/css/styles.css?v=28b8eb83bc","/js/logic.js?v=3ed7db6340","/js/app.js?v=fb215cb416","/assets/bhrama.svg?v=723941aa72","/data/spots-index.json"];
 /* version-assets:end */
 const SHELL_CACHE = 'chhuti-shell-' + CACHE_VERSION;
 const DATA_CACHE = 'chhuti-data-' + CACHE_VERSION;

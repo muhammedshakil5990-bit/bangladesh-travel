@@ -1,5 +1,5 @@
 'use strict';
-/* ছুটি AI tests: Gemini + spots.json fetch stubbed, D1 mocked on node:sqlite.
+/* ভ্রমা tests: Gemini + spots.json fetch stubbed, D1 mocked on node:sqlite.
    Covers missing-key honest message, grounding (closed Sajek record in
    prompt), guest/user/site quota, cache, Gemini 429 fallback, and the
    audit-2 hardening: same-origin requirement, x-forwarded-for spoofing,
@@ -155,7 +155,7 @@ test('grounding: closed Sajek record + rules go into the prompt', async () => {
     assert.match(g.url, /gemini-3\.5-flash-lite:generateContent/);
     assert.equal(g.headers['x-goog-api-key'], 'test-key-not-real');
     const sys = g.body.systemInstruction.parts[0].text;
-    assert.match(sys, /ছুটি AI/);
+    assert.match(sys, /ভ্রমা/);
     assert.match(sys, /সাজেক ভ্যালি/);
     assert.match(sys, /"অবস্থা": "closed"/);
     assert.match(sys, /ডিসেম্বর ২০২৬/);
@@ -386,7 +386,7 @@ test('guest asking how to create a trip: prompt says login first (Google/email)'
     assert.match(sys, /সবার আগে বলবে আগে লগইন করতে হবে — Google দিয়ে অথবা ইমেইল\+পাসওয়ার্ড/);
     assert.match(sys, /লগইন ছাড়া "আমার ট্রিপ", "নতুন ট্রিপ বানান" বা "এই জায়গায় ট্রিপ বানান" বোতামে চাপ দিতে বলবে না/);
     // Identity + product name, and the correctly-spelled অপশন (no mojibake).
-    assert.match(sys, /নিজেকে "ছুটি AI" বলবে/);
+    assert.match(sys, /নিজেকে "ভ্রমা" বলবে/);
     assert.match(sys, /নাম সবসময় "ছুটি প্ল্যান" বলবে/);
     assert.match(sys, /দুটো অপশন/);
     assert.ok(!sys.includes('�'));

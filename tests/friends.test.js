@@ -110,7 +110,8 @@ async function makeTrip(db, owner, extra = {}) {
 test('username: validation, reserved, uniqueness, check, claim + cooldown', async () => {
   const db = makeDb();
   for (const bad of ['ab', '1abc', 'a b', 'Admin', 'support', 'a__b', 'x'.repeat(21),
-    'chhutiplan', 'chhutiplanbd', 'chhuti_ai', 'chhutiai', 'chhuti', '@ChhutiPlan']) {
+    'chhutiplan', 'chhutiplanbd', 'chhuti_ai', 'chhutiai', 'chhuti',
+    'bhrama', 'bhrama_ai', 'bhramaai', '@ChhutiPlan', '@Bhrama']) {
     const r = await call(db, 'GET', `/username/check?u=${encodeURIComponent(bad)}`);
     assert.equal(r.data.available, false, bad);
   }

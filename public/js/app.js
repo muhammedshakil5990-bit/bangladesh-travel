@@ -3307,7 +3307,7 @@ window.addEventListener('appinstalled', () => {
 });
 document.getElementById('footerInstall')
   ?.addEventListener('click', () => promptInstall());
-/* Footer help column: open ছুটি AI from the footer, back to top
+/* Footer help column: open ভ্রমা from the footer, back to top
    without touching the hash router (a #top link would 404-route). */
 document.getElementById('footerAi')?.addEventListener('click', () => {
   const bubble = document.getElementById('aiBubble');
@@ -3371,7 +3371,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-/* ---------- ছুটি AI chat (bottom-right bubble) ----------
+/* ---------- ভ্রমা chat (bottom-right bubble) ----------
    History lives in memory only (this session); nothing is stored.
    AI text is always escaped before display (no HTML injection). */
 const AI_CHIPS = ['কম খরচে কোথায় যাওয়া যায়?', 'এখন কোন জায়গা খোলা আছে?',
@@ -3386,15 +3386,15 @@ function initAiChat() {
   if (document.getElementById('aiBubble')) return;
   const wrap = document.createElement('div');
   wrap.innerHTML = `
-  <button id="aiBubble" class="ai-bubble" aria-label="ছুটি AI-কে প্রশ্ন করুন" aria-expanded="false">
-    <img class="ai-avatar ai-avatar-bubble" src="/assets/chhuti-ai.svg?v=723941aa72" alt="" aria-hidden="true" width="40" height="40"><span class="ai-bubble-label">ছুটি AI</span></button>
-  <section id="aiPanel" class="ai-panel" role="dialog" aria-label="ছুটি AI-এর সঙ্গে কথা" hidden>
+  <button id="aiBubble" class="ai-bubble" aria-label="ভ্রমা-কে প্রশ্ন করুন" aria-expanded="false">
+    <img class="ai-avatar ai-avatar-bubble" src="/assets/bhrama.svg?v=723941aa72" alt="" aria-hidden="true" width="40" height="40"><span class="ai-bubble-label">ভ্রমা</span></button>
+  <section id="aiPanel" class="ai-panel" role="dialog" aria-label="ভ্রমা-এর সঙ্গে কথা" hidden>
     <header class="ai-head">
-      <img class="ai-avatar ai-avatar-head" src="/assets/chhuti-ai.svg?v=723941aa72" alt="" aria-hidden="true" width="48" height="48">
-      <div class="ai-head-text"><strong>ছুটি AI</strong>
-        <div class="ai-sub">AI সহকারী — উত্তর যাচাই করে নিন</div></div>
+      <img class="ai-avatar ai-avatar-head" src="/assets/bhrama.svg?v=723941aa72" alt="" aria-hidden="true" width="48" height="48">
+      <div class="ai-head-text"><strong>ভ্রমা</strong>
+        <div class="ai-sub">ছুটি প্ল্যানের ভ্রমণসঙ্গী — উত্তর যাচাই করে নিন</div></div>
       <button class="ai-icon-btn" id="aiNew" aria-label="নতুন কথা শুরু করুন">↺<span class="sr-only">নতুন কথা</span></button>
-      <button class="ai-icon-btn" id="aiClose" aria-label="ছুটি AI বন্ধ করুন">✕<span class="sr-only">বন্ধ করুন</span></button>
+      <button class="ai-icon-btn" id="aiClose" aria-label="ভ্রমা বন্ধ করুন">✕<span class="sr-only">বন্ধ করুন</span></button>
     </header>
     <div class="ai-notice">পাসওয়ার্ড, bKash PIN, ফোন নম্বর এখানে লিখবেন না।
       দাম আনুমানিক (ডিসেম্বর ২০২৬ যাচাই) — যাওয়ার আগে যাচাই করুন।</div>
@@ -3447,7 +3447,7 @@ function initAiChat() {
     if (!role.includes('user')) {
       const av = document.createElement('img');
       av.className = 'ai-avatar ai-avatar-msg';
-      av.src = '/assets/chhuti-ai.svg?v=723941aa72'; av.alt = ''; av.setAttribute('aria-hidden', 'true');
+      av.src = '/assets/bhrama.svg?v=723941aa72'; av.alt = ''; av.setAttribute('aria-hidden', 'true');
       av.width = 32; av.height = 32;
       row.appendChild(av);
     }
@@ -3463,12 +3463,12 @@ function initAiChat() {
     msgs.innerHTML = '';
     const hero = document.createElement('div');
     hero.className = 'ai-empty';
-    hero.innerHTML = '<img class="ai-avatar ai-avatar-empty" src="/assets/chhuti-ai.svg?v=723941aa72" alt="" aria-hidden="true" width="72" height="72">';
+    hero.innerHTML = '<img class="ai-avatar ai-avatar-empty" src="/assets/bhrama.svg?v=723941aa72" alt="" aria-hidden="true" width="72" height="72">';
     msgs.appendChild(hero);
-    addMsg('model', 'আসসালামু আলাইকুম! আমি <strong>ছুটি AI</strong> '
+    addMsg('model', 'আসসালামু আলাইকুম! আমি <strong>ভ্রমা</strong>, ছুটি প্ল্যানের ভ্রমণসঙ্গী। '
       + 'কোথায় যাবেন, কত খরচ, কোন জায়গা এখন খোলা, ট্রিপ কীভাবে বানাবেন — জিজ্ঞেস করুন।');
     /* Logged out, the trip-creation chip hints that login is needed;
-       the question sent to ছুটি AI stays the plain one. */
+       the question sent to ভ্রমা stays the plain one. */
     chipsBox.innerHTML = AI_CHIPS.map((c) =>
       `<button type="button" class="chip ai-chip" data-q="${esc(c)}">${esc(
         !me && c.includes('ট্রিপ কীভাবে বানাব')

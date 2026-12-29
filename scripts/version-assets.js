@@ -30,9 +30,9 @@ const ASSETS = {
 /* Assets referenced from inside app.js (not HTML): stamped in app.js
  * itself before app.js is hashed, so a changed icon gets a new URL and
  * browsers/SW can never serve the previous icon from cache (the
- * unversioned /assets/chhuti-ai.svg kept showing the old artwork). */
+ * unversioned /assets/bhrama.svg kept showing the old artwork). */
 const INLINE_ASSETS = {
-  '/assets/chhuti-ai.svg': 'assets/chhuti-ai.svg',
+  '/assets/bhrama.svg': 'assets/bhrama.svg',
 };
 const INLINE_HOST = 'js/app.js';
 // Hand-written pages that reference the assets. Prerendered spot/404
@@ -77,7 +77,7 @@ function shellAssets(hashes) {
     `/css/styles.css?v=${hashes['/css/styles.css']}`,
     `/js/logic.js?v=${hashes['/js/logic.js']}`,
     `/js/app.js?v=${hashes['/js/app.js']}`,
-    `/assets/chhuti-ai.svg?v=${hashes['/assets/chhuti-ai.svg']}`,
+    `/assets/bhrama.svg?v=${hashes['/assets/bhrama.svg']}`,
     '/data/spots-index.json'];
 }
 function stampSw(sw, hashes) {

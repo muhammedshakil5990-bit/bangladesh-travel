@@ -308,10 +308,11 @@ const RESERVED_USERNAMES = new Set([
   'trip', 'add', 'join', 'privacy', 'terms', 'about', 'home', 'user',
   'users', 'guest', 'anonymous', 'null', 'undefined', 'test', 'demo',
   'google', 'facebook', 'whatsapp', 'bkash', 'bangladesh', 'dhaka',
-  // Brand names (re-audit): nobody may impersonate ছুটি প্ল্যান / ছুটি AI.
+  // Brand names (re-audit): nobody may impersonate ছুটি প্ল্যান / ভ্রমা (formerly ছুটি AI).
   // If an existing user already holds one, they keep it (grandfathered);
   // this only blocks new claims/changes.
   'chhutiplan', 'chhutiplanbd', 'chhuti_ai', 'chhutiai', 'chhuti',
+  'bhrama', 'bhrama_ai', 'bhramaai',
 ]);
 const USERNAME_RE = /^[a-z][a-z0-9_]{2,19}$/;
 function normalizeUsername(raw) {
@@ -1048,7 +1049,7 @@ async function sendResetEmail(env, origin, email, token) {
   if (!res.ok) throw new Error(`resend HTTP ${res.status}`);
 }
 
-// --- ছুটি AI assistant (Gemini Flash-Lite, grounded in spots.json) ---
+// --- ভ্রমা assistant (Gemini Flash-Lite, grounded in spots.json) ---
 // API key ONLY from env secret GEMINI_API_KEY — never browser/GitHub.
 // Missing key -> honest Bangla setup message (same pattern as Google login).
 // Quota: guest 10/day per IP-hash, logged-in 30/day, per-IP 90/day
@@ -1228,7 +1229,7 @@ function aiContextSpots(spots, picked) {
     ...alternatives.map((s) => ({ s, role: 'বিকল্প খোলা জায়গা' })),
   ];
 }
-const AI_SYSTEM_PROMPT = `তুমি "ছুটি AI" — ছুটি প্ল্যান website-এর সহকারী। বাংলাদেশ ভ্রমণ আর এই website ব্যবহার নিয়ে সাহায্য করো। নিজের পরিচয় দিলে সবসময় নিজেকে "ছুটি AI" বলবে, আর website/product-এর নাম সবসময় "ছুটি প্ল্যান" বলবে — অন্য নাম বানাবে না।
+const AI_SYSTEM_PROMPT = `তুমি "ভ্রমা" — ছুটি প্ল্যানের ভ্রমণসঙ্গী ও সহকারী। বাংলাদেশ ভ্রমণ আর এই website ব্যবহার নিয়ে সাহায্য করো। তোমার ভঙ্গি পেশাদার অথচ বন্ধুসুলভ — সবুজ mascot-এর মতোই সহজ, উষ্ণ আর নির্ভরযোগ্য; অতিরিক্ত আদুরে বা হালকা ভাষা নয়। নিজের পরিচয় দিলে সবসময় নিজেকে "ভ্রমা" বলবে, আর website/product-এর নাম সবসময় "ছুটি প্ল্যান" বলবে — অন্য নাম বানাবে না।
 
 কঠোর নিয়ম:
 1. জায়গার তথ্য শুধু নিচে দেওয়া "জায়গার তথ্য" থেকে বলবে। তথ্যে নেই এমন দাম, সময়, phone number, হোটেলের নাম বানিয়ে বলবে না। না জানলে বলবে "এই তথ্যটা আমার কাছে নেই" আর জায়গার list দেখতে বলবে।
@@ -1273,7 +1274,7 @@ const aiHasPersonal = (text) => AI_PERSONAL_RE.test(bnToLatinDigits(text));
 
 async function aiChat(request, env, db, body, ip) {
   if (!env.GEMINI_API_KEY)
-    return json({ error: 'দুঃখিত, ছুটি AI এখনো চালু হয়নি (setup বাকি)। '
+    return json({ error: 'দুঃখিত, ভ্রমা এখনো চালু হয়নি (setup বাকি)। '
       + 'ততক্ষণে জায়গার list থেকে খুঁজে দেখুন।', code: 'ai-setup' }, 503);
   // CSRF/origin (audit-2): this endpoint spends real quota, so unlike the
   // rest of the API it requires positive proof of a same-origin browser
@@ -1386,7 +1387,7 @@ async function aiChat(request, env, db, body, ip) {
         }),
       }, 25000);
   } catch {
-    return err('ছুটি AI এখন উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করুন।', 502);
+    return err('ভ্রমা এখন উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করুন।', 502);
   }
   // Upstream bodies are NEVER forwarded (they can echo request details);
   // only the status is logged server-side.
@@ -1395,12 +1396,12 @@ async function aiChat(request, env, db, body, ip) {
       + 'ততক্ষণে জায়গার list থেকে খুঁজে দেখুন।', code: 'ai-quota' }, 429);
   if (!res.ok) {
     console.error('gemini upstream HTTP', res.status);
-    return err('ছুটি AI এখন উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করুন।', 502);
+    return err('ভ্রমা এখন উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করুন।', 502);
   }
   const data = await res.json().catch(() => null);
   let reply = (data?.candidates?.[0]?.content?.parts || [])
     .map((p) => p.text || '').join('').trim();
-  if (!reply) return err('ছুটি AI উত্তর তৈরি করতে পারেনি। প্রশ্নটা অন্যভাবে লিখে দেখুন।', 502);
+  if (!reply) return err('ভ্রমা উত্তর তৈরি করতে পারেনি। প্রশ্নটা অন্যভাবে লিখে দেখুন।', 502);
   // Output guard: if a prompt-injection ever makes the model recite the
   // system prompt or the key, refuse instead of relaying it.
   if (reply.includes(env.GEMINI_API_KEY) || reply.includes('কঠোর নিয়ম:')
