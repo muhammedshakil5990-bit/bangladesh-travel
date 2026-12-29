@@ -708,3 +708,18 @@ a.spot-card:active{transform:scale(.99)}
 @media(prefers-reduced-motion:reduce){
   a.spot-card{transition:none}
 }
+
+/* আমাদের টিম (About): developer credit cards, mobile-first */
+.team{scroll-margin-top:76px}
+.team-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+.team-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;
+  padding:20px 16px;text-align:center}
+.team-avatar{width:72px;height:72px;margin:0 auto 10px;border-radius:50%;
+  background:var(--primary);color:#fff;display:flex;align-items:center;
+  justify-content:center;font-size:28px;font-weight:700;line-height:1}
+.team-avatar-alt{background:var(--accent)}
+.team-card h3{margin:0;color:var(--primary);font-size:21px;line-height:1.4}
+.team-role{display:inline-block;margin:6px 0 4px;padding:2px 12px;border-radius:999px;
+  background:var(--ok-bg);color:var(--ok);font-weight:700;font-size:14px}
+.team-card p{margin:2px 0}
+@media(min-width:560px){.team-grid{grid-template-columns:1fr 1fr}}

@@ -178,3 +178,15 @@ test('no replacement chars / broken অপশন in app.js or index.html', () =>
   assert.match(app, /পাসওয়ার্ড, bKash PIN, ফোন নম্বর এখানে লিখবেন না/);
   assert.match(app, /ট্রিপ কীভাবে বানাব\? \(লগইন লাগবে\?\)/);
 });
+
+test('আমাদের টিম: developer credit on About, linked from footer', () => {
+  const about = fs.readFileSync(path.join(ROOT, 'public/about.html'), 'utf8');
+  const index = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  assert.match(about, /id="team"/);
+  assert.match(about, /আমাদের টিম/);
+  assert.match(about, /মোহাম্মদ সোহেল/);
+  assert.match(about, /মোহাম্মদ শাকিল/);
+  assert.equal((about.match(/team-role">Developer</g) || []).length, 2);
+  assert.match(index, /href="\/about#team">আমাদের টিম/);
+  assert.match(css, /\.team-grid\{display:grid/);
+});

@@ -278,7 +278,7 @@ ${nearbySpots(spot).length ? section('আশেপাশের জায়গ�
 </main>
 <footer><p><a href="/">ছুটি প্ল্যান</a> — বাংলাদেশের ${bnNum(spots.length)}টি জায়গার গাইড।
 দামগুলো আনুমানিক, ${CHECKED}।</p>
-<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
+<p><a href="/about">আমাদের সম্পর্কে</a> · <a href="/about#team">আমাদের টিম</a> · <a href="/terms">ব্যবহারের শর্ত</a> ·
 <a href="/privacy">গোপনীয়তা নীতি</a></p></footer>
 </body>
 </html>
